@@ -6,6 +6,7 @@ import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
 import { calculate, type Tramer, type CalcResult } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function Page() {
@@ -45,7 +46,7 @@ export default function Page() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl space-y-8 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
           Aracınız ne eder?
@@ -55,36 +56,44 @@ export default function Page() {
         </p>
       </header>
 
-      <section className="space-y-4">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          1 · Aracınız
-        </h2>
-        <VehicleSelect
-          onChange={(v) => {
-            setVehicle(v);
-            setResult(null);
-            setError(null);
-          }}
-        />
-      </section>
+      <Card>
+        <CardContent className="space-y-3.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
+            <span aria-hidden="true">🚗</span> Aracınız
+          </div>
+          <VehicleSelect
+            onChange={(v) => {
+              setVehicle(v);
+              setResult(null);
+              setError(null);
+            }}
+          />
+        </CardContent>
+      </Card>
 
-      <section className="space-y-4">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          2 · Tramer kayıtları{" "}
-          <span className="normal-case tracking-normal text-muted-foreground/70">
-            · opsiyonel
-          </span>
-        </h2>
-        <TramerRows
-          onChange={(t) => {
-            setTramers(t);
-            setResult(null);
-          }}
-        />
-      </section>
+      <Card>
+        <CardContent className="space-y-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
+              <span aria-hidden="true">🛠️</span> Tramer kayıtları
+            </div>
+            <span className="text-xs text-muted-foreground">opsiyonel</span>
+          </div>
+          <TramerRows
+            onChange={(t) => {
+              setTramers(t);
+              setResult(null);
+            }}
+          />
+        </CardContent>
+      </Card>
 
       <div>
-        <Button onClick={onCalculate} disabled={!ready || loading} className="w-full">
+        <Button
+          onClick={onCalculate}
+          disabled={!ready || loading}
+          className="h-12 w-full text-base shadow-[0_6px_16px_rgba(30,58,95,0.18)]"
+        >
           {loading ? "Hesaplanıyor…" : "Hesapla"}
         </Button>
         {!ready && (
