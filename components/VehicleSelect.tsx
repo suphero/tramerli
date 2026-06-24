@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getBrands, getModels, getYears, type Brand, type Model } from "@/lib/api";
+import { getYears, getBrands, getModels, type Brand, type Model } from "@/lib/api";
 import { NativeSelect } from "@/components/NativeSelect";
 
 export type VehicleSelection = {
@@ -15,44 +15,57 @@ export function VehicleSelect({
 }: {
   onChange: (sel: VehicleSelection) => void;
 }) {
+  const [years, setYears] = useState<number[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [models, setModels] = useState<Model[]>([]);
-  const [years, setYears] = useState<number[]>([]);
+  const [year, setYear] = useState<number | null>(null);
   const [brandCode, setBrandCode] = useState<number | null>(null);
   const [modelCode, setModelCode] = useState<number | null>(null);
-  const [year, setYear] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Request-id guards to discard stale async resolutions (#3)
+  // Request-id guards to discard stale async resolutions.
+  const yearReqId = useRef(0);
   const brandReqId = useRef(0);
-  const modelReqId = useRef(0);
 
   useEffect(() => {
-    getBrands().then(setBrands).catch(() => setBrands([]));
+    getYears().then(setYears).catch(() => setYears([]));
   }, []);
 
-  function report(next: VehicleSelection) {
-    onChange(next);
+  async function onYear(value: string) {
+    const y = value ? Number(value) : null;
+    setYear(y);
+    setBrandCode(null);
+    setModelCode(null);
+    setBrands([]);
+    setModels([]);
+    setError(null);
+    onChange({ brandCode: null, modelCode: null, year: y });
+    if (y !== null) {
+      const reqId = ++yearReqId.current;
+      try {
+        const result = await getBrands(y);
+        if (reqId === yearReqId.current) setBrands(result);
+      } catch {
+        if (reqId === yearReqId.current) {
+          setBrands([]);
+          setError("Markalar yüklenemedi. Lütfen tekrar deneyin.");
+        }
+      }
+    }
   }
 
   async function onBrand(value: string) {
     const code = value ? Number(value) : null;
     setBrandCode(code);
     setModelCode(null);
-    setYear(null);
     setModels([]);
-    setYears([]);
     setError(null);
-    report({ brandCode: code, modelCode: null, year: null });
-    if (code !== null) {
-      // Increment request id; capture it for this invocation
+    onChange({ brandCode: code, modelCode: null, year });
+    if (code !== null && year !== null) {
       const reqId = ++brandReqId.current;
       try {
-        const result = await getModels(code);
-        // Only apply if this is still the latest brand request (#3)
-        if (reqId === brandReqId.current) {
-          setModels(result);
-        }
+        const result = await getModels(year, code);
+        if (reqId === brandReqId.current) setModels(result);
       } catch {
         if (reqId === brandReqId.current) {
           setModels([]);
@@ -62,43 +75,34 @@ export function VehicleSelect({
     }
   }
 
-  async function onModel(value: string) {
+  function onModel(value: string) {
     const code = value ? Number(value) : null;
     setModelCode(code);
-    setYear(null);
-    setYears([]);
-    setError(null);
-    report({ brandCode, modelCode: code, year: null });
-    if (code !== null && brandCode !== null) {
-      const reqId = ++modelReqId.current;
-      try {
-        const result = await getYears(brandCode, code);
-        if (reqId === modelReqId.current) {
-          setYears(result);
-        }
-      } catch {
-        if (reqId === modelReqId.current) {
-          setYears([]);
-          setError("Yıllar yüklenemedi. Lütfen tekrar deneyin.");
-        }
-      }
-    }
-  }
-
-  function onYear(value: string) {
-    const y = value ? Number(value) : null;
-    setYear(y);
-    report({ brandCode, modelCode, year: y });
+    onChange({ brandCode, modelCode: code, year });
   }
 
   return (
     <div className="space-y-2.5">
       <NativeSelect
+        aria-label="Yıl"
+        value={year ?? ""}
+        onChange={(e) => onYear(e.target.value)}
+      >
+        <option value="">Yıl seçin</option>
+        {years.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </NativeSelect>
+
+      <NativeSelect
         aria-label="Marka"
         value={brandCode ?? ""}
+        disabled={year === null}
         onChange={(e) => onBrand(e.target.value)}
       >
-        <option value="">Marka seçin</option>
+        <option value="">{year === null ? "Önce yıl seçin" : "Marka seçin"}</option>
         {brands.map((b) => (
           <option key={b.code} value={b.code}>
             {b.name}
@@ -116,20 +120,6 @@ export function VehicleSelect({
         {models.map((m) => (
           <option key={m.code} value={m.code}>
             {m.name}
-          </option>
-        ))}
-      </NativeSelect>
-
-      <NativeSelect
-        aria-label="Yıl"
-        value={year ?? ""}
-        disabled={modelCode === null}
-        onChange={(e) => onYear(e.target.value)}
-      >
-        <option value="">{modelCode === null ? "Önce model seçin" : "Yıl seçin"}</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
           </option>
         ))}
       </NativeSelect>
