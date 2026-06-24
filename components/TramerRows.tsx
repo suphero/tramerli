@@ -57,6 +57,11 @@ export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void
 
   return (
     <div className="space-y-4">
+      {rows.length === 0 && (
+        <p className="rounded-md border border-dashed border-border px-4 py-3.5 text-center text-sm text-muted-foreground">
+          Tramer kaydınız yoksa boş bırakın — yine de güncel kasko değerini görürsünüz.
+        </p>
+      )}
       {rows.map((r, i) => (
         <div key={r.id} className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
           <div className="space-y-1.5">

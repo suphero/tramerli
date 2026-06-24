@@ -1,31 +1,44 @@
 import type { CalcResult } from "@/lib/api";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function ResultCard({ result }: { result: CalcResult }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Tramerli değer</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-3xl font-bold">{formatCurrency(result.tramerli_value)}</p>
+      <CardContent className="space-y-4 pt-6">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Aracınızın tramerli değeri
+          </p>
+          <p className="font-serif text-4xl font-bold text-primary tracking-tight">
+            {formatCurrency(result.tramerli_value)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Tramer etkisi düşülmüş güncel değer
+          </p>
+        </div>
 
-        <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Güncel kasko değeri</dt>
-            <dd>{formatCurrency(result.current_price)}</dd>
+        <dl className="text-sm">
+          <div className="flex justify-between border-t border-border py-1.5">
+            <dt className="text-muted-foreground">Tramersiz kasko değeri</dt>
+            <dd className="font-semibold">{formatCurrency(result.current_price)}</dd>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between border-t border-border py-1.5">
             <dt className="text-muted-foreground">Toplam tramer oranı</dt>
-            <dd>{formatPercent(result.total_ratio)}</dd>
+            <dd className="font-semibold text-accent-foreground">
+              {formatPercent(result.total_ratio)}
+            </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Güncel tramer tutarı</dt>
-            <dd>{formatCurrency(result.current_tramer)}</dd>
+          <div className="flex justify-between border-t border-border py-1.5">
+            <dt className="text-muted-foreground">Düşülen tramer tutarı</dt>
+            <dd className="font-semibold">{formatCurrency(result.current_tramer)}</dd>
           </div>
         </dl>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Referans değerdir; aracın durumu ve pazarlığa göre piyasa fiyatı değişebilir.
+        </p>
 
         {result.warnings && result.warnings.length > 0 && (
           <Alert>
