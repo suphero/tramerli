@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { VehicleSelect } from "@/components/VehicleSelect";
+import { getBrands } from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012, 2011]),
@@ -25,5 +26,42 @@ describe("VehicleSelect (year-first)", () => {
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "210" } });
 
     expect(onChange).toHaveBeenLastCalledWith({ brandCode: 3, modelCode: 210, year: 2012 });
+  });
+
+  it("shows an inline error and empty brand list when getBrands rejects", async () => {
+    vi.mocked(getBrands).mockRejectedValueOnce(new Error("boom"));
+    render(<VehicleSelect onChange={vi.fn()} />);
+
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+
+    await waitFor(() => screen.getByRole("alert"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Markalar yüklenemedi/i);
+    // No brand option loaded (only the placeholder remains).
+    expect(screen.queryByRole("option", { name: "ALFA" })).toBeNull();
+  });
+
+  it("ignores a stale getBrands resolution when the year changes rapidly (race guard)", async () => {
+    let resolveA!: (v: { code: number; name: string }[]) => void;
+    let resolveB!: (v: { code: number; name: string }[]) => void;
+    const pA = new Promise<{ code: number; name: string }[]>((r) => (resolveA = r));
+    const pB = new Promise<{ code: number; name: string }[]>((r) => (resolveB = r));
+    vi.mocked(getBrands).mockReturnValueOnce(pA).mockReturnValueOnce(pB);
+
+    render(<VehicleSelect onChange={vi.fn()} />);
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } }); // request A
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2011" } }); // request B (latest)
+
+    // Resolve the LATEST first, then the stale earlier one — stale must be ignored.
+    resolveB([{ code: 9, name: "AUDI" }]);
+    await waitFor(() => screen.getByRole("option", { name: "AUDI" }));
+    resolveA([{ code: 3, name: "ALFA" }]);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("option", { name: "ALFA" })).toBeNull();
+    });
+    expect(screen.getByRole("option", { name: "AUDI" })).toBeInTheDocument();
   });
 });
