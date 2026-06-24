@@ -1,7 +1,7 @@
-# kaskom-frontend
+# tramerli-frontend
 
 Mobile-first Next.js (App Router) UI for the Kaskom tramer valuation app. The browser
-calls the `kaskom-backend` HTTP API directly.
+calls the `tramerli-backend` HTTP API directly.
 
 ## Develop
 
@@ -19,7 +19,7 @@ npm test         # Vitest + React Testing Library
 
 ## Build / Docker
 
-Built and run together with the backend from the `kaskom/` container root:
+Built and run together with the backend from the `tramerli/` container root:
 
 ```bash
 docker compose up -d --build frontend
