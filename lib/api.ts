@@ -27,16 +27,16 @@ async function getJSON<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function getBrands(): Promise<Brand[]> {
-  return getJSON<Brand[]>("/brands");
+export function getYears(): Promise<number[]> {
+  return getJSON<number[]>("/years");
 }
 
-export function getModels(brandCode: number): Promise<Model[]> {
-  return getJSON<Model[]>(`/brands/${brandCode}/models`);
+export function getBrands(year: number): Promise<Brand[]> {
+  return getJSON<Brand[]>(`/years/${year}/brands`);
 }
 
-export function getYears(brandCode: number, modelCode: number): Promise<number[]> {
-  return getJSON<number[]>(`/brands/${brandCode}/models/${modelCode}/years`);
+export function getModels(year: number, brandCode: number): Promise<Model[]> {
+  return getJSON<Model[]>(`/years/${year}/brands/${brandCode}/models`);
 }
 
 export async function calculate(req: CalcRequest): Promise<CalcResult> {
