@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Tramer } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Row = { month: string; year: string; amount: string };
+type Row = { id: number; month: string; year: string; amount: string };
 
 const MONTHS = [
   "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -36,6 +36,7 @@ function toTramers(rows: Row[]): Tramer[] {
 
 export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void }) {
   const [rows, setRows] = useState<Row[]>([]);
+  const nextId = useRef(0);
 
   function update(next: Row[]) {
     setRows(next);
@@ -43,7 +44,7 @@ export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void
   }
 
   function addRow() {
-    update([...rows, { month: "", year: "", amount: "" }]);
+    update([...rows, { id: nextId.current++, month: "", year: "", amount: "" }]);
   }
 
   function removeRow(i: number) {
@@ -57,7 +58,7 @@ export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void
   return (
     <div className="space-y-4">
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+        <div key={r.id} className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor={`ay-${i}`}>Ay</Label>
             <select

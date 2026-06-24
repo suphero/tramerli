@@ -55,12 +55,12 @@ export default function Page() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Araç</h2>
-        <VehicleSelect onChange={setVehicle} />
+        <VehicleSelect onChange={(v) => { setVehicle(v); setResult(null); setError(null); }} />
       </section>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Tramer kayıtları</h2>
-        <TramerRows onChange={setTramers} />
+        <TramerRows onChange={(t) => { setTramers(t); setResult(null); }} />
       </section>
 
       <Button onClick={onCalculate} disabled={!ready || loading} className="w-full">

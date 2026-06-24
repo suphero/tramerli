@@ -39,4 +39,25 @@ describe("Calculator page", () => {
     await waitFor(() => screen.getByRole("option", { name: "ALFA" }));
     expect(screen.getByRole("button", { name: /hesapla/i })).toBeDisabled();
   });
+
+  it("clears the result when the vehicle selection changes after calculation", async () => {
+    render(<Page />);
+
+    // Select full vehicle
+    await waitFor(() => screen.getByRole("option", { name: "ALFA" }));
+    fireEvent.change(screen.getByLabelText("Marka"), { target: { value: "3" } });
+    await waitFor(() => screen.getByRole("option", { name: "147" }));
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "210" } });
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+
+    // Calculate
+    fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
+    await waitFor(() => screen.getByText(/381\.938/));
+    expect(screen.getByText(/381\.938/)).toBeInTheDocument();
+
+    // Change brand — result must disappear
+    fireEvent.change(screen.getByLabelText("Marka"), { target: { value: "" } });
+    expect(screen.queryByText(/381\.938/)).toBeNull();
+  });
 });
