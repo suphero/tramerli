@@ -124,7 +124,7 @@ export function VehicleSelect({
           disabled={brandCode === null}
           onChange={(e) => onModel(e.target.value)}
         >
-          <option value="">Model seçin</option>
+          <option value="">{brandCode === null ? "Önce marka seçin" : "Model seçin"}</option>
           {models.map((m) => (
             <option key={m.code} value={m.code}>
               {m.name}
@@ -143,7 +143,7 @@ export function VehicleSelect({
           disabled={modelCode === null}
           onChange={(e) => onYear(e.target.value)}
         >
-          <option value="">Yıl seçin</option>
+          <option value="">{modelCode === null ? "Önce model seçin" : "Yıl seçin"}</option>
           {years.map((y) => (
             <option key={y} value={y}>
               {y}

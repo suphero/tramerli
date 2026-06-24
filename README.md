@@ -30,7 +30,8 @@ as a build arg and defaulting to `http://localhost:8080`.
 
 ## Structure
 
-- `app/page.tsx` — calculator page (state, calculate, result)
+- `app/page.tsx` — landing page (`/`)
+- `app/hesapla/page.tsx` — calculator (`/hesapla`)
 - `components/VehicleSelect.tsx` — cascading brand → model → year (native selects)
 - `components/TramerRows.tsx` — dynamic tramer rows (month + year + amount)
 - `components/ResultCard.tsx` — result display

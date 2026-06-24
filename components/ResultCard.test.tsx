@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { ResultCard } from "@/components/ResultCard";
 
 describe("ResultCard", () => {
-  it("shows the tramerli value and warnings", () => {
+  it("shows the tramerli value, the new labels and warnings", () => {
     render(
       <ResultCard
         result={{
@@ -15,9 +15,12 @@ describe("ResultCard", () => {
         }}
       />
     );
-    // Headline tramerli value (non-breaking spaces normalized via textContent match)
+    expect(screen.getByText("Aracınızın tramerli değeri")).toBeInTheDocument();
     expect(screen.getByText(/381\.938/)).toBeInTheDocument();
+    expect(screen.getByText("Tramersiz kasko değeri")).toBeInTheDocument();
+    expect(screen.getByText("Düşülen tramer tutarı")).toBeInTheDocument();
     expect(screen.getByText(/25,6/)).toBeInTheDocument();
+    expect(screen.getByText(/referans değerdir/i)).toBeInTheDocument();
     expect(screen.getByText(/mevcut veriden eski/)).toBeInTheDocument();
   });
 });
