@@ -11,6 +11,8 @@ vi.mock("@/lib/api", () => ({
     total_ratio: 0.2562,
     current_tramer: 131598,
     tramerli_value: 381938,
+    price_valid_from: "2026-06-01",
+    price_valid_to: "2026-07-01",
     warnings: null,
   })),
 }));
@@ -22,10 +24,12 @@ describe("Hesapla page", () => {
     render(<Page />);
     await waitFor(() => screen.getByRole("option", { name: "2012" }));
     fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
-    await waitFor(() => screen.getByRole("option", { name: "ALFA" }));
-    fireEvent.change(screen.getByLabelText("Marka"), { target: { value: "3" } });
-    await waitFor(() => screen.getByRole("option", { name: "147" }));
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "210" } });
+
+    // Marka & Model are searchable comboboxes: open, then pick an option.
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
 
     fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
     await waitFor(() => screen.getByText(/381\.938/));

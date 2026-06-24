@@ -18,3 +18,73 @@ export function formatCurrency(value: number): string {
 export function formatPercent(ratio: number): string {
   return percent.format(ratio);
 }
+
+const longDate = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+const monthYear = new Intl.DateTimeFormat("tr-TR", {
+  month: "long",
+  year: "numeric",
+});
+
+/** Parses a YYYY-MM-DD string into a local Date (avoids UTC off-by-one drift). */
+function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/**
+ * Formats the validity window of the current price as an inclusive Turkish range,
+ * e.g. ("2026-06-01", "2026-07-01") -> "1 Haziran 2026 – 30 Haziran 2026 için geçerli".
+ * `validTo` is half-open (the 1st of the next month), so the inclusive end is one day earlier.
+ */
+export function formatPriceValidity(validFrom: string, validTo: string): string {
+  const from = parseISODate(validFrom);
+  const exclusiveEnd = parseISODate(validTo);
+  const inclusiveEnd = new Date(
+    exclusiveEnd.getFullYear(),
+    exclusiveEnd.getMonth(),
+    exclusiveEnd.getDate() - 1
+  );
+  return `${longDate.format(from)} – ${longDate.format(inclusiveEnd)} için geçerli`;
+}
+
+/** Formats a YYYY-MM-DD as "Haziran 2026" — used for the "en son veri" note. */
+export function formatMonthYear(iso: string): string {
+  return monthYear.format(parseISODate(iso));
+}
+
+/**
+ * Days we tolerate past a window's close before treating the latest price as
+ * stale. A new month's data usually lands a few days into the NEXT month, so a
+ * small grace period avoids a false "outdated" warning every 1st-of-month while
+ * still catching data that is genuinely months behind. Tune to ingestion cadence.
+ */
+const STALE_GRACE_DAYS = 10;
+
+/**
+ * Decides whether the current price is "stale" — i.e. the most recent period the
+ * data pipeline has is older than it should be, so the reference value may not
+ * reflect today's market.
+ *
+ * `CurrentPrice` simply picks the newest available period, so when the pipeline
+ * has not ingested recent months this window can be old. We flag it once `now`
+ * is more than STALE_GRACE_DAYS past the window's (exclusive) close.
+ *
+ * @param validTo - half-open end of the price's validity window (YYYY-MM-DD,
+ *                  the 1st of the month AFTER the price's period).
+ * @param now     - the reference "today" (injected so this stays pure & testable).
+ * @returns true when the card should show the "may be outdated" warning.
+ */
+export function isPriceStale(validTo: string, now: Date): boolean {
+  const windowClose = parseISODate(validTo);
+  const graceCutoff = new Date(
+    windowClose.getFullYear(),
+    windowClose.getMonth(),
+    windowClose.getDate() + STALE_GRACE_DAYS
+  );
+  return now >= graceCutoff;
+}

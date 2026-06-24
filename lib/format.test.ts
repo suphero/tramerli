@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import {
+  formatCurrency,
+  formatPercent,
+  formatPriceValidity,
+  formatMonthYear,
+  isPriceStale,
+} from "@/lib/format";
+
+// Intl can emit narrow/non-breaking spaces; normalize before asserting.
+const norm = (s: string) => s.replace(/\s/g, " ");
 
 describe("formatCurrency", () => {
   it("formats whole TRY with no decimals", () => {
@@ -17,5 +26,39 @@ describe("formatPercent", () => {
   });
   it("formats zero", () => {
     expect(formatPercent(0).replace(/ /g, " ")).toBe("%0");
+  });
+});
+
+describe("formatPriceValidity", () => {
+  it("renders a half-open window as an inclusive Turkish range", () => {
+    // valid_to is exclusive (1 July) → inclusive end is 30 June.
+    expect(norm(formatPriceValidity("2026-06-01", "2026-07-01"))).toBe(
+      "1 Haziran 2026 – 30 Haziran 2026 için geçerli"
+    );
+  });
+  it("handles windows that cross a year boundary", () => {
+    expect(norm(formatPriceValidity("2025-12-01", "2026-01-01"))).toBe(
+      "1 Aralık 2025 – 31 Aralık 2025 için geçerli"
+    );
+  });
+});
+
+describe("formatMonthYear", () => {
+  it("formats a date as the Turkish month and year", () => {
+    expect(norm(formatMonthYear("2026-03-01"))).toBe("Mart 2026");
+  });
+});
+
+// --- Spec for YOUR contribution: isPriceStale -----------------------------
+// These describe the behavior the card needs. They will FAIL until you
+// implement the staleness rule in lib/format.ts. Make them pass.
+describe("isPriceStale", () => {
+  it("is NOT stale while today is still inside the validity window", () => {
+    // Window 2026-06-01 .. 2026-07-01 (exclusive); today is mid-June.
+    expect(isPriceStale("2026-07-01", new Date(2026, 5, 25))).toBe(false);
+  });
+  it("is stale once the window has fully elapsed", () => {
+    // Latest data is March (window ended 2026-04-01) but today is late June.
+    expect(isPriceStale("2026-04-01", new Date(2026, 5, 25))).toBe(true);
   });
 });

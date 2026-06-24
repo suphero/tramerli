@@ -12,6 +12,8 @@ export type CalcResult = {
   total_ratio: number;
   current_tramer: number;
   tramerli_value: number;
+  price_valid_from: string;
+  price_valid_to: string;
   warnings: string[] | null;
 };
 

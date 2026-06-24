@@ -16,14 +16,17 @@ describe("VehicleSelect (year-first)", () => {
     const onChange = vi.fn();
     render(<VehicleSelect onChange={onChange} />);
 
+    // Yıl is still a native select.
     await waitFor(() => screen.getByRole("option", { name: "2012" }));
     fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
-    await waitFor(() => screen.getByRole("option", { name: "ALFA" }));
 
-    fireEvent.change(screen.getByLabelText("Marka"), { target: { value: "3" } });
-    await waitFor(() => screen.getByRole("option", { name: "147" }));
+    // Marka is a searchable combobox: open it, then pick an option.
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
 
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "210" } });
+    // Model combobox becomes enabled once a brand is chosen.
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
 
     expect(onChange).toHaveBeenLastCalledWith({ brandCode: 3, modelCode: 210, year: 2012 });
   });
@@ -37,7 +40,9 @@ describe("VehicleSelect (year-first)", () => {
 
     await waitFor(() => screen.getByRole("alert"));
     expect(screen.getByRole("alert")).toHaveTextContent(/Markalar yüklenemedi/i);
-    // No brand option loaded (only the placeholder remains).
+
+    // Opening the Marka combobox shows no loaded option (only the empty state).
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
     expect(screen.queryByRole("option", { name: "ALFA" })).toBeNull();
   });
 
@@ -56,7 +61,8 @@ describe("VehicleSelect (year-first)", () => {
 
     // Resolve the LATEST first, then the stale earlier one — stale must be ignored.
     resolveB([{ code: 9, name: "AUDI" }]);
-    await waitFor(() => screen.getByRole("option", { name: "AUDI" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    await screen.findByRole("option", { name: "AUDI" });
     resolveA([{ code: 3, name: "ALFA" }]);
 
     await waitFor(() => {

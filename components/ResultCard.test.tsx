@@ -11,6 +11,8 @@ describe("ResultCard", () => {
           total_ratio: 0.2562,
           current_tramer: 131598,
           tramerli_value: 381938,
+          price_valid_from: "2026-06-01",
+          price_valid_to: "2026-07-01",
           warnings: ["tramer tarihi mevcut veriden eski"],
         }}
       />
@@ -22,5 +24,9 @@ describe("ResultCard", () => {
     expect(screen.getByText(/25,6/)).toBeInTheDocument();
     expect(screen.getByText(/referans değerdir/i)).toBeInTheDocument();
     expect(screen.getByText(/mevcut veriden eski/)).toBeInTheDocument();
+    // The validity window for the current price is shown as an inclusive range.
+    expect(
+      screen.getByText(/1 Haziran 2026 .* 30 Haziran 2026 için geçerli/)
+    ).toBeInTheDocument();
   });
 });

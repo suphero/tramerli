@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getYears, getBrands, getModels, type Brand, type Model } from "@/lib/api";
 import { NativeSelect } from "@/components/NativeSelect";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 export type VehicleSelection = {
   brandCode: number | null;
@@ -96,33 +97,25 @@ export function VehicleSelect({
         ))}
       </NativeSelect>
 
-      <NativeSelect
-        aria-label="Marka"
-        value={brandCode ?? ""}
+      <SearchableSelect
+        ariaLabel="Marka"
+        options={brands}
+        value={brandCode}
         disabled={year === null}
-        onChange={(e) => onBrand(e.target.value)}
-      >
-        <option value="">{year === null ? "Önce yıl seçin" : "Marka seçin"}</option>
-        {brands.map((b) => (
-          <option key={b.code} value={b.code}>
-            {b.name}
-          </option>
-        ))}
-      </NativeSelect>
+        placeholder={year === null ? "Önce yıl seçin" : "Marka seçin"}
+        searchPlaceholder="Marka ara…"
+        onChange={(code) => onBrand(code === null ? "" : String(code))}
+      />
 
-      <NativeSelect
-        aria-label="Model"
-        value={modelCode ?? ""}
+      <SearchableSelect
+        ariaLabel="Model"
+        options={models}
+        value={modelCode}
         disabled={brandCode === null}
-        onChange={(e) => onModel(e.target.value)}
-      >
-        <option value="">{brandCode === null ? "Önce marka seçin" : "Model seçin"}</option>
-        {models.map((m) => (
-          <option key={m.code} value={m.code}>
-            {m.name}
-          </option>
-        ))}
-      </NativeSelect>
+        placeholder={brandCode === null ? "Önce marka seçin" : "Model seçin"}
+        searchPlaceholder="Model ara…"
+        onChange={(code) => onModel(code === null ? "" : String(code))}
+      />
 
       {error && (
         <p className="text-sm text-destructive" role="alert">
