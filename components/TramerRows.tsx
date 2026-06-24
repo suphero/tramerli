@@ -2,9 +2,8 @@
 
 import { useRef, useState } from "react";
 import type { Tramer } from "@/lib/api";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/NativeSelect";
 
 type Row = { id: number; month: string; year: string; amount: string };
 
@@ -15,9 +14,6 @@ const MONTHS = [
 
 const NOW_YEAR = 2026;
 const YEARS = Array.from({ length: NOW_YEAR - 2005 + 1 }, (_, i) => NOW_YEAR - i);
-
-const selectClass =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-base";
 
 function toTramers(rows: Row[]): Tramer[] {
   const out: Tramer[] = [];
@@ -56,73 +52,74 @@ export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {rows.length === 0 && (
-        <p className="rounded-md border border-dashed border-border px-4 py-3.5 text-center text-sm text-muted-foreground">
+        <p className="rounded-[10px] border border-dashed border-border px-4 py-3.5 text-center text-sm text-muted-foreground">
           Tramer kaydınız yoksa boş bırakın — yine de güncel kasko değerini görürsünüz.
         </p>
       )}
+
       {rows.map((r, i) => (
-        <div key={r.id} className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-          <div className="space-y-1.5">
-            <Label htmlFor={`ay-${i}`}>Ay</Label>
-            <select
-              id={`ay-${i}`}
-              aria-label="Ay"
-              className={selectClass}
-              value={r.month}
-              onChange={(e) => setField(i, "month", e.target.value)}
-            >
-              <option value="">Ay</option>
-              {MONTHS.map((name, idx) => (
-                <option key={idx} value={idx + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`yil-${i}`}>Yıl</Label>
-            <select
-              id={`yil-${i}`}
-              aria-label="Yıl"
-              className={selectClass}
-              value={r.year}
-              onChange={(e) => setField(i, "year", e.target.value)}
-            >
-              <option value="">Yıl</option>
-              {YEARS.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`tutar-${i}`}>Tutar (₺)</Label>
-            <Input
-              id={`tutar-${i}`}
-              aria-label="Tutar"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={r.amount}
-              onChange={(e) => setField(i, "amount", e.target.value)}
-            />
-          </div>
-          <Button
+        <div key={r.id} className="flex items-center gap-2">
+          <NativeSelect
+            aria-label="Ay"
+            className="h-10 min-w-0 flex-1 text-sm"
+            value={r.month}
+            onChange={(e) => setField(i, "month", e.target.value)}
+          >
+            <option value="">Ay</option>
+            {MONTHS.map((name, idx) => (
+              <option key={idx} value={idx + 1}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+
+          <NativeSelect
+            aria-label="Yıl"
+            className="h-10 min-w-0 flex-1 text-sm"
+            value={r.year}
+            onChange={(e) => setField(i, "year", e.target.value)}
+          >
+            <option value="">Yıl</option>
+            {YEARS.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </NativeSelect>
+
+          <Input
+            aria-label="Tutar"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            placeholder="₺ Tutar"
+            className="h-10 min-w-0 flex-[1.3] rounded-[10px] text-sm"
+            value={r.amount}
+            onChange={(e) => setField(i, "amount", e.target.value)}
+          />
+
+          <button
             type="button"
-            variant="outline"
             aria-label="Tramer satırını sil"
             onClick={() => removeRow(i)}
+            className="shrink-0 rounded-md px-2 py-2 text-muted-foreground hover:text-destructive"
           >
-            Sil
-          </Button>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       ))}
-      <Button type="button" variant="secondary" onClick={addRow}>
+
+      <button
+        type="button"
+        onClick={addRow}
+        className="flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#c9bfa8] text-sm font-semibold text-primary transition-colors hover:bg-secondary/60"
+      >
         + Tramer ekle
-      </Button>
+      </button>
     </div>
   );
 }

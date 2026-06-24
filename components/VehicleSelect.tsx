@@ -2,16 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getBrands, getModels, getYears, type Brand, type Model } from "@/lib/api";
-import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/NativeSelect";
 
 export type VehicleSelection = {
   brandCode: number | null;
   modelCode: number | null;
   year: number | null;
 };
-
-const selectClass =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-base disabled:opacity-50";
 
 export function VehicleSelect({
   onChange,
@@ -95,62 +92,47 @@ export function VehicleSelect({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="brand">Marka</Label>
-        <select
-          id="brand"
-          aria-label="Marka"
-          className={selectClass}
-          value={brandCode ?? ""}
-          onChange={(e) => onBrand(e.target.value)}
-        >
-          <option value="">Marka seçin</option>
-          {brands.map((b) => (
-            <option key={b.code} value={b.code}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="space-y-2.5">
+      <NativeSelect
+        aria-label="Marka"
+        value={brandCode ?? ""}
+        onChange={(e) => onBrand(e.target.value)}
+      >
+        <option value="">Marka seçin</option>
+        {brands.map((b) => (
+          <option key={b.code} value={b.code}>
+            {b.name}
+          </option>
+        ))}
+      </NativeSelect>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="model">Model</Label>
-        <select
-          id="model"
-          aria-label="Model"
-          className={selectClass}
-          value={modelCode ?? ""}
-          disabled={brandCode === null}
-          onChange={(e) => onModel(e.target.value)}
-        >
-          <option value="">{brandCode === null ? "Önce marka seçin" : "Model seçin"}</option>
-          {models.map((m) => (
-            <option key={m.code} value={m.code}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <NativeSelect
+        aria-label="Model"
+        value={modelCode ?? ""}
+        disabled={brandCode === null}
+        onChange={(e) => onModel(e.target.value)}
+      >
+        <option value="">{brandCode === null ? "Önce marka seçin" : "Model seçin"}</option>
+        {models.map((m) => (
+          <option key={m.code} value={m.code}>
+            {m.name}
+          </option>
+        ))}
+      </NativeSelect>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="year">Yıl</Label>
-        <select
-          id="year"
-          aria-label="Yıl"
-          className={selectClass}
-          value={year ?? ""}
-          disabled={modelCode === null}
-          onChange={(e) => onYear(e.target.value)}
-        >
-          <option value="">{modelCode === null ? "Önce model seçin" : "Yıl seçin"}</option>
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-      </div>
+      <NativeSelect
+        aria-label="Yıl"
+        value={year ?? ""}
+        disabled={modelCode === null}
+        onChange={(e) => onYear(e.target.value)}
+      >
+        <option value="">{modelCode === null ? "Önce model seçin" : "Yıl seçin"}</option>
+        {years.map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </NativeSelect>
 
       {error && (
         <p className="text-sm text-destructive" role="alert">
