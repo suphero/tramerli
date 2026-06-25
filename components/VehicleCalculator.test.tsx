@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/api", () => ({
   calculate: vi.fn(async () => ({
     current_price: 1650000, total_ratio: 0, current_tramer: 0,
-    tramerli_value: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
+    value_with_tramer: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
   })),
 }));
 import { VehicleCalculator } from "./VehicleCalculator";

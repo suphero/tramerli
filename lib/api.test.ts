@@ -40,7 +40,7 @@ describe("api client (year-first)", () => {
   it("calculate POSTs the payload", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ current_price: 2, total_ratio: 0, current_tramer: 0, tramerli_value: 2, warnings: null }),
+      json: async () => ({ current_price: 2, total_ratio: 0, current_tramer: 0, value_with_tramer: 2, warnings: null }),
     });
     vi.stubGlobal("fetch", fetchMock);
     await calculate({ brand_code: 3, model_code: 1, year: 2012, tramers: [] });

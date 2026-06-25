@@ -7,9 +7,14 @@ calls the `tramerli-backend` HTTP API directly.
 
 ```bash
 npm install
-echo "NEXT_PUBLIC_API_URL=http://localhost:8080" > .env.local
+cp .env.example .env.local   # then fill in the values
 npm run dev      # http://localhost:3000 (backend must be running on :8080)
 ```
+
+Environment variables (all `NEXT_PUBLIC_*` are inlined at build time, see `.env.example`):
+
+- `NEXT_PUBLIC_API_URL` — backend the browser calls directly.
+- `NEXT_PUBLIC_GA_ID` — Google Analytics 4 measurement ID (e.g. `G-XXXXXXXXXX`). GA only loads when this is set.
 
 ## Test
 
@@ -25,8 +30,8 @@ Built and run together with the backend from the `tramerli/` container root:
 docker compose up -d --build frontend
 ```
 
-`NEXT_PUBLIC_API_URL` is inlined at build time (the browser makes the API calls), passed
-as a build arg and defaulting to `http://localhost:8080`.
+`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_GA_ID` are inlined at build time (the browser makes the
+API calls / loads GA), passed as build args from `docker-compose.yml`.
 
 ## Structure
 
