@@ -28,6 +28,9 @@ describe("Landing page", () => {
       .map((s) => s.innerHTML)
       .join("");
     expect(ld).toContain('"alternateName":"Araç Değerleme"');
-    expect(ld).toContain("güncel piyasa değerini");
+    // Benzersiz alt-dizi: "tramer düşülmüş ..." yalnızca WebApplication
+    // description'ında geçer; FAQ cevapları "aracınızın güncel piyasa değerini"
+    // dediği için bu assertion description'ı gerçekten WebApplication'a bağlar.
+    expect(ld).toContain("tramer düşülmüş güncel piyasa değerini");
   });
 });
