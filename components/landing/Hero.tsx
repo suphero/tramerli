@@ -3,10 +3,13 @@ import Link from "next/link";
 export function Hero() {
   return (
     <section className="mx-auto max-w-2xl px-4 py-14 text-center sm:px-6 sm:py-20">
-      <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#f0e2c9] bg-accent px-3 py-1.5 text-xs uppercase tracking-wide text-accent-foreground">
-        <span>Ücretsiz Araç Değerleme</span>
-        <span aria-hidden="true">·</span>
-        <span>Resmî TSB değerleriyle</span>
+      <span className="mb-5 inline-flex flex-wrap items-center justify-center gap-2">
+        <span className="rounded-full border border-[#f0e2c9] bg-accent px-3 py-1.5 text-xs uppercase tracking-wide text-accent-foreground">
+          Ücretsiz Araç Değerleme
+        </span>
+        <span className="rounded-full border border-[#f0e2c9] bg-accent px-3 py-1.5 text-xs uppercase tracking-wide text-accent-foreground">
+          Resmî TSB değerleriyle
+        </span>
       </span>
       <h1 className="font-serif text-5xl font-semibold leading-tight tracking-tight text-[#152b46]">
         Aracınız bugün
