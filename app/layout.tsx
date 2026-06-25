@@ -7,16 +7,16 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Tramerli — Aracınız bugün ne eder?",
+  title: "Tramer Etkili Araç Değerleme — Güncel Araç Değeri | Tramerli",
   description:
-    "Aracınızın resmî TSB kasko değerinden tramer etkisini düşüp güncel değerini ücretsiz hesaplayın.",
+    "Aracınızı seçin, tramer kaydınızı girin; resmî TSB kasko değerinden tramer düşülmüş güncel piyasa değerini ücretsiz öğrenin. Arabam kaç para eder, saniyeler içinde.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "Tramerli — Aracınız bugün ne eder?",
+    title: "Tramer Etkili Araç Değerleme — Güncel Araç Değeri | Tramerli",
     description:
-      "Tramer kaydınızı girin, aracınızın güncel kasko değerini saniyeler içinde görün.",
+      "Tramer kaydınızı girin, aracınızın güncel piyasa değerini saniyeler içinde görün. Ücretsiz araç değerleme.",
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: "tr_TR",
@@ -36,7 +36,7 @@ const siteJsonLd = {
       name: SITE_NAME,
       inLanguage: "tr-TR",
       description:
-        "Aracınızın resmî TSB kasko değerinden tramer etkisini düşüp güncel değerini ücretsiz hesaplayın.",
+        "Aracınızı seçin, tramer kaydınızı girin; resmî TSB kasko değerinden tramer düşülmüş güncel piyasa değerini ücretsiz öğrenin. Arabam kaç para eder, saniyeler içinde.",
     },
     {
       "@type": "Organization",
