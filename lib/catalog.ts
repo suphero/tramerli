@@ -20,7 +20,17 @@ export function catalogBase(): string {
 
 // Tag fetches by year so revalidateTag(`catalog-<year>`) can refresh a month's pages.
 async function get<T>(path: string, year: number): Promise<T | null> {
+  // Server-side fetches from a serverless host (e.g. Netlify) leave datacenter IPs
+  // that Cloudflare's bot protection in front of the backend rejects with 403. A
+  // shared-secret header lets a Cloudflare WAF "Skip" rule allow them. The key is a
+  // server-only env (NEVER NEXT_PUBLIC_*), so it is absent from browser bundles —
+  // real browsers pass Cloudflare on their own and need no header.
+  const headers: Record<string, string> = {};
+  const proxyKey = process.env.CATALOG_PROXY_KEY;
+  if (proxyKey) headers["x-tramerli-proxy-key"] = proxyKey;
+
   const res = await fetch(catalogBase() + path, {
+    headers,
     next: { revalidate: 86400, tags: [`catalog-${year}`] },
   });
   if (res.status === 404) return null;
