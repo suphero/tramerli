@@ -1,0 +1,150 @@
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { getVehicle, getCatalogModels } from "@/lib/catalog";
+import { VehicleCalculator } from "@/components/VehicleCalculator";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { formatCurrency, formatPriceValidity } from "@/lib/format";
+import { SITE_URL, SITE_NAME } from "@/lib/site";
+import Link from "next/link";
+
+export const dynamicParams = true;
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+  return [];
+}
+
+type Params = Promise<{ year: string; brand: string; model: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { year, brand, model } = await params;
+  const v = await getVehicle(Number(year), brand, model);
+  if (!v) {
+    return {
+      title: `${year} Güncel Piyasa Değeri | ${SITE_NAME}`,
+    };
+  }
+  const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
+  return {
+    title: `${year} ${v.brand.name} ${v.model.name} Güncel Piyasa Değeri | ${SITE_NAME}`,
+    description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko baz alınarak hesaplanan tramer etkili araç değeri.`,
+    alternates: {
+      canonical: canonicalPath,
+    },
+  };
+}
+
+export default async function Page({ params }: { params: Params }) {
+  const { year, brand, model } = await params;
+  const v = await getVehicle(Number(year), brand, model);
+
+  if (!v) {
+    redirect(`/hesapla/${year}/${brand}`);
+  }
+
+  // Redirect to canonical slug if the requested slug differs
+  if (v.brand.slug !== brand || v.model.slug !== model) {
+    redirect(`/hesapla/${year}/${v.brand.slug}/${v.model.slug}`);
+  }
+
+  const catalogModels = await getCatalogModels(v.year, v.brand.slug);
+
+  const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
+
+  const vehicleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${v.year} ${v.brand.name} ${v.model.name}`,
+    description: `${v.year} ${v.brand.name} ${v.model.name} güncel piyasa değeri`,
+    url: `${SITE_URL}${canonicalPath}`,
+    offers: {
+      "@type": "Offer",
+      price: v.current_price,
+      priceCurrency: "TRY",
+      priceValidFrom: v.price_valid_from,
+      priceValidUntil: v.price_valid_to,
+      availability: "https://schema.org/InStock",
+    },
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
+      <JsonLd data={vehicleJsonLd} />
+
+      <Breadcrumbs
+        items={[
+          { name: "Ana sayfa", href: "/" },
+          { name: String(v.year), href: `/hesapla/${v.year}` },
+          { name: v.brand.name, href: `/hesapla/${v.year}/${v.brand.slug}` },
+          { name: v.model.name, href: canonicalPath },
+        ]}
+      />
+
+      <header className="space-y-1">
+        <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
+          {v.year} {v.brand.name} {v.model.name} Güncel Piyasa Değeri
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          TSB kasko baz değeri ve tramer etkisi hesaba katılarak hesaplanmıştır.
+        </p>
+      </header>
+
+      <section className="rounded-xl border border-border bg-card p-4 space-y-1">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+          Güncel piyasa değeri
+        </p>
+        <p className="font-serif text-4xl font-bold text-primary tracking-tight">
+          {formatCurrency(v.current_price)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {formatPriceValidity(v.price_valid_from, v.price_valid_to)}
+        </p>
+      </section>
+
+      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} />
+
+      {v.years && v.years.length > 1 && (
+        <section aria-label="Diğer model yılları" className="space-y-2">
+          <h2 className="text-sm font-semibold text-[#152b46]">Diğer model yılları</h2>
+          <ul className="flex flex-wrap gap-2">
+            {v.years
+              .filter((y) => y !== v.year)
+              .map((y) => (
+                <li key={y}>
+                  <Link
+                    href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+                    className="text-sm text-primary hover:underline"
+                  >
+                    {y}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
+      {catalogModels && catalogModels.length > 1 && (
+        <section aria-label="Aynı markada diğer modeller" className="space-y-2">
+          <h2 className="text-sm font-semibold text-[#152b46]">
+            {v.year} {v.brand.name} — Diğer modeller
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {catalogModels
+              .filter((m) => m.slug !== v.model.slug)
+              .map((m) => (
+                <li key={m.slug}>
+                  <Link
+                    href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
+                    className="text-sm text-primary hover:underline"
+                  >
+                    {m.name}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
