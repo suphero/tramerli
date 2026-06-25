@@ -19,4 +19,15 @@ describe("Landing page", () => {
       screen.getByText("Arabamın güncel piyasa değerini nasıl öğrenirim?")
     ).toBeInTheDocument();
   });
+
+  it("exposes Araç Değerleme in the WebApplication JSON-LD", () => {
+    const { container } = render(<Page />);
+    const ld = Array.from(
+      container.querySelectorAll('script[type="application/ld+json"]')
+    )
+      .map((s) => s.innerHTML)
+      .join("");
+    expect(ld).toContain('"alternateName":"Araç Değerleme"');
+    expect(ld).toContain("güncel piyasa değerini");
+  });
 });

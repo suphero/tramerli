@@ -13,13 +13,14 @@ const webAppJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: SITE_NAME,
+  alternateName: "Araç Değerleme",
   url: SITE_URL,
   applicationCategory: "FinanceApplication",
   operatingSystem: "Web",
   inLanguage: "tr-TR",
   offers: { "@type": "Offer", price: "0", priceCurrency: "TRY" },
   description:
-    "Aracınızın resmî TSB kasko değerinden tramer etkisini düşüp güncel değerini ücretsiz hesaplayın.",
+    "Aracınızı seçin, tramer kaydınızı girin; resmî TSB kasko değerinden tramer düşülmüş güncel piyasa değerini ücretsiz öğrenin. Arabam kaç para eder, saniyeler içinde.",
 };
 
 const faqJsonLd = {
