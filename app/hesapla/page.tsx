@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
@@ -24,6 +24,11 @@ export default function Page() {
     vehicle.brandCode !== null &&
     vehicle.modelCode !== null &&
     vehicle.year !== null;
+
+  const onTramersChange = useCallback((t: Tramer[]) => {
+    setTramers(t);
+    setResult(null);
+  }, []);
 
   async function onCalculate() {
     if (!ready) return;
@@ -79,12 +84,7 @@ export default function Page() {
             </div>
             <span className="text-xs text-muted-foreground">opsiyonel</span>
           </div>
-          <TramerRows
-            onChange={(t) => {
-              setTramers(t);
-              setResult(null);
-            }}
-          />
+          <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
         </CardContent>
       </Card>
 

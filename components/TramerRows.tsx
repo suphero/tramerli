@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Tramer } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/NativeSelect";
@@ -13,15 +13,24 @@ const MONTHS = [
 ];
 
 const NOW_YEAR = 2026;
-const YEARS = Array.from({ length: NOW_YEAR - 2005 + 1 }, (_, i) => NOW_YEAR - i);
+const ALL_YEARS = Array.from({ length: NOW_YEAR - 2005 + 1 }, (_, i) => NOW_YEAR - i);
 
-function toTramers(rows: Row[]): Tramer[] {
+// Bir tramer kaydı araçtan eski olamaz: seçilebilir yılları araç yılıyla sınırla.
+// Araç henüz seçilmediyse (null) tüm yılları göster.
+function selectableYears(vehicleYear: number | null): number[] {
+  if (vehicleYear === null) return ALL_YEARS;
+  return ALL_YEARS.filter((y) => y >= vehicleYear);
+}
+
+function toTramers(rows: Row[], vehicleYear: number | null): Tramer[] {
   const out: Tramer[] = [];
   for (const r of rows) {
     const month = Number(r.month);
     const year = Number(r.year);
     const amount = Number(r.amount);
     if (!month || !year || !amount || amount <= 0) continue;
+    // Güvenlik ağı: araç yılı sonradan yükseldiyse, ondan eski kalan kayıtları ele.
+    if (vehicleYear !== null && year < vehicleYear) continue;
     out.push({
       date: `${year}-${String(month).padStart(2, "0")}-01`,
       amount,
@@ -30,13 +39,26 @@ function toTramers(rows: Row[]): Tramer[] {
   return out;
 }
 
-export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void }) {
+export function TramerRows({
+  vehicleYear,
+  onChange,
+}: {
+  vehicleYear: number | null;
+  onChange: (tramers: Tramer[]) => void;
+}) {
   const [rows, setRows] = useState<Row[]>([]);
   const nextId = useRef(0);
+  const years = selectableYears(vehicleYear);
+
+  // Satırlar ya da araç yılı değiştikçe geçerli tramer listesini bildir.
+  // Araç yılı yükselince ondan eski kalan kayıtlar otomatik düşer.
+  // (onChange parent tarafında useCallback ile sabit tutuluyor.)
+  useEffect(() => {
+    onChange(toTramers(rows, vehicleYear));
+  }, [rows, vehicleYear, onChange]);
 
   function update(next: Row[]) {
     setRows(next);
-    onChange(toTramers(next));
   }
 
   function addRow() {
@@ -78,11 +100,11 @@ export function TramerRows({ onChange }: { onChange: (tramers: Tramer[]) => void
           <NativeSelect
             aria-label="Yıl"
             className="h-10 min-w-0 flex-1 text-sm"
-            value={r.year}
+            value={years.some((y) => String(y) === r.year) ? r.year : ""}
             onChange={(e) => setField(i, "year", e.target.value)}
           >
             <option value="">Yıl</option>
-            {YEARS.map((y) => (
+            {years.map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>
