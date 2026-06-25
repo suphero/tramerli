@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getVehicle, getCatalogModels } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
@@ -45,7 +45,7 @@ export default async function Page({ params }: { params: Params }) {
 
   // Redirect to canonical slug if the requested slug differs
   if (v.brand.slug !== brand || v.model.slug !== model) {
-    redirect(`/hesapla/${year}/${v.brand.slug}/${v.model.slug}`);
+    permanentRedirect(`/hesapla/${year}/${v.brand.slug}/${v.model.slug}`);
   }
 
   const catalogModels = await getCatalogModels(v.year, v.brand.slug);
