@@ -256,83 +256,135 @@ git commit -m "feat(fe): add Breadcrumbs with BreadcrumbList JSON-LD"
 
 ---
 
-### Task 3: VehicleCalculator (URL'den dolar, tam seçimde URL senkronu) + /hesapla refactor
+### Task 3: VehicleSelect → katalog+slug; /hesapla URL senkronu
 
-**OKU önce:** `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/use-router.md` (useRouter, replace; shallow URL update via `window.history.replaceState`).
+**OKU önce:** `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/use-router.md` (client navigation; shallow URL update via `window.history.replaceState`).
+
+**Reality (mevcut kodu OKU):** `/hesapla` cascade'i `components/VehicleSelect.tsx` — Yıl `NativeSelect`, **Marka/Model aranabilir combobox** (`SearchableSelect`). Bu UX KORUNUR. Sadece (a) Marka/Model veri kaynağını `lib/api` (kod) → `lib/catalog` (slug taşır) yapıp slug'ları emit ediyoruz, (b) sayfaya URL senkronu ekliyoruz. Yaprağın sabit-araç hesaplayıcısı Task 4'tedir. Mevcut `app/hesapla/page.tsx` ve `components/VehicleSelect.tsx` ve `components/VehicleSelect.test.tsx` ve `app/hesapla/page.test.tsx`'i OKU.
 
 **Files:**
-- Create: `components/VehicleCalculator.tsx`
+- Modify: `components/VehicleSelect.tsx`
+- Modify: `components/VehicleSelect.test.tsx`
 - Modify: `app/hesapla/page.tsx`
-- Test: `components/VehicleCalculator.test.tsx`
+- Modify: `app/hesapla/page.test.tsx`
 
 **Interfaces:**
-- Consumes: `getCatalogBrands`, `getCatalogModels` (Task 1) for the cascade (these carry slugs); existing `VehicleSelect`? — REPLACE the cascade source so it uses catalog endpoints (slugs needed for the URL). Existing `TramerRows`, `ResultCard`, `calculate` ([lib/api.ts](../../lib/api.ts)) reused unchanged.
-- Produces: `type InitialVehicle = { year: number; brandSlug: string; modelSlug: string } | null`; `function VehicleCalculator({ initial }: { initial: InitialVehicle }): JSX.Element`.
+- Consumes: `getCatalogBrands`, `getCatalogModels`, `CatalogItem` (Task 1); existing `getYears` (lib/api) unchanged; `SearchableSelect`/`NativeSelect` unchanged (they read `{code,name}`; `CatalogItem` is a superset).
+- Produces (CHANGED): `type VehicleSelection = { year: number | null; brandCode: number | null; modelCode: number | null; brandSlug: string | null; modelSlug: string | null }`.
 
 **Behavior:**
-- Cascade year → brand → model via catalog endpoints (each item has `{code, name, slug}`). Calculate uses `brand.code`/`model.code`.
-- When `initial` is provided (leaf page), preselect that year/brand/model.
-- When all three are selected, shallow-update the URL to `/hesapla/{year}/{brandSlug}/{modelSlug}` via `window.history.replaceState(null, "", url)` — NO navigation. On partial selection, URL stays `/hesapla`.
-- "Hesapla" calls `calculate({brand_code, model_code, year, tramers})` (live). Tramers never touch the URL.
+- `getYears()` from `lib/api` (unchanged). On year → `getCatalogBrands(year)` stored as `CatalogItem[]`. On brand (selected by code) → find that brand's `CatalogItem` → `getCatalogModels(year, brand.slug)`. On model → likewise.
+- `onChange` emits the selection INCLUDING the selected brand's/model's `slug` (looked up by code from the stored catalog items; `null` when unset).
+- `app/hesapla/page.tsx`: a `useEffect` on the selection — when `year && brandSlug && modelSlug` all set → `window.history.replaceState(null, "", \`/hesapla/${year}/${brandSlug}/${modelSlug}\`)`; else if `window.location.pathname !== "/hesapla"` → reset to `/hesapla`. Shallow only (NO router navigation). Calculation unchanged (live `calculate` with codes); tramers never touch the URL.
 
-- [ ] **Step 1: Write the failing test (behavior: URL syncs on full selection)**
+- [ ] **Step 1: Write the failing tests (replace the existing page tests; combobox interaction + URL sync)**
+
+In `app/hesapla/page.test.tsx`, replace the mocks + tests with:
 
 ```tsx
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { VehicleCalculator } from "./VehicleCalculator";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import Page from "@/app/hesapla/page";
 
+vi.mock("@/lib/api", () => ({
+  getYears: vi.fn(async () => [2012]),
+  calculate: vi.fn(async () => ({
+    current_price: 513536, total_ratio: 0.2562, current_tramer: 131598,
+    tramerli_value: 381938, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
+  })),
+}));
 vi.mock("@/lib/catalog", () => ({
-  getCatalogBrands: vi.fn().mockResolvedValue([{ code: 3, name: "BMW", slug: "bmw" }]),
-  getCatalogModels: vi.fn().mockResolvedValue([{ code: 520, name: "520I", slug: "520i" }]),
+  getCatalogBrands: vi.fn(async () => [{ code: 3, name: "ALFA", slug: "alfa" }]),
+  getCatalogModels: vi.fn(async () => [{ code: 210, name: "147", slug: "147" }]),
 }));
 
-describe("VehicleCalculator URL sync", () => {
-  beforeEach(() => { window.history.replaceState(null, "", "/hesapla"); });
+async function selectFullVehicle() {
+  await waitFor(() => screen.getByRole("option", { name: "2012" }));
+  fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+  fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+  fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+  fireEvent.click(await screen.findByRole("option", { name: "147" }));
+}
 
-  it("syncs the URL to the canonical leaf only once year+brand+model are all chosen", async () => {
-    const spy = vi.spyOn(window.history, "replaceState");
-    render(<VehicleCalculator initial={null} />);
-    const user = userEvent.setup();
+describe("Hesapla page", () => {
+  beforeEach(() => { vi.clearAllMocks(); window.history.replaceState(null, "", "/hesapla"); });
 
-    await user.selectOptions(await screen.findByLabelText("Yıl"), "2020");
-    expect(window.location.pathname).toBe("/hesapla"); // partial → no sync
-    await user.selectOptions(await screen.findByLabelText("Marka"), "bmw");
-    expect(window.location.pathname).toBe("/hesapla"); // still partial
-    await user.selectOptions(await screen.findByLabelText("Model"), "520i");
+  it("syncs the URL to the canonical leaf once a full vehicle is selected", async () => {
+    render(<Page />);
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+    expect(window.location.pathname).toBe("/hesapla"); // partial
+    await selectFullVehicle();
+    await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2012/alfa/147"));
+  });
 
-    await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2020/bmw/520i"));
-    expect(spy).toHaveBeenCalled();
+  it("selects a vehicle, calculates, and shows the result", async () => {
+    render(<Page />);
+    await selectFullVehicle();
+    fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
+    await waitFor(() => screen.getByText(/381\.938/));
   });
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run to verify it fails**
 
-Run: `npx vitest run components/VehicleCalculator.test.tsx`
-Expected: FAIL — module not found.
+Run: `npx vitest run app/hesapla/page.test.tsx`
+Expected: FAIL (catalog not yet used; URL not synced).
 
-- [ ] **Step 3: Implement `VehicleCalculator`**
+- [ ] **Step 3: Update `components/VehicleSelect.tsx`**
 
-Build a `"use client"` component with three native selects (labels "Yıl"/"Marka"/"Model"). Years come from a static range (NOW_YEAR back to 2005, as in [components/TramerRows.tsx](../../components/TramerRows.tsx)). On year change, call `getCatalogBrands(year)`; on brand change, `getCatalogModels(year, brandSlug)`. Track `{year, brand: CatalogItem|null, model: CatalogItem|null}`. In a `useEffect` keyed on the selection, when all three are set, call `window.history.replaceState(null, "", \`/hesapla/${year}/${brand.slug}/${model.slug}\`)`. Render `TramerRows` + a "Hesapla" button that calls `calculate({brand_code: brand.code, model_code: model.code, year, tramers})` and shows `ResultCard`. Honor `initial` by preselecting and pre-fetching brands/models so the selects show the names. Keep the existing visual classes from `app/hesapla/page.tsx`.
+Apply these changes to the existing file (keep the searchable-combobox UX):
+- Imports: drop `getBrands, getModels, type Brand, type Model` from `@/lib/api`; keep `getYears`. Add `import { getCatalogBrands, getCatalogModels, type CatalogItem } from "@/lib/catalog"`.
+- `brands`/`models` state become `CatalogItem[]`.
+- Extend `VehicleSelection` to include `brandSlug: string | null; modelSlug: string | null`.
+- Add a small emit helper that builds the selection, resolving slugs by code:
 
-*(Full implementation: follow the existing `app/hesapla/page.tsx` structure for layout/state, swapping the cascade data source to the catalog endpoints and adding the URL-sync effect. Reuse `TramerRows`, `ResultCard`, `Button`, `Card`, `Alert`.)*
+```tsx
+function emit(next: { year: number | null; brandCode: number | null; modelCode: number | null }) {
+  const brandSlug = brands.find((b) => b.code === next.brandCode)?.slug ?? null;
+  const modelSlug = models.find((m) => m.code === next.modelCode)?.slug ?? null;
+  onChange({ ...next, brandSlug, modelSlug });
+}
+```
 
-- [ ] **Step 4: Modify `app/hesapla/page.tsx` to render `<VehicleCalculator initial={null} />`**
+- `onYear`: `const result = await getCatalogBrands(y)` (instead of `getBrands`); reset brand/model; `emit({ year: y, brandCode: null, modelCode: null })`.
+- `onBrand`: resolve the brand's slug from `brands`, then `await getCatalogModels(year, brand.slug)`; `emit({ year, brandCode: code, modelCode: null })`.
+- `onModel`: `emit({ year, brandCode, modelCode: code })`.
+(Keep the request-id stale-guard pattern, error handling, and JSX exactly as-is.)
 
-Replace the inline cascade/calculate logic with the shared component. Keep the page's heading/intro.
+- [ ] **Step 4: Add URL sync to `app/hesapla/page.tsx`**
 
-- [ ] **Step 5: Run tests**
+The page already holds `vehicle: VehicleSelection`. Add:
 
-Run: `npx vitest run components/VehicleCalculator.test.tsx app/hesapla/page.test.tsx`
-Expected: PASS. (Update `app/hesapla/page.test.tsx` only if it asserted inline structure now moved into the component.)
+```tsx
+useEffect(() => {
+  const { year, brandSlug, modelSlug } = vehicle;
+  if (year && brandSlug && modelSlug) {
+    window.history.replaceState(null, "", `/hesapla/${year}/${brandSlug}/${modelSlug}`);
+  } else if (window.location.pathname !== "/hesapla") {
+    window.history.replaceState(null, "", "/hesapla");
+  }
+}, [vehicle]);
+```
 
-- [ ] **Step 6: Commit**
+(Leave the heading/intro, calculate flow, and `ResultCard` unchanged.)
+
+- [ ] **Step 5: Update `components/VehicleSelect.test.tsx`**
+
+Switch its mock from `@/lib/api` brand/model functions to `@/lib/catalog` (`getCatalogBrands`/`getCatalogModels` returning items WITH `slug`), keep `getYears` mocked from `@/lib/api`. If it asserts the emitted selection, assert `brandSlug`/`modelSlug` are included.
+
+- [ ] **Step 6: Run tests**
+
+Run: `npx vitest run app/hesapla/page.test.tsx components/VehicleSelect.test.tsx` then `npm test`
+Expected: PASS, full suite green.
+
+- [ ] **Step 7: Commit**
 
 ```bash
-git add components/VehicleCalculator.tsx app/hesapla/page.tsx components/VehicleCalculator.test.tsx app/hesapla/page.test.tsx
-git commit -m "feat(fe): VehicleCalculator with URL sync; /hesapla uses it"
+git add components/VehicleSelect.tsx components/VehicleSelect.test.tsx app/hesapla/page.tsx app/hesapla/page.test.tsx
+git commit -m "feat(fe): VehicleSelect catalog+slug source; /hesapla URL sync"
 ```
 
 ---
@@ -342,19 +394,49 @@ git commit -m "feat(fe): VehicleCalculator with URL sync; /hesapla uses it"
 **OKU önce:** `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/generate-static-params.md`, `.../03-file-conventions/02-route-segment-config/dynamicParams.md`, `.../04-functions/not-found.md`, `.../04-functions/redirect.md`, `.../04-functions/generate-metadata.md`.
 
 **Files:**
+- Create: `components/VehicleCalculator.tsx` (fixed-car calculator — the leaf's only consumer)
+- Create: `components/VehicleCalculator.test.tsx`
 - Create: `app/hesapla/[year]/[brand]/[model]/page.tsx`
 - Test: `app/hesapla/[year]/[brand]/[model]/page.test.tsx`
 
 **Interfaces:**
-- Consumes: `getVehicle` (Task 1), `VehicleCalculator` (Task 3), `Breadcrumbs` (Task 2), `JsonLd`, `getCatalogModels` (for "same year+brand siblings"), `SITE_URL`.
+- Consumes: `getVehicle`, `getCatalogModels` (Task 1), `Breadcrumbs` (Task 2), `JsonLd`, `SITE_URL`, `formatTRY`-style helper ([lib/format.ts](../../lib/format.ts)).
+- Creates `components/VehicleCalculator.tsx` — **fixed-car** calculator (no cascade; the car is known). Props: `{ year: number; brand: { code: number; name: string }; model: { code: number; name: string } }`. Renders `TramerRows` + a "Hesapla" button calling `calculate({ brand_code: brand.code, model_code: model.code, year, tramers })` + `ResultCard`. Reuses existing `TramerRows`/`ResultCard`/`Button`/`Card`/`Alert`. `"use client"`.
 
-**Behavior:**
+**Copy direction (user-set):** leaf H1/title use **"Güncel Piyasa Değeri"** (the user steered landing/hesapla copy toward "güncel piyasa değeri" / "araç değerleme"); description may mention TSB kasko + tramer for accuracy.
+
+**Behavior (leaf page):**
 - `export const dynamicParams = true; export const revalidate = 86400;`
 - `export async function generateStaticParams() { return []; }` (yapraklar ilk istekte üretilir — ISR).
-- `Page({ params })`: `await params` → `{year, brand, model}`. `const v = await getVehicle(Number(year), brand, model)`. If `!v` → `redirect(\`/hesapla/${year}/${brand}\`)` (en yakın geçerli üst). If `v.brand.slug !== brand || v.model.slug !== model` → `redirect` to canonical. Render: Breadcrumbs (Ana sayfa › year › brand › model), `<h1>{year} {v.brand.name} {v.model.name} Güncel Kasko Değeri</h1>`, the value (`v.current_price`, tr-TR via [lib/format.ts](../../lib/format.ts)) + validity window, `<VehicleCalculator initial={{year, brandSlug: v.brand.slug, modelSlug: v.model.slug}} />`, internal links (other years of this model from `v.years`; other models of this year+brand from `getCatalogModels`), and `JsonLd` Vehicle/Product (`offers` = current_price/TRY).
-- `generateMetadata`: title `"{year} {brand} {model} Güncel Kasko Değeri | Tramerli"`, description templated, `alternates.canonical: \`/hesapla/${year}/${v.brand.slug}/${v.model.slug}\``. If `!v`, minimal metadata (the page will redirect anyway).
+- `Page({ params })`: `await params` → `{year, brand, model}`. `const v = await getVehicle(Number(year), brand, model)`. If `!v` → `redirect(\`/hesapla/${year}/${brand}\`)` (en yakın geçerli üst). If `v.brand.slug !== brand || v.model.slug !== model` → `redirect` to the canonical leaf. Render: Breadcrumbs (Ana sayfa › year › brand › model), `<h1>{year} {v.brand.name} {v.model.name} Güncel Piyasa Değeri</h1>`, the value (`v.current_price`, tr-TR via [lib/format.ts](../../lib/format.ts)) + validity window, `<VehicleCalculator year={v.year} brand={v.brand} model={v.model} />`, internal links (other years of this model from `v.years`, each `/hesapla/{y}/{v.brand.slug}/{v.model.slug}`; other models of this year+brand from `getCatalogModels`), and `JsonLd` Vehicle/Product (`offers` = current_price/TRY) + (Breadcrumbs already emits BreadcrumbList).
+- `generateMetadata`: title `"{year} {brand} {model} Güncel Piyasa Değeri | Tramerli"`, description templated, `alternates.canonical: \`/hesapla/${year}/${v.brand.slug}/${v.model.slug}\``. If `!v`, minimal metadata (the page redirects anyway).
+- The leaf is its OWN component; it does NOT reuse `app/hesapla/page.tsx` (so no mount-time URL reset applies here).
 
-- [ ] **Step 1: Write the failing test** (mock `getVehicle`; assert the value renders and the calculator + canonical exist)
+- [ ] **Step 1a: Build `components/VehicleCalculator.tsx` (fixed-car) test-first**
+
+```tsx
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+vi.mock("@/lib/api", () => ({
+  calculate: vi.fn(async () => ({
+    current_price: 1650000, total_ratio: 0, current_tramer: 0,
+    tramerli_value: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
+  })),
+}));
+import { VehicleCalculator } from "./VehicleCalculator";
+import { calculate } from "@/lib/api";
+
+it("calculates for the fixed car using its codes", async () => {
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW" }} model={{ code: 520, name: "520I" }} />);
+  fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
+  await waitFor(() => expect(calculate).toHaveBeenCalledWith(
+    expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
+});
+```
+
+Run `npx vitest run components/VehicleCalculator.test.tsx` → FAIL → implement (use TramerRows for tramer rows; Button triggers calculate; show ResultCard) → PASS.
+
+- [ ] **Step 1b: Write the failing leaf-page test**
 
 ```tsx
 import { render, screen } from "@testing-library/react";
@@ -373,7 +455,7 @@ import Page from "./page";
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
   render(ui);
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I Güncel Kasko Değeri");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I Güncel Piyasa Değeri");
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
 ```
