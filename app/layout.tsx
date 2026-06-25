@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+// GA4 ölçüm kimliği yalnızca env'den gelir (NEXT_PUBLIC_ → build sırasında
+// tarayıcıya gömülür). Tanımlı değilse (örn. dev/preview) GA hiç yüklenmez.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,6 +65,14 @@ export default function RootLayout({
         {children}
         <SiteFooter />
       </body>
+      {GA_ID && (
+        <GoogleAnalytics
+          gaId={GA_ID}
+          // Yalnızca dev'de debug_mode aç → event'ler GA4 DebugView'e düşer,
+          // eklenti gerekmeden. Prod'da kapalı (sahte trafik kirletmesin).
+          debugMode={process.env.NODE_ENV !== "production"}
+        />
+      )}
     </html>
   );
 }

@@ -12,6 +12,8 @@ export type VehicleSelection = {
   year: number | null;
   brandSlug: string | null;
   modelSlug: string | null;
+  brandName: string | null;
+  modelName: string | null;
 };
 
 export function VehicleSelect({
@@ -36,9 +38,15 @@ export function VehicleSelect({
   }, []);
 
   function emit(next: { year: number | null; brandCode: number | null; modelCode: number | null }) {
-    const brandSlug = brands.find((b) => b.code === next.brandCode)?.slug ?? null;
-    const modelSlug = models.find((m) => m.code === next.modelCode)?.slug ?? null;
-    onChange({ ...next, brandSlug, modelSlug });
+    const brand = brands.find((b) => b.code === next.brandCode);
+    const model = models.find((m) => m.code === next.modelCode);
+    onChange({
+      ...next,
+      brandSlug: brand?.slug ?? null,
+      modelSlug: model?.slug ?? null,
+      brandName: brand?.name ?? null,
+      modelName: model?.name ?? null,
+    });
   }
 
   async function onYear(value: string) {

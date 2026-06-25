@@ -3,7 +3,8 @@
 import { useCallback, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
-import { calculate, type Tramer, type CalcResult } from "@/lib/api";
+import { calculate, type Tramer, type CalcResult, type CalcRequest } from "@/lib/api";
+import { trackCalculate } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,13 +34,15 @@ export function VehicleCalculator({ year, brand, model }: VehicleCalculatorProps
     setError(null);
     setResult(null);
     try {
-      const res = await calculate({
+      const req: CalcRequest = {
         brand_code: brand.code,
         model_code: model.code,
         year,
         tramers,
-      });
+      };
+      const res = await calculate(req);
       setResult(res);
+      trackCalculate(req, res, { brand: brand.name, model: model.name });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Bir hata oluştu");
     } finally {

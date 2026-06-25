@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
-import { calculate, type Tramer, type CalcResult } from "@/lib/api";
+import { calculate, type Tramer, type CalcResult, type CalcRequest } from "@/lib/api";
+import { trackCalculate } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,6 +17,8 @@ export default function Page() {
     year: null,
     brandSlug: null,
     modelSlug: null,
+    brandName: null,
+    modelName: null,
   });
 
   useEffect(() => {
@@ -47,13 +50,15 @@ export default function Page() {
     setError(null);
     setResult(null);
     try {
-      const res = await calculate({
+      const req: CalcRequest = {
         brand_code: vehicle.brandCode!,
         model_code: vehicle.modelCode!,
         year: vehicle.year!,
         tramers,
-      });
+      };
+      const res = await calculate(req);
       setResult(res);
+      trackCalculate(req, res, { brand: vehicle.brandName, model: vehicle.modelName });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Bir hata oluştu");
     } finally {
@@ -65,7 +70,7 @@ export default function Page() {
     <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
-          Aracınız ne eder?
+          Aracınız kaç para eder?
         </h1>
         <p className="text-sm text-muted-foreground">
           Aracınızı seçin, varsa tramer kayıtlarınızı ekleyin.

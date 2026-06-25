@@ -19,7 +19,7 @@ export function ResultCard({ result }: { result: CalcResult }) {
             Aracınızın tramerli değeri
           </p>
           <p className="font-serif text-4xl font-bold text-primary tracking-tight">
-            {formatCurrency(result.tramerli_value)}
+            {formatCurrency(result.value_with_tramer)}
           </p>
           <p className="text-xs text-muted-foreground">
             Tramer etkisi düşülmüş güncel değer

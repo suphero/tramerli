@@ -10,7 +10,7 @@ describe("ResultCard", () => {
           current_price: 513536,
           total_ratio: 0.2562,
           current_tramer: 131598,
-          tramerli_value: 381938,
+          value_with_tramer: 381938,
           price_valid_from: "2026-06-01",
           price_valid_to: "2026-07-01",
           warnings: ["tramer tarihi mevcut veriden eski"],

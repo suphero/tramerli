@@ -36,6 +36,8 @@ describe("VehicleSelect (year-first)", () => {
       year: 2012,
       brandSlug: "alfa",
       modelSlug: "147",
+      brandName: "ALFA",
+      modelName: "147",
     });
   });
 
