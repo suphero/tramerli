@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
 
   // Revalidate the tag
-  revalidateTag(`catalog-${year}`);
+  revalidateTag(`catalog-${year}`, "max");
 
   return new Response(JSON.stringify({ revalidated: true, year }), {
     status: 200,

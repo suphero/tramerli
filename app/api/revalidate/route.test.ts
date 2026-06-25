@@ -16,6 +16,6 @@ describe("revalidate route", () => {
     process.env.REVALIDATE_TOKEN = "secret";
     const res = await POST(req("secret"));
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledWith("catalog-2024");
+    expect(revalidateTag).toHaveBeenCalledWith("catalog-2024", "max");
   });
 });
