@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
@@ -14,7 +14,18 @@ export default function Page() {
     brandCode: null,
     modelCode: null,
     year: null,
+    brandSlug: null,
+    modelSlug: null,
   });
+
+  useEffect(() => {
+    const { year, brandSlug, modelSlug } = vehicle;
+    if (year && brandSlug && modelSlug) {
+      window.history.replaceState(null, "", `/hesapla/${year}/${brandSlug}/${modelSlug}`);
+    } else if (window.location.pathname !== "/hesapla") {
+      window.history.replaceState(null, "", "/hesapla");
+    }
+  }, [vehicle]);
   const [tramers, setTramers] = useState<Tramer[]>([]);
   const [result, setResult] = useState<CalcResult | null>(null);
   const [loading, setLoading] = useState(false);

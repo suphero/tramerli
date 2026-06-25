@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getYears, getBrands, getModels, type Brand, type Model } from "@/lib/api";
+import { getYears } from "@/lib/api";
+import { getCatalogBrands, getCatalogModels, type CatalogItem } from "@/lib/catalog";
 import { NativeSelect } from "@/components/NativeSelect";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
@@ -9,6 +10,8 @@ export type VehicleSelection = {
   brandCode: number | null;
   modelCode: number | null;
   year: number | null;
+  brandSlug: string | null;
+  modelSlug: string | null;
 };
 
 export function VehicleSelect({
@@ -17,8 +20,8 @@ export function VehicleSelect({
   onChange: (sel: VehicleSelection) => void;
 }) {
   const [years, setYears] = useState<number[]>([]);
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [models, setModels] = useState<Model[]>([]);
+  const [brands, setBrands] = useState<CatalogItem[]>([]);
+  const [models, setModels] = useState<CatalogItem[]>([]);
   const [year, setYear] = useState<number | null>(null);
   const [brandCode, setBrandCode] = useState<number | null>(null);
   const [modelCode, setModelCode] = useState<number | null>(null);
@@ -32,6 +35,12 @@ export function VehicleSelect({
     getYears().then(setYears).catch(() => setYears([]));
   }, []);
 
+  function emit(next: { year: number | null; brandCode: number | null; modelCode: number | null }) {
+    const brandSlug = brands.find((b) => b.code === next.brandCode)?.slug ?? null;
+    const modelSlug = models.find((m) => m.code === next.modelCode)?.slug ?? null;
+    onChange({ ...next, brandSlug, modelSlug });
+  }
+
   async function onYear(value: string) {
     const y = value ? Number(value) : null;
     setYear(y);
@@ -40,11 +49,11 @@ export function VehicleSelect({
     setBrands([]);
     setModels([]);
     setError(null);
-    onChange({ brandCode: null, modelCode: null, year: y });
+    emit({ year: y, brandCode: null, modelCode: null });
     if (y !== null) {
       const reqId = ++yearReqId.current;
       try {
-        const result = await getBrands(y);
+        const result = await getCatalogBrands(y);
         if (reqId === yearReqId.current) setBrands(result);
       } catch {
         if (reqId === yearReqId.current) {
@@ -61,16 +70,19 @@ export function VehicleSelect({
     setModelCode(null);
     setModels([]);
     setError(null);
-    onChange({ brandCode: code, modelCode: null, year });
+    emit({ year, brandCode: code, modelCode: null });
     if (code !== null && year !== null) {
-      const reqId = ++brandReqId.current;
-      try {
-        const result = await getModels(year, code);
-        if (reqId === brandReqId.current) setModels(result);
-      } catch {
-        if (reqId === brandReqId.current) {
-          setModels([]);
-          setError("Modeller yüklenemedi. Lütfen tekrar deneyin.");
+      const brand = brands.find((b) => b.code === code);
+      if (brand) {
+        const reqId = ++brandReqId.current;
+        try {
+          const result = await getCatalogModels(year, brand.slug);
+          if (reqId === brandReqId.current) setModels(result);
+        } catch {
+          if (reqId === brandReqId.current) {
+            setModels([]);
+            setError("Modeller yüklenemedi. Lütfen tekrar deneyin.");
+          }
         }
       }
     }
@@ -79,7 +91,7 @@ export function VehicleSelect({
   function onModel(value: string) {
     const code = value ? Number(value) : null;
     setModelCode(code);
-    onChange({ brandCode, modelCode: code, year });
+    emit({ year, brandCode, modelCode: code });
   }
 
   return (

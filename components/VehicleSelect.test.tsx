@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { VehicleSelect } from "@/components/VehicleSelect";
-import { getBrands } from "@/lib/api";
+import { getCatalogBrands } from "@/lib/catalog";
 
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012, 2011]),
-  getBrands: vi.fn(async () => [{ code: 3, name: "ALFA" }]),
-  getModels: vi.fn(async () => [{ code: 210, name: "147" }]),
+}));
+vi.mock("@/lib/catalog", () => ({
+  getCatalogBrands: vi.fn(async () => [{ code: 3, name: "ALFA", slug: "alfa" }]),
+  getCatalogModels: vi.fn(async () => [{ code: 210, name: "147", slug: "147" }]),
 }));
 
 describe("VehicleSelect (year-first)", () => {
@@ -28,11 +30,17 @@ describe("VehicleSelect (year-first)", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
     fireEvent.click(await screen.findByRole("option", { name: "147" }));
 
-    expect(onChange).toHaveBeenLastCalledWith({ brandCode: 3, modelCode: 210, year: 2012 });
+    expect(onChange).toHaveBeenLastCalledWith({
+      brandCode: 3,
+      modelCode: 210,
+      year: 2012,
+      brandSlug: "alfa",
+      modelSlug: "147",
+    });
   });
 
-  it("shows an inline error and empty brand list when getBrands rejects", async () => {
-    vi.mocked(getBrands).mockRejectedValueOnce(new Error("boom"));
+  it("shows an inline error and empty brand list when getCatalogBrands rejects", async () => {
+    vi.mocked(getCatalogBrands).mockRejectedValueOnce(new Error("boom"));
     render(<VehicleSelect onChange={vi.fn()} />);
 
     await waitFor(() => screen.getByRole("option", { name: "2012" }));
@@ -46,12 +54,12 @@ describe("VehicleSelect (year-first)", () => {
     expect(screen.queryByRole("option", { name: "ALFA" })).toBeNull();
   });
 
-  it("ignores a stale getBrands resolution when the year changes rapidly (race guard)", async () => {
-    let resolveA!: (v: { code: number; name: string }[]) => void;
-    let resolveB!: (v: { code: number; name: string }[]) => void;
-    const pA = new Promise<{ code: number; name: string }[]>((r) => (resolveA = r));
-    const pB = new Promise<{ code: number; name: string }[]>((r) => (resolveB = r));
-    vi.mocked(getBrands).mockReturnValueOnce(pA).mockReturnValueOnce(pB);
+  it("ignores a stale getCatalogBrands resolution when the year changes rapidly (race guard)", async () => {
+    let resolveA!: (v: { code: number; name: string; slug: string }[]) => void;
+    let resolveB!: (v: { code: number; name: string; slug: string }[]) => void;
+    const pA = new Promise<{ code: number; name: string; slug: string }[]>((r) => (resolveA = r));
+    const pB = new Promise<{ code: number; name: string; slug: string }[]>((r) => (resolveB = r));
+    vi.mocked(getCatalogBrands).mockReturnValueOnce(pA).mockReturnValueOnce(pB);
 
     render(<VehicleSelect onChange={vi.fn()} />);
     await waitFor(() => screen.getByRole("option", { name: "2012" }));
@@ -60,10 +68,10 @@ describe("VehicleSelect (year-first)", () => {
     fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2011" } }); // request B (latest)
 
     // Resolve the LATEST first, then the stale earlier one — stale must be ignored.
-    resolveB([{ code: 9, name: "AUDI" }]);
+    resolveB([{ code: 9, name: "AUDI", slug: "audi" }]);
     fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
     await screen.findByRole("option", { name: "AUDI" });
-    resolveA([{ code: 3, name: "ALFA" }]);
+    resolveA([{ code: 3, name: "ALFA", slug: "alfa" }]);
 
     await waitFor(() => {
       expect(screen.queryByRole("option", { name: "ALFA" })).toBeNull();
