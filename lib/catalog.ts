@@ -1,0 +1,42 @@
+export type CatalogItem = { code: number; name: string; slug: string };
+export type Vehicle = {
+  year: number;
+  brand: CatalogItem;
+  model: CatalogItem;
+  current_price: number;
+  price_valid_from: string;
+  price_valid_to: string;
+  years: number[];
+};
+export type UrlPair = { brand_slug: string; model_slug: string };
+
+// Server components must call the backend over the internal Docker network;
+// the browser uses the public URL. API_INTERNAL_URL is only set server-side.
+export function catalogBase(): string {
+  const url = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL;
+  if (!url) throw new Error("API base URL is not set");
+  return url.replace(/\/$/, "");
+}
+
+// Tag fetches by year so revalidateTag(`catalog-<year>`) can refresh a month's pages.
+async function get<T>(path: string, year: number): Promise<T | null> {
+  const res = await fetch(catalogBase() + path, {
+    next: { revalidate: 86400, tags: [`catalog-${year}`] },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`catalog ${path} failed (${res.status})`);
+  return (await res.json()) as T;
+}
+
+export async function getCatalogBrands(year: number): Promise<CatalogItem[]> {
+  return (await get<CatalogItem[]>(`/catalog/${year}`, year)) ?? [];
+}
+export async function getCatalogModels(year: number, brandSlug: string): Promise<CatalogItem[]> {
+  return (await get<CatalogItem[]>(`/catalog/${year}/${brandSlug}`, year)) ?? [];
+}
+export async function getVehicle(year: number, brandSlug: string, modelSlug: string): Promise<Vehicle | null> {
+  return get<Vehicle>(`/catalog/${year}/${brandSlug}/${modelSlug}`, year);
+}
+export async function getYearUrls(year: number): Promise<UrlPair[]> {
+  return (await get<UrlPair[]>(`/catalog/${year}/urls`, year)) ?? [];
+}
