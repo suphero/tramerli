@@ -2,8 +2,11 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { getYearUrls, getCatalogBrands } from "@/lib/catalog";
 
-// Revalidate once per day — catalog changes are infrequent.
-export const revalidate = 86400;
+// Force dynamic rendering: the sitemap is fetched live on every request.
+// This prevents the route being prerendered empty at build time (when the
+// backend is unreachable) and avoids the broken revalidateTag flow that
+// results from a failed build-time fetch never registering cache tags.
+export const dynamic = "force-dynamic";
 
 const START_YEAR = 2005;
 const END_YEAR = 2026;
@@ -24,10 +27,9 @@ export default async function sitemap(props: {
 }): Promise<MetadataRoute.Sitemap> {
   const year = Number(await props.id);
 
-  // Fetch all URL pairs and brands for this year.
-  // During `npm run build` the backend is not reachable, so we tolerate
-  // failure by catching errors and returning []. At request/revalidation
-  // time the API will be available and the sitemap will be populated.
+  // Fetch all URL pairs and brands for this year (live per request, since
+  // this route is force-dynamic). The .catch(() => []) guards against a
+  // temporarily unavailable API: return a partial sitemap rather than 500.
   const [pairs, brands] = await Promise.all([
     getYearUrls(year).catch(() => []),
     getCatalogBrands(year).catch(() => []),
