@@ -5,12 +5,14 @@ import { getCatalogBrands } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 
-const NOW_YEAR = 2026;
+// Pages are ISR: generated on first request, then revalidated daily.
+// generateStaticParams returns [] so the build never fetches the API;
+// dynamicParams = true allows all year paths to be served at runtime.
+export const revalidate = 86400;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  return Array.from({ length: NOW_YEAR - 2005 + 1 }, (_, i) => ({
-    year: String(NOW_YEAR - i),
-  }));
+  return [];
 }
 
 type Params = Promise<{ year: string }>;
