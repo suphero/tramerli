@@ -8,7 +8,7 @@ import { ClosingCTA } from "@/components/landing/ClosingCTA";
 describe("Landing sections", () => {
   it("Hero shows the headline and a CTA to /hesapla", () => {
     render(<Hero />);
-    expect(screen.getByRole("heading", { name: /ne eder/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /kaç para eder/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /ücretsiz hesapla/i })).toHaveAttribute("href", "/hesapla");
   });
   it("HowItWorks lists the three steps", () => {
