@@ -11,4 +11,12 @@ describe("Landing page", () => {
       screen.getAllByRole("link", { name: /hesapla/i }).some((a) => a.getAttribute("href") === "/hesapla")
     ).toBe(true);
   });
+
+  it("includes valuation-intent FAQ questions", () => {
+    render(<Page />);
+    expect(screen.getByText("Araç değerleme nasıl yapılır?")).toBeInTheDocument();
+    expect(
+      screen.getByText("Arabamın güncel piyasa değerini nasıl öğrenirim?")
+    ).toBeInTheDocument();
+  });
 });

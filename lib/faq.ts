@@ -51,4 +51,19 @@ export const FAQ: FaqItem[] = [
       "koşulları piyasa fiyatını değiştirebilir; Tramerli size müzakerede dayanak " +
       "olacak somut bir başlangıç rakamı verir.",
   },
+  {
+    question: "Araç değerleme nasıl yapılır?",
+    answer:
+      "Aracınızın marka, model ve yılını seçip varsa tramer kaydınızı " +
+      "girersiniz. Tramerli, Türkiye Sigorta Birliği'nin (TSB) resmî kasko " +
+      "listesindeki güncel değeri temel alır; tramer etkisini oranlayıp düşer " +
+      "ve aracınızın güncel piyasa değerini gösterir.",
+  },
+  {
+    question: "Arabamın güncel piyasa değerini nasıl öğrenirim?",
+    answer:
+      "Aracınızı seçin, tramer geçmişinizi ekleyin; saniyeler içinde resmî " +
+      "referans değere dayalı güncel rakamı ücretsiz görün. Sonuç bir referans " +
+      "değerdir; kilometre, aracın durumu ve pazarlık fiyatı etkiler.",
+  },
 ];
