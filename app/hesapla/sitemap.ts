@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, FIRST_YEAR, LAST_YEAR } from "@/lib/site";
 import { getYearUrls, getCatalogBrands } from "@/lib/catalog";
 
 // Force dynamic rendering: the sitemap is fetched live on every request.
@@ -8,8 +8,8 @@ import { getYearUrls, getCatalogBrands } from "@/lib/catalog";
 // results from a failed build-time fetch never registering cache tags.
 export const dynamic = "force-dynamic";
 
-const START_YEAR = 2005;
-const END_YEAR = 2026;
+const START_YEAR = FIRST_YEAR;
+const END_YEAR = LAST_YEAR;
 
 // One sitemap shard per model year; served at /hesapla/sitemap/[id].xml.
 // generateSitemaps() itself never fetches — the static year list is enough.
