@@ -61,10 +61,16 @@ neredeyse sıfır olduğu spesifik araç aramalarında ilk sayfaya çıkmak.
 
 - **Saf slug** (en SEO-dostu): isimden türetilir, kod URL'de görünmez.
 - **Kanonik:** Her sayfa `alternates.canonical` ile kendi kanonik URL'ini bildirir.
-- **Geçersiz/elle bozulmuş URL** (bizim link vermediğimiz): kuru 404 yerine **en yakın
-  geçerli üst sayfaya 301/308 yönlendirme** — model yoksa `/hesapla/{yıl}/{marka}`, marka
-  yoksa `/hesapla/{yıl}`, yıl yoksa `/hesapla`. Çözülebilen ama kanonik-olmayan biçim de
-  (büyük/küçük harf, çakışma soneki) kanonik adrese yönlendirilir.
+- **Geçersiz/bulunamayan URL** (bizim link vermediğimiz): kuru 404 yerine **en yakın
+  geçerli üst sayfaya GEÇİCİ (307) yönlendirme** — model yoksa `/hesapla/{yıl}/{marka}`,
+  marka yoksa `/hesapla/{yıl}`, yıl yoksa `/hesapla`. **307 bilinçli tercih:** açık URL
+  uzayında o araç ileride veri kazanabilir; kalıcı redirect cache'lenip yeniden keşfi
+  engellerdi.
+- **Çözülebilen ama kanonik-olmayan biçim** (araç VAR, slug biçimi farklı — büyük/küçük
+  harf, çakışma soneki): kanonik adrese **KALICI (308 / `permanentRedirect`) yönlendirme**,
+  ki Google sıralama sinyallerini kanonik URL'de toplasın.
+  (Not: spec'in ilk sürümü her ikisi için "301/308" diyordu; uygulama sırasında ayrıştırıldı —
+  kanonik=kalıcı, bulunamayan=geçici.)
 
 ## Backend — Katalog Okuma Uçları (yeni, `model_years` kaynaklı)
 
