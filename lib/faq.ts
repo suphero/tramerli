@@ -66,4 +66,26 @@ export const FAQ: FaqItem[] = [
       "referans değere dayalı güncel rakamı ücretsiz görün. Sonuç bir referans " +
       "değerdir; kilometre, aracın durumu ve pazarlık fiyatı etkiler.",
   },
+  {
+    question: "Tramer kaydı olan araç alınır mı?",
+    answer:
+      "Alınabilir; önemli olan hasarın türü ve tutarıdır. Düşük oranlı, küçük " +
+      "hasarlar değeri az düşürür; şasi, direk veya hava yastığı gibi ağır " +
+      "kayıtlarda ekspertiz şarttır. Tramerli, oranın güncel değer üzerindeki " +
+      "etkisini somut bir rakamla gösterir.",
+  },
+  {
+    question: "%8 tramer çok mu?",
+    answer:
+      "Tek başına oran değil, hasarın türü ve aracın segmenti belirleyicidir. " +
+      "Tramerli, girdiğiniz oranı resmî kasko değerine uygulayıp tramersiz değerle " +
+      "farkını gösterir; böylece etkiyi kendiniz değerlendirirsiniz.",
+  },
+  {
+    question: "Çıkan rakam resmî değer kaybı tazminatı mı?",
+    answer:
+      "Hayır. Tramerli, satış/piyasa değeri için bir referans rakam verir. " +
+      "Kaza sonrası hukuki değer kaybı tazminatı ise eksper tespitiyle belirlenir; " +
+      "bunlar farklı şeylerdir.",
+  },
 ];
