@@ -69,17 +69,17 @@ export default function Page() {
   return (
     <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
       <header className="space-y-1">
-        <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
           Aracınız kaç para eder?
         </h1>
         <p className="text-sm text-muted-foreground">
-          Aracınızı seçin, varsa tramer kayıtlarınızı ekleyin.
+          Aracınızı seçin, varsa tramer oranınızı ekleyin.
         </p>
       </header>
 
       <Card>
         <CardContent className="space-y-3.5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <span aria-hidden="true">🚗</span> Aracınız
           </div>
           <VehicleSelect
@@ -95,7 +95,7 @@ export default function Page() {
       <Card>
         <CardContent className="space-y-3.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span aria-hidden="true">🛠️</span> Tramer kayıtları
             </div>
             <span className="text-xs text-muted-foreground">opsiyonel</span>
