@@ -47,7 +47,7 @@ export default async function Page({ params }: { params: Params }) {
       />
 
       <header className="space-y-1">
-        <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
+        <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground">
           {year} Model Araçların Güncel Piyasa Değeri
         </h1>
         <p className="text-sm text-muted-foreground">
