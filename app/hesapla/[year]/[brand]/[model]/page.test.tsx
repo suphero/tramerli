@@ -14,7 +14,7 @@ import Page from "./page";
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
   render(ui);
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I Güncel Piyasa Değeri");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I kaç para eder");
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
 
