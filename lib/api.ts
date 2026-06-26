@@ -7,6 +7,8 @@ export type CalcRequest = {
   year: number;
   tramers: Tramer[];
 };
+export type MonthPrice = { period: string; price: number; valid_from: string; valid_to: string };
+export type MonthValue = { period: string; tramersiz: number; tramerli: number };
 export type CalcResult = {
   current_price: number;
   total_ratio: number;
@@ -15,6 +17,7 @@ export type CalcResult = {
   price_valid_from: string;
   price_valid_to: string;
   warnings: string[] | null;
+  monthly?: MonthValue[];
 };
 
 function baseUrl(): string {
@@ -49,4 +52,12 @@ export async function calculate(req: CalcRequest): Promise<CalcResult> {
   });
   if (!res.ok) throw new Error(`Hesaplama başarısız (${res.status})`);
   return (await res.json()) as CalcResult;
+}
+
+export function getPriceHistory(
+  year: number,
+  brandSlug: string,
+  modelSlug: string,
+): Promise<MonthPrice[]> {
+  return getJSON<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`);
 }
