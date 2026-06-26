@@ -52,6 +52,9 @@ Tek bir yeni "akıllı" form bileşeni yazılıp **iki yerde** kullanılır (kod
 - **Mobil:** Alt alta — **önce başlık bloğu, sonra form kartı**.
 - Mevcut "Ücretsiz Hesapla →" link butonu **kaldırılır** (asıl aksiyon artık formun "Hesapla"
   butonu; çift CTA olmaz).
+- `VehicleQuickForm`'un **altına** küçük, soluk (muted) bir not: "Tramer kaydınızı açılan sayfada
+  ekleyebilirsiniz." Bu not hero'ya özgü metindir; `VehicleQuickForm` bileşeninin içinde değil,
+  hero'da formun altında yer alır (form bileşeni jenerik kalır).
 
 ### Değişecek: `app/hesapla/[year]/[brand]/[model]/page.tsx`
 - Fiyat kartının yakınına **"Başka bir araç hesapla →"** linki eklenir; `/hesapla` (boş seçim
