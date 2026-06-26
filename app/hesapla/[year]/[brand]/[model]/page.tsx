@@ -102,6 +102,13 @@ export default async function Page({ params }: { params: Params }) {
         </p>
       </section>
 
+      <Link
+        href="/hesapla"
+        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+      >
+        Başka bir araç hesapla →
+      </Link>
+
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model} />
 
       {v.years && v.years.length > 1 && (

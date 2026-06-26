@@ -17,3 +17,11 @@ it("renders the H1 with the value-oriented title and embeds the calculator", asy
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I Güncel Piyasa Değeri");
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
+
+it("offers a link to calculate another vehicle", async () => {
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  render(ui);
+  expect(
+    screen.getByRole("link", { name: /başka bir araç hesapla/i })
+  ).toHaveAttribute("href", "/hesapla");
+});
