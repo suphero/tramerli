@@ -1,6 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Page from "@/app/page";
+
+// Hero artık VehicleQuickForm -> VehicleSelect içerdiği için Page render'ı
+// useRouter + katalog/API'yi tetikler. Mock'la.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/api", () => ({ getYears: vi.fn(async () => []) }));
+vi.mock("@/lib/catalog", () => ({
+  getCatalogBrands: vi.fn(async () => []),
+  getCatalogModels: vi.fn(async () => []),
+}));
 
 describe("Landing page", () => {
   it("renders the hero and a CTA to /hesapla", () => {

@@ -1,15 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { WhyTramerli } from "@/components/landing/WhyTramerli";
 import { ClosingCTA } from "@/components/landing/ClosingCTA";
 
+// Hero artık VehicleQuickForm -> VehicleSelect içeriyor; bu da
+// useRouter + katalog/API çağırıyor. Hepsini mock'la.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/api", () => ({ getYears: vi.fn(async () => []) }));
+vi.mock("@/lib/catalog", () => ({
+  getCatalogBrands: vi.fn(async () => []),
+  getCatalogModels: vi.fn(async () => []),
+}));
+
 describe("Landing sections", () => {
-  it("Hero shows the headline and a CTA to /hesapla", () => {
+  it("Hero shows the headline, the vehicle form, and the tramer note", () => {
     render(<Hero />);
     expect(screen.getByRole("heading", { name: /kaç para eder/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /ücretsiz hesapla/i })).toHaveAttribute("href", "/hesapla");
+    expect(screen.getByRole("button", { name: "Hesapla" })).toBeInTheDocument();
+    expect(screen.getByText(/açılan sayfada ekleyebilirsiniz/i)).toBeInTheDocument();
+    // Eski metin-link CTA kaldırıldı.
+    expect(screen.queryByRole("link", { name: /ücretsiz hesapla/i })).toBeNull();
   });
   it("HowItWorks lists the three steps", () => {
     render(<HowItWorks />);
