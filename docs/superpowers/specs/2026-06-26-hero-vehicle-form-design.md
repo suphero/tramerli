@@ -21,8 +21,8 @@ hesaplama sistemi kurmaz, var olanı hero'dan tetikler.
 - Genel `/hesapla` sayfası **dokunulmadan kalır** (header linki / doğrudan ziyaretçiler için ikincil
   giriş noktası).
 - Hero formunda tramer satırları **yer almaz** — tramer bir sonraki (araç-özel) sayfada eklenir.
-- "Başka bir araç" panelinin mevcut aracı ön-doldurması v1 kapsamı dışında (`VehicleSelect`'e prop
-  eklemeyi gerektirir; gerekirse sonraki sürümde).
+- Araç-özel sayfada inline araç seçimi yok; "Başka bir araç hesapla" sadece mevcut `/hesapla`
+  sayfasına link verir (o sayfa zaten boş seçim formudur).
 
 ## Akış
 
@@ -30,7 +30,7 @@ hesaplama sistemi kurmaz, var olanı hero'dan tetikler.
 2. "Hesapla" butonuna basar.
 3. Araç-özel sayfaya gider: `/hesapla/{yıl}/{markaSlug}/{modelSlug}`.
 4. Araç-özel sayfada aracın güncel değeri **anında** görünür; kullanıcı orada tramer ekler veya
-   "Başka bir araç hesapla" paneliyle yeni bir araca geçer.
+   "Başka bir araç hesapla →" linkiyle `/hesapla` boş seçim formuna geçer.
 
 ## Bileşen mimarisi
 
@@ -53,34 +53,35 @@ Tek bir yeni "akıllı" form bileşeni yazılıp **iki yerde** kullanılır (kod
 - Mevcut "Ücretsiz Hesapla →" link butonu **kaldırılır** (asıl aksiyon artık formun "Hesapla"
   butonu; çift CTA olmaz).
 
-### Yeni: `ChangeVehiclePanel` (client)
-- Araç-özel sayfada **varsayılan kapalı** açılır panel.
-- Başlık/tetikleyici: "Başka bir araç hesapla".
-- Açılınca aynı `VehicleQuickForm`'u gösterir (boş başlar).
-- Doğrudan / SEO'dan gelen kullanıcı temiz sayfayı görür; bir şey seçmek zorunda değildir. Ana
-  sayfadan gelip aracını değiştirmek isteyen tek tıkla paneli açar.
-
 ### Değişecek: `app/hesapla/[year]/[brand]/[model]/page.tsx`
-- Fiyat kartının altına `ChangeVehiclePanel` eklenir.
-- Sayfa server-render kalır; panel küçük bir client adası (SEO etkilenmez).
+- Fiyat kartının yakınına **"Başka bir araç hesapla →"** linki eklenir; `/hesapla` (boş seçim
+  formu) sayfasına gider.
+- İnline araç seçimi yok — yeni bir client bileşeni eklenmez. Sayfa tamamen server-render kalır
+  (SEO etkilenmez, ekstra client bundle yok).
+- Doğrudan / SEO'dan gelen kullanıcı temiz sayfayı görür; bir şey seçmek zorunda değildir. Ana
+  sayfadan gelip aracını değiştirmek isteyen linkle `/hesapla`'ya gider.
+
+> Not: `/hesapla` sayfasında araç seçilince hesaplama o sayfada (inline) yapılır; araç-özel
+> sayfaya yönlendirmez. Bu mevcut davranıştır ve değiştirilmez.
 
 ## Sınır durumlar
 
 - Backend yıl/marka/model yüklemesi başarısız olursa `VehicleSelect` mevcut hata davranışını sürdürür.
 - Eksik seçimle "Hesapla" tıklanamaz (buton pasif).
-- "Başka bir araç" paneli boş başlar; kullanıcı sıfırdan seçer.
+- "Başka bir araç hesapla" basit bir linktir; kullanıcı `/hesapla`'da sıfırdan seçer.
 
 ## Test etkisi
 
 - [components/landing/Landing.test.tsx](../../../components/landing/Landing.test.tsx) — hero artık link
   yerine form içerir; güncellenecek.
 - [app/page.test.tsx](../../../app/page.test.tsx) — homepage hero beklentileri güncellenecek.
-- Araç-özel sayfa testi — yeni `ChangeVehiclePanel` için kapsam eklenecek.
-- Yeni bileşenler (`VehicleQuickForm`, `ChangeVehiclePanel`) için TDD ile test yazılır:
-  navigasyon URL'sinin doğru kurulması, buton enable/disable mantığı, panelin aç/kapa davranışı.
+- Araç-özel sayfa testi — "Başka bir araç hesapla" linkinin varlığı ve `/hesapla` href'i için kapsam
+  eklenecek.
+- Yeni bileşen (`VehicleQuickForm`) için TDD ile test yazılır: navigasyon URL'sinin doğru kurulması
+  ve buton enable/disable mantığı.
 
 ## Onaylanan kararlar
 
 - (a) Eski "Ücretsiz Hesapla →" linki kaldırılır.
-- (b) "Başka bir araç" paneli boş başlar.
+- (b) "Başka bir araç hesapla" araç-özel sayfada inline panel değil, `/hesapla`'ya giden bir linktir.
 - (c) Genel `/hesapla` sayfası dokunulmadan kalır.
