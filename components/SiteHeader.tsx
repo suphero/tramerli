@@ -22,12 +22,20 @@ export function SiteHeader() {
           </svg>
           <span>Tramer<span className="text-gold">li</span></span>
         </Link>
-        <Link
-          href="/hesapla"
-          className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-[#21160A] transition-colors hover:bg-gold-deep hover:text-white"
-        >
-          Ücretsiz Hesapla
-        </Link>
+        <nav className="flex items-center gap-4">
+          <Link
+            href="/rehber"
+            className="text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
+          >
+            Rehber
+          </Link>
+          <Link
+            href="/hesapla"
+            className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-[#21160A] transition-colors hover:bg-gold-deep hover:text-white"
+          >
+            Ücretsiz Hesapla
+          </Link>
+        </nav>
       </div>
     </header>
   );
