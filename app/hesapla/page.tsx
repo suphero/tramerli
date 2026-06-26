@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
-import { calculate, type Tramer, type CalcResult, type CalcRequest } from "@/lib/api";
+import { calculate, getPriceHistory, type Tramer, type CalcResult, type CalcRequest, type MonthPrice } from "@/lib/api";
+import { ValueChart } from "@/components/ValueChart";
 import { trackCalculate } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +30,20 @@ export default function Page() {
       window.history.replaceState(null, "", "/hesapla");
     }
   }, [vehicle]);
+  const [history, setHistory] = useState<MonthPrice[]>([]);
+
+  useEffect(() => {
+    const { year, brandSlug, modelSlug } = vehicle;
+    if (!(year && brandSlug && modelSlug)) return;
+    let active = true;
+    getPriceHistory(year, brandSlug, modelSlug)
+      .then((h) => active && setHistory(h))
+      .catch(() => active && setHistory([]));
+    return () => {
+      active = false;
+    };
+  }, [vehicle]);
+
   const [tramers, setTramers] = useState<Tramer[]>([]);
   const [result, setResult] = useState<CalcResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -126,6 +141,7 @@ export default function Page() {
       )}
 
       {result && <ResultCard result={result} />}
+      {ready && <ValueChart history={history} series={result?.monthly} />}
     </main>
   );
 }

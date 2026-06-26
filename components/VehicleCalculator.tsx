@@ -1,28 +1,49 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
-import { calculate, type Tramer, type CalcResult, type CalcRequest } from "@/lib/api";
+import { ValueChart } from "@/components/ValueChart";
+import {
+  calculate,
+  getPriceHistory,
+  type Tramer,
+  type CalcResult,
+  type CalcRequest,
+  type MonthPrice,
+} from "@/lib/api";
 import { trackCalculate } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-type BrandProp = { code: number; name: string };
-type ModelProp = { code: number; name: string };
+type BrandProp = { code: number; name: string; slug: string };
+type ModelProp = { code: number; name: string; slug: string };
 
 interface VehicleCalculatorProps {
   year: number;
   brand: BrandProp;
   model: ModelProp;
+  priceHistory?: MonthPrice[];
 }
 
-export function VehicleCalculator({ year, brand, model }: VehicleCalculatorProps) {
+export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>([]);
   const [result, setResult] = useState<CalcResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
+
+  useEffect(() => {
+    if (priceHistory && priceHistory.length > 0) return;
+    let active = true;
+    getPriceHistory(year, brand.slug, model.slug)
+      .then((h) => active && setHistory(h))
+      .catch(() => active && setHistory([]));
+    return () => {
+      active = false;
+    };
+  }, [year, brand.slug, model.slug, priceHistory]);
 
   const onTramersChange = useCallback((t: Tramer[]) => {
     setTramers(t);
@@ -81,6 +102,8 @@ export function VehicleCalculator({ year, brand, model }: VehicleCalculatorProps
       )}
 
       {result && <ResultCard result={result} />}
+
+      <ValueChart history={history} series={result?.monthly} />
     </div>
   );
 }

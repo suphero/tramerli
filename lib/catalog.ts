@@ -1,3 +1,5 @@
+import type { MonthPrice } from "@/lib/api";
+
 export type CatalogItem = { code: number; name: string; slug: string };
 export type Vehicle = {
   year: number;
@@ -49,4 +51,12 @@ export async function getVehicle(year: number, brandSlug: string, modelSlug: str
 }
 export async function getYearUrls(year: number): Promise<UrlPair[]> {
   return (await get<UrlPair[]>(`/catalog/${year}/urls`, year)) ?? [];
+}
+
+export async function getPriceHistory(
+  year: number,
+  brandSlug: string,
+  modelSlug: string,
+): Promise<MonthPrice[]> {
+  return (await get<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`, year)) ?? [];
 }
