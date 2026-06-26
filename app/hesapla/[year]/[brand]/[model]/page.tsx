@@ -1,10 +1,10 @@
 import { redirect, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getVehicle, getCatalogModels } from "@/lib/catalog";
+import { getVehicle, getCatalogModels, getPriceHistory } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { formatCurrency, formatPriceValidity } from "@/lib/format";
+import { formatCurrency, formatPriceValidity, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 import Link from "next/link";
 
@@ -49,6 +49,7 @@ export default async function Page({ params }: { params: Params }) {
   }
 
   const catalogModels = await getCatalogModels(v.year, v.brand.slug);
+  const priceHistory = await getPriceHistory(v.year, v.brand.slug, v.model.slug);
 
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
 
@@ -88,6 +89,15 @@ export default async function Page({ params }: { params: Params }) {
         <p className="text-sm text-muted-foreground">
           Güncel piyasa değeri · TSB kasko değeri ve tramer etkisi hesaba katılarak.
         </p>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">
+          {v.year} {v.brand.name} {v.model.name} için güncel TSB kasko referans değeri{" "}
+          <span className="font-semibold text-foreground">{formatCurrency(v.current_price)}</span>;{" "}
+          {formatMonthYear(v.price_valid_from)} dönemine aittir. Tramer kaydınızı girerek tramer
+          etkisini ve değerin aylara göre seyrini görebilirsiniz.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Kaynak: TSB Kasko Değer Listesi · {formatMonthYear(v.price_valid_from)} dönemi · güncel
+        </p>
       </header>
 
       <section className="rounded-xl border border-border bg-card p-4 space-y-1">
@@ -109,7 +119,7 @@ export default async function Page({ params }: { params: Params }) {
         Başka bir araç hesapla →
       </Link>
 
-      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} />
+      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
       {v.years && v.years.length > 1 && (
         <section aria-label="Diğer model yılları" className="space-y-2">
