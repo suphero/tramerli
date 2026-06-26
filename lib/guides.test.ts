@@ -17,7 +17,10 @@ describe("guides", () => {
       expect(g.description.length).toBeGreaterThan(20);
       expect(g.intro.length).toBeGreaterThan(20);
       expect(g.sections.length).toBeGreaterThanOrEqual(1);
-      g.sections.forEach((s) => expect(s.body.length).toBeGreaterThanOrEqual(1));
+      g.sections.forEach((s) => {
+        expect(s.body.length).toBeGreaterThanOrEqual(1);
+        s.body.forEach((p) => expect(p.trim().length).toBeGreaterThan(0));
+      });
       expect(g.faq.length).toBeGreaterThanOrEqual(2);
       expect(g.cta.lead.length).toBeGreaterThan(10);
       expect(g.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);

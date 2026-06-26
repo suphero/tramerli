@@ -33,7 +33,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Tramer kaydı neyi gösterir, neyi göstermez?",
         body: [
-          "Kayıt; hasarın tarihini, türünü ve ödenen tutarı içerir. Genel olarak 2003 sonrası kasko/trafik ödemelerini kapsar.",
+          "Kayıt; hasarın tarihini, türünü ve ödenen tutarı içerir. Genel olarak yaklaşık 2003'ten bu yana yapılan kasko/trafik ödemelerini kapsar.",
           "Cam, anahtar, ses sistemi gibi bazı kalemler ile mini onarım ödemeleri kayıtların dışında kalabilir.",
         ],
       },
