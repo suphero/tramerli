@@ -14,37 +14,37 @@ export function ResultCard({ result }: { result: CalcResult }) {
   return (
     <Card>
       <CardContent className="space-y-4 pt-6">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Aracınızın tramerli değeri
-          </p>
-          <p className="font-serif text-4xl font-bold text-primary tracking-tight">
-            {formatCurrency(result.value_with_tramer)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Tramer etkisi düşülmüş güncel değer
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Aracınızın tramerli değeri
+            </p>
+            <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
+              {formatCurrency(result.value_with_tramer)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Tramer düşülmüş güncel piyasa değeri
+            </p>
+          </div>
+          <span className="shrink-0 rounded-md bg-gold px-2 py-0.5 text-[11px] font-semibold text-[#21160A]">
+            RESMÎ TSB
+          </span>
         </div>
 
         <dl className="text-sm">
-          <div className="flex justify-between gap-4 border-t border-border py-1.5">
-            <dt className="text-muted-foreground">Tramersiz kasko değeri</dt>
-            <dd className="text-right">
-              <span className="font-semibold">{formatCurrency(result.current_price)}</span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                {formatPriceValidity(result.price_valid_from, result.price_valid_to)}
-              </span>
+          <div className="flex justify-between gap-4 border-t border-border py-2">
+            <dt className="text-muted-foreground">Tramersiz değeri</dt>
+            <dd className="font-semibold tabular-nums">
+              {formatCurrency(result.current_price)}
             </dd>
           </div>
-          <div className="flex justify-between border-t border-border py-1.5">
-            <dt className="text-muted-foreground">Toplam tramer oranı</dt>
-            <dd className="font-semibold text-accent-foreground">
-              {formatPercent(result.total_ratio)}
+          <div className="flex justify-between gap-4 border-t border-border py-2">
+            <dt className="text-muted-foreground">
+              Tramer etkisi ({formatPercent(result.total_ratio)})
+            </dt>
+            <dd className="font-semibold tabular-nums text-destructive">
+              −{formatCurrency(result.current_tramer)}
             </dd>
-          </div>
-          <div className="flex justify-between border-t border-border py-1.5">
-            <dt className="text-muted-foreground">Düşülen tramer tutarı</dt>
-            <dd className="font-semibold">{formatCurrency(result.current_tramer)}</dd>
           </div>
         </dl>
 
@@ -57,9 +57,16 @@ export function ResultCard({ result }: { result: CalcResult }) {
           </Alert>
         )}
 
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Referans değerdir; aracın durumu ve pazarlığa göre piyasa fiyatı değişebilir.
-        </p>
+        <div className="rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+          <p className="text-xs text-muted-foreground">
+            <span aria-hidden="true">⛨</span> Kaynak:{" "}
+            <span className="font-semibold text-foreground">TSB Kasko Değer Listesi</span> ·{" "}
+            {formatPriceValidity(result.price_valid_from, result.price_valid_to)}
+          </p>
+          <p className="mt-1 text-[11.5px] text-muted-foreground">
+            Bu bir tahmindir; referans değerdir, kesin değer için ekspertiz yaptırın.
+          </p>
+        </div>
 
         {result.warnings && result.warnings.length > 0 && (
           <Alert>
