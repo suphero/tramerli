@@ -1,17 +1,44 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-vi.mock("@/lib/api", () => ({
-  calculate: vi.fn(async () => ({
-    current_price: 1650000, total_ratio: 0, current_tramer: 0,
-    value_with_tramer: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
-  })),
-}));
+
+vi.mock("@/lib/api", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    calculate: vi.fn(async () => ({
+      current_price: 1650000, total_ratio: 0, current_tramer: 0,
+      value_with_tramer: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
+    })),
+    getPriceHistory: vi.fn(async () => []),
+  };
+});
+
 import { VehicleCalculator } from "./VehicleCalculator";
 import { calculate } from "@/lib/api";
 
 it("calculates for the fixed car using its codes", async () => {
-  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW" }} model={{ code: 520, name: "520I" }} />);
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
   fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
   await waitFor(() => expect(calculate).toHaveBeenCalledWith(
     expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
+});
+
+const history = [
+  { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
+  { period: "2024-02-01", price: 900000, valid_from: "2024-02-01", valid_to: "2024-03-01" },
+];
+
+describe("VehicleCalculator value chart", () => {
+  it("renders the price-history table from the priceHistory prop", () => {
+    render(
+      <VehicleCalculator
+        year={2024}
+        brand={{ code: 3, name: "ALFA", slug: "alfa" }}
+        model={{ code: 143, name: "147", slug: "147" }}
+        priceHistory={history}
+      />,
+    );
+    expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
+    expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
+  });
 });
