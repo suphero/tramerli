@@ -34,14 +34,14 @@ export default function Page() {
 
   useEffect(() => {
     const { year, brandSlug, modelSlug } = vehicle;
-    if (year && brandSlug && modelSlug) {
-      let active = true;
-      getPriceHistory(year, brandSlug, modelSlug)
-        .then((h) => active && setHistory(h))
-        .catch(() => active && setHistory([]));
-      return () => { active = false; };
-    }
-    setHistory([]);
+    if (!(year && brandSlug && modelSlug)) return;
+    let active = true;
+    getPriceHistory(year, brandSlug, modelSlug)
+      .then((h) => active && setHistory(h))
+      .catch(() => active && setHistory([]));
+    return () => {
+      active = false;
+    };
   }, [vehicle]);
 
   const [tramers, setTramers] = useState<Tramer[]>([]);
@@ -141,7 +141,7 @@ export default function Page() {
       )}
 
       {result && <ResultCard result={result} />}
-      <ValueChart history={history} series={result?.monthly} />
+      {ready && <ValueChart history={history} series={result?.monthly} />}
     </main>
   );
 }
