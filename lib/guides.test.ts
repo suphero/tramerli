@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { GUIDES, GUIDE_SLUGS, getGuide } from "@/lib/guides";
 
 describe("guides", () => {
-  it("has 5 guides with unique, non-empty slugs", () => {
-    expect(GUIDES.length).toBe(5);
+  it("has 7 guides with unique, non-empty slugs", () => {
+    expect(GUIDES.length).toBe(7);
     const slugs = GUIDES.map((g) => g.slug);
-    expect(new Set(slugs).size).toBe(5);
+    expect(new Set(slugs).size).toBe(7);
     slugs.forEach((s) => expect(s).toMatch(/^[a-z0-9-]+$/));
     expect(GUIDE_SLUGS).toEqual(slugs);
   });
@@ -34,6 +34,11 @@ describe("guides", () => {
         expect(slug).not.toBe(g.slug); // kendine link yok
       }
     }
+  });
+
+  it("includes the two new bridge guides", () => {
+    expect(getGuide("tramer-kac-yil-tutulur")).toBeDefined();
+    expect(getGuide("agir-hasar-pert-nedir")).toBeDefined();
   });
 
   it("getGuide returns undefined for unknown slug", () => {

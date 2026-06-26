@@ -60,7 +60,7 @@ export const GUIDES: Guide[] = [
           "Hayır. Küçük tutarlı bir hasar değeri çok az düşürürken; şasi veya hava yastığı gibi ağır kayıtlar ciddi etki yapar.",
       },
     ],
-    related: ["tramer-sorgulama", "tramer-deger-dusurur-mu"],
+    related: ["tramer-sorgulama", "tramer-deger-dusurur-mu", "tramer-kac-yil-tutulur"],
     updated: "2026-06-26",
   },
   {
@@ -203,7 +203,7 @@ export const GUIDES: Guide[] = [
           "Yüksek risk. Fiyatı cazip olsa da mutlaka detaylı ekspertiz yaptırın; bizim rakamımız bir ön-referanstır.",
       },
     ],
-    related: ["tramer-deger-dusurur-mu", "tramer-sorgulama"],
+    related: ["tramer-deger-dusurur-mu", "tramer-sorgulama", "agir-hasar-pert-nedir"],
     updated: "2026-06-26",
   },
   {
@@ -252,6 +252,105 @@ export const GUIDES: Guide[] = [
     ],
     related: ["tramer-deger-dusurur-mu", "tramer-nedir"],
     updated: "2026-06-26",
+  },
+  {
+    slug: "tramer-kac-yil-tutulur",
+    title: "Tramer Kaydı Kaç Yıl Tutulur, Silinir mi? | Tramerli",
+    h1: "Tramer kaydı kaç yıl tutulur, silinir mi?",
+    description:
+      "Tramer kaydı silinir mi, kaç yıl tutulur? Kayıtlar resmî olarak silinmez; ama güncel değere etkisi araç değer kaybettikçe azalır. Aracınızın tramerli değerini ücretsiz görün.",
+    intro:
+      "Kısa cevap: tramer kaydı resmî olarak silinmez; geçmiş hasar ödemeleri sistemde kalır. Asıl merak edilen 'kayıt kalıyorsa değer hep mi düşük kalır?' sorusunun cevabı ise hayır — etki zamanla değişir.",
+    sections: [
+      {
+        heading: "Tramer kaydı silinir mi, zaman aşımı var mı?",
+        body: [
+          "Hayır. Kasko/trafik sigortasından ödenen hasarlar kayıt altına alınır ve resmî olarak silinmez; yaklaşık 2003'ten bu yanaki ödemeler sorgulanabilir. 'Birkaç yıl sonra düşer' yaygın bir inanıştır ama kaydın kendisi için bir zaman aşımı yoktur.",
+          "Bir aracı alırken 'tramer eskidi, artık görünmez' beklentisine güvenmeyin; kayıt sorgulandığında geçmiş hasar görünmeye devam eder.",
+        ],
+      },
+      {
+        heading: "Kayıt kalıcıysa değer hep mi düşük kalır?",
+        body: [
+          "Önemli ayrım şu: kaydın varlığı kalıcıdır, ama güncel değer üzerindeki etkisi sabit değildir. Tramerli'nin mantığında tramer, oluştuğu tarihteki kasko değerine oranlanır; aynı oran bugünkü TSB değerine uygulanır.",
+          "Araç yıllar içinde amortismana uğrayıp değer kaybettikçe, aynı oranın TL karşılığı da küçülür. Bu yüzden 5 yıl önceki bir hasarın bugünkü değer üzerindeki TL etkisi, oluştuğu günküne göre daha düşüktür.",
+        ],
+      },
+      {
+        heading: "Eski bir tramerin bugünkü etkisini görmek",
+        body: [
+          "Tahmin yürütmek yerine somut rakama bakın: aracınızın markası, modeli ve yılını seçip tramer tutarını girin; Tramerli, kaydın bugünkü güncel değer üzerindeki net etkisini gösterir.",
+        ],
+      },
+    ],
+    cta: {
+      lead:
+        "Eski bir tramer kaydı aracının bugünkü değerini ne kadar düşürüyor? Resmî TSB değerine göre saniyeler içinde gör.",
+    },
+    faq: [
+      {
+        question: "Tramer kaydı zaman aşımına uğrar mı?",
+        answer:
+          "Hayır, kaydın kendisi için zaman aşımı yoktur; geçmiş hasar ödemeleri sorgulandığında görünmeye devam eder. Değişen şey, kaydın güncel değer üzerindeki oransal etkisidir.",
+      },
+      {
+        question: "10 yıl önceki tramer hâlâ değeri düşürür mü?",
+        answer:
+          "Etkisi azalmış olsa da dikkate alınır. Araç değer kaybettikçe aynı oranın TL karşılığı küçülür; ayrıca alıcı için belirleyici olan hasarın türüdür (kozmetik mi, şasi/hava yastığı mı).",
+      },
+    ],
+    related: ["tramer-nedir", "tramer-deger-dusurur-mu"],
+    updated: "2026-06-27",
+  },
+  {
+    slug: "agir-hasar-pert-nedir",
+    title: "Ağır Hasar ve Pert Kaydı Nedir? Pert Araç Alınır mı? | Tramerli",
+    h1: "Ağır hasar ve pert kaydı nedir?",
+    description:
+      "Pert ve ağır hasar kaydı ne demek, aracın değerini ne kadar düşürür, pert araç alınır mı? Hasarın türünü tanıyın; aracın tramerli güncel değerini ücretsiz görün.",
+    intro:
+      "Her tramer kaydı aynı değildir. Küçük bir tampon ödemesiyle 'pert' kaydı arasında dağlar kadar fark vardır. Ağır hasar ve pert, aracın hem değerini hem güvenliğini ciddi etkileyen kayıtlardır — bu yüzden ayrı ele alınmayı hak eder.",
+    sections: [
+      {
+        heading: "Pert ne demek? (ekonomik pert / total)",
+        body: [
+          "Pert, sigortacının aracı onarmanın ekonomik olmadığına karar verdiği durumdur. Onarım masrafı aracın değerine yaklaşır ya da aşarsa araç 'ekonomik pert' (pert-total) sayılır; ağır durumlarda araç hurdaya ayrılabilir.",
+          "Pert kaydı aracın tescil/ruhsat geçmişine işlenir ve kalıcıdır. 'Pert' ile sıradan bir tramer kaydını karıştırmayın; pert çok daha ağır bir kategoridir.",
+        ],
+      },
+      {
+        heading: "Ağır hasar değeri ne kadar düşürür?",
+        body: [
+          "Belirleyici olan oran değil, hasarın türüdür. Boya/tampon gibi kozmetik kayıtlar değeri az düşürürken; şasi, direk, hava yastığı açması veya pert kaydı değeri çok daha sert düşürür ve alıcıyı caydırır.",
+          "Aynı TL tutarındaki iki hasardan biri kozmetik biri yapısalsa, piyasadaki etkileri çok farklı olur. Bu yüzden tek bir 'yüzde kaç düşer' cevabı yoktur.",
+        ],
+      },
+      {
+        heading: "Pert veya ağır hasarlı araç alınır mı?",
+        body: [
+          "Alınabilir ama yüksek risklidir ve mutlaka detaylı ekspertiz ister. Fiyatın cazip görünmesi tek başına yeterli değil; yapısal onarımın kalitesi ve güvenlik (özellikle hava yastığı, şasi) bağımsız bir uzmanca teyit edilmeli.",
+          "Tramerli size bir ön-referans değer verir; ağır kayıtlarda bu rakam eksper tespitinin yerini tutmaz, yalnızca pazarlık için bir başlangıç noktasıdır.",
+        ],
+      },
+    ],
+    cta: {
+      lead:
+        "Ağır hasar veya pert kaydı aracın referans değerini nereye çeker? Resmî TSB değerine göre hesapla — sonra ekspertizle teyit et.",
+    },
+    faq: [
+      {
+        question: "Pert kaydı silinir mi?",
+        answer:
+          "Hayır. Pert kaydı aracın tescil geçmişine işlenir ve kalıcıdır; sonraki sahipler de bu kaydı görebilir.",
+      },
+      {
+        question: "Pert araca kasko veya sigorta yapılır mı?",
+        answer:
+          "Zorunlu trafik sigortası genelde yapılabilir; ancak kasko, pert geçmişi olan araçlarda sınırlı, şartlı ya da daha pahalı olabilir. Şirketten şirkete değişir — teklif alırken pert kaydını belirtin.",
+      },
+    ],
+    related: ["tramerli-arac-alinir-mi", "tramer-deger-dusurur-mu"],
+    updated: "2026-06-27",
   },
 ];
 
