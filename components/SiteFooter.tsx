@@ -1,7 +1,7 @@
 export function SiteFooter() {
   return (
     <footer className="mt-auto bg-navy-2 text-[#9FB0C6]">
-      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
         <div className="flex items-center justify-between text-xs">
           <span>© 2026 Tramerli</span>
           <span>tramerli.com</span>

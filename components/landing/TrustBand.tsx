@@ -8,7 +8,7 @@ const ITEMS = [
 export function TrustBand() {
   return (
     <section aria-label="Neden güvenilir" className="border-b border-border bg-card">
-      <div className="mx-auto grid max-w-5xl grid-cols-2 sm:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 sm:grid-cols-4">
         {ITEMS.map((it, i) => (
           <div
             key={it.t}
