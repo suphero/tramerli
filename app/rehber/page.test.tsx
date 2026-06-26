@@ -8,7 +8,9 @@ describe("rehber hub", () => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1, name: /rehber/i })).toBeInTheDocument();
     for (const g of GUIDES) {
-      const link = screen.getByRole("link", { name: g.h1 });
+      const link = screen.getByRole("link", {
+        name: new RegExp("^" + g.h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+      });
       expect(link).toHaveAttribute("href", `/rehber/${g.slug}`);
     }
   });

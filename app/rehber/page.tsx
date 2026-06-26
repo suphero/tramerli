@@ -34,7 +34,6 @@ export default function Page() {
             <Link
               href={`/rehber/${g.slug}`}
               className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary"
-              aria-label={g.h1}
             >
               <h2 className="text-base font-semibold text-foreground">{g.h1}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{g.description}</p>
