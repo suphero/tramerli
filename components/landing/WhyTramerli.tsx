@@ -1,7 +1,7 @@
 export function WhyTramerli() {
   return (
     <section className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6">
-      <h2 className="font-serif text-2xl font-semibold tracking-tight text-[#152b46]">
+      <h2 className="text-2xl font-bold tracking-tight text-foreground">
         Rakam nereden geliyor?
       </h2>
       <p className="mt-3.5 text-[15px] leading-relaxed text-muted-foreground">

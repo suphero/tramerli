@@ -19,8 +19,8 @@ describe("ResultCard", () => {
     );
     expect(screen.getByText("Aracınızın tramerli değeri")).toBeInTheDocument();
     expect(screen.getByText(/381\.938/)).toBeInTheDocument();
-    expect(screen.getByText("Tramersiz kasko değeri")).toBeInTheDocument();
-    expect(screen.getByText("Düşülen tramer tutarı")).toBeInTheDocument();
+    expect(screen.getByText("Tramersiz değeri")).toBeInTheDocument();
+    expect(screen.getByText(/Tramer etkisi/)).toBeInTheDocument();
     expect(screen.getByText(/25,6/)).toBeInTheDocument();
     expect(screen.getByText(/referans değerdir/i)).toBeInTheDocument();
     expect(screen.getByText(/mevcut veriden eski/)).toBeInTheDocument();

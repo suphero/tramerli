@@ -1,4 +1,5 @@
 import { Hero } from "@/components/landing/Hero";
+import { TrustBand } from "@/components/landing/TrustBand";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { WhyTramerli } from "@/components/landing/WhyTramerli";
 import { Faq } from "@/components/landing/Faq";
@@ -39,6 +40,7 @@ export default function Page() {
       <JsonLd data={webAppJsonLd} />
       <JsonLd data={faqJsonLd} />
       <Hero />
+      <TrustBand />
       <HowItWorks />
       <WhyTramerli />
       <Faq />

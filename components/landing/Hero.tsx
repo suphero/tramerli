@@ -1,42 +1,44 @@
 import { VehicleQuickForm } from "@/components/VehicleQuickForm";
-import { Card, CardContent } from "@/components/ui/card";
 
 export function Hero() {
   return (
-    <section className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="text-center lg:text-left">
-        <span className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-          <span className="rounded-full border border-[#f0e2c9] bg-accent px-3 py-1.5 text-xs uppercase tracking-wide text-accent-foreground">
-            Ücretsiz Araç Değerleme
+    <section className="bg-primary text-primary-foreground">
+      <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="text-center lg:text-left">
+          <span className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gold">
+              Ücretsiz Araç Değerleme
+            </span>
+            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-[#C7D2E0]">
+              Resmî TSB değerleriyle
+            </span>
           </span>
-          <span className="rounded-full border border-[#f0e2c9] bg-accent px-3 py-1.5 text-xs uppercase tracking-wide text-accent-foreground">
-            Resmî TSB değerleriyle
-          </span>
-        </span>
-        <h1 className="font-serif text-5xl font-semibold leading-tight tracking-tight text-[#152b46]">
-          Aracınız bugün
-          <br />
-          kaç para eder?
-        </h1>
-        <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-muted-foreground lg:mx-0">
-          Tramer kaydı aracınızın değerini ne kadar düşürdü? Aracınızı seçin,
-          hasar geçmişinizi girin; resmî TSB değerine dayalı güncel piyasa
-          değerini saniyeler içinde gösterelim.
-        </p>
-        <p className="mt-4 text-sm text-muted-foreground">30 saniyede · kayıt yok</p>
-      </div>
+          <h1 className="text-4xl font-bold leading-[1.07] tracking-tight sm:text-5xl">
+            Aracınız bugün
+            <br />
+            <span className="text-gold">kaç para eder?</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-[#B9C6D8] lg:mx-0">
+            Tramer kaydı aracınızın değerini ne kadar düşürdü? Aracınızı seçin, resmî TSB değerine
+            dayalı güncel piyasa değerini saniyeler içinde, satış baskısı olmadan görün.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-[#9FB0C6] lg:justify-start">
+            <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> Ücretsiz</span>
+            <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> Kayıt yok</span>
+            <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> 30 saniye</span>
+          </div>
+        </div>
 
-      <Card className="mx-auto w-full max-w-md">
-        <CardContent className="space-y-3.5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
-            <span aria-hidden="true">🚗</span> Aracınız
+        <div className="mx-auto w-full max-w-md rounded-2xl bg-card p-5 text-card-foreground shadow-[0_24px_60px_rgba(5,15,30,0.35)]">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <span aria-hidden="true">🚗</span> Aracınızı seçin
           </div>
           <VehicleQuickForm />
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="mt-3 text-center text-xs text-muted-foreground">
             Tramer kaydınızı açılan sayfada ekleyebilirsiniz.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </section>
   );
 }

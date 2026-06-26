@@ -6,7 +6,7 @@ import { FAQ } from "@/lib/faq";
 export function Faq() {
   return (
     <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-      <h2 className="mb-7 text-center font-serif text-2xl font-semibold tracking-tight text-[#152b46]">
+      <h2 className="mb-7 text-center text-2xl font-bold tracking-tight text-foreground">
         Sık sorulanlar
       </h2>
       <div className="space-y-2.5">
@@ -15,7 +15,7 @@ export function Faq() {
             key={item.question}
             className="group rounded-[10px] border border-border bg-card px-4 py-3.5"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-[#152b46] [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-foreground [&::-webkit-details-marker]:hidden">
               {item.question}
               <svg
                 width="18"

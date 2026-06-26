@@ -27,6 +27,9 @@ describe("Landing page", () => {
     expect(
       screen.getByText("Arabamın güncel piyasa değerini nasıl öğrenirim?")
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Tramer kaydı olan araç alınır mı?")
+    ).toBeInTheDocument();
   });
 
   it("exposes Araç Değerleme in the WebApplication JSON-LD", () => {

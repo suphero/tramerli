@@ -55,7 +55,7 @@ export function VehicleCalculator({ year, brand, model }: VehicleCalculatorProps
       <Card>
         <CardContent className="space-y-3.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#152b46]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span aria-hidden="true">🛠️</span> Tramer kayıtları
             </div>
             <span className="text-xs text-muted-foreground">opsiyonel</span>

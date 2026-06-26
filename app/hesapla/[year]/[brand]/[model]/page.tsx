@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
   return {
-    title: `${year} ${v.brand.name} ${v.model.name} Güncel Piyasa Değeri | ${SITE_NAME}`,
+    title: `${year} ${v.brand.name} ${v.model.name} Kaç Para Eder? Güncel Tramerli Değeri | ${SITE_NAME}`,
     description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko baz alınarak hesaplanan tramer etkili araç değeri.`,
     alternates: {
       canonical: canonicalPath,
@@ -82,11 +82,11 @@ export default async function Page({ params }: { params: Params }) {
       />
 
       <header className="space-y-1">
-        <h1 className="font-serif text-3xl font-bold tracking-tight text-[#152b46]">
-          {v.year} {v.brand.name} {v.model.name} Güncel Piyasa Değeri
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          {v.year} {v.brand.name} {v.model.name} kaç para eder?
         </h1>
         <p className="text-sm text-muted-foreground">
-          TSB kasko baz değeri ve tramer etkisi hesaba katılarak hesaplanmıştır.
+          Güncel piyasa değeri · TSB kasko değeri ve tramer etkisi hesaba katılarak.
         </p>
       </header>
 
@@ -94,7 +94,7 @@ export default async function Page({ params }: { params: Params }) {
         <p className="text-xs uppercase tracking-wide text-muted-foreground">
           Güncel piyasa değeri
         </p>
-        <p className="font-serif text-4xl font-bold text-primary tracking-tight">
+        <p className="text-4xl font-bold text-foreground tracking-tight">
           {formatCurrency(v.current_price)}
         </p>
         <p className="text-xs text-muted-foreground">
@@ -113,7 +113,7 @@ export default async function Page({ params }: { params: Params }) {
 
       {v.years && v.years.length > 1 && (
         <section aria-label="Diğer model yılları" className="space-y-2">
-          <h2 className="text-sm font-semibold text-[#152b46]">Diğer model yılları</h2>
+          <h2 className="text-sm font-semibold text-foreground">Diğer model yılları</h2>
           <ul className="flex flex-wrap gap-2">
             {v.years
               .filter((y) => y !== v.year)
@@ -133,7 +133,7 @@ export default async function Page({ params }: { params: Params }) {
 
       {catalogModels && catalogModels.length > 1 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">
-          <h2 className="text-sm font-semibold text-[#152b46]">
+          <h2 className="text-sm font-semibold text-foreground">
             {v.year} {v.brand.name} — Diğer modeller
           </h2>
           <ul className="flex flex-wrap gap-2">
