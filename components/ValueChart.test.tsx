@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { ValueChart } from "@/components/ValueChart";
 
 const history = [
@@ -8,14 +8,22 @@ const history = [
 ];
 
 describe("ValueChart", () => {
-  it("renders a data table of the tramersiz history", () => {
+  it("hides the detail table by default and reveals it on 'Detay göster'", () => {
     render(<ValueChart history={history} />);
+    expect(screen.queryByText(/Ocak 2024/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
     expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/1\.000\.000/)).toBeInTheDocument();
   });
 
-  it("adds a tramerli column when series is given", () => {
+  it("toggles the button label between 'Detay göster' and 'Detayı gizle'", () => {
+    render(<ValueChart history={history} />);
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
+    expect(screen.getByRole("button", { name: /detayı gizle/i })).toBeInTheDocument();
+  });
+
+  it("adds a tramerli column when series is given (in the expanded table)", () => {
     render(
       <ValueChart
         history={history}
@@ -25,6 +33,7 @@ describe("ValueChart", () => {
         ]}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
     expect(screen.getByText(/810\.000/)).toBeInTheDocument();
   });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -57,6 +58,7 @@ export function ValueChart({
   history: MonthPrice[];
   series?: MonthValue[];
 }) {
+  const [showTable, setShowTable] = useState(false);
   if (!history || history.length < 2) return null;
 
   const tramerliByPeriod = new Map((series ?? []).map((s) => [s.period, s.tramerli]));
@@ -98,29 +100,40 @@ export function ValueChart({
         </ResponsiveContainer>
       </div>
 
-      <table className="mt-3 w-full text-sm">
-        <caption className="sr-only">Aylara göre değer</caption>
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th className="py-1.5 font-medium">Dönem</th>
-            <th className="py-1.5 text-right font-medium">Tramersiz</th>
-            {hasTramerli && <th className="py-1.5 text-right font-medium">Tramerli</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.period} className="border-b border-border/60">
-              <td className="py-1.5 text-muted-foreground">{formatMonthYear(r.period)}</td>
-              <td className="py-1.5 text-right tabular-nums">{formatCurrency(r.tramersiz)}</td>
-              {hasTramerli && (
-                <td className="py-1.5 text-right tabular-nums text-gold-deep">
-                  {r.tramerli != null ? formatCurrency(r.tramerli) : "—"}
-                </td>
-              )}
+      <button
+        type="button"
+        onClick={() => setShowTable((v) => !v)}
+        aria-expanded={showTable}
+        className="mt-3 text-sm font-medium text-primary hover:underline"
+      >
+        {showTable ? "Detayı gizle" : "Detay göster"}
+      </button>
+
+      {showTable && (
+        <table className="mt-3 w-full text-sm">
+          <caption className="sr-only">Aylara göre değer</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs text-muted-foreground">
+              <th className="py-1.5 font-medium">Dönem</th>
+              <th className="py-1.5 text-right font-medium">Tramersiz</th>
+              {hasTramerli && <th className="py-1.5 text-right font-medium">Tramerli</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.period} className="border-b border-border/60">
+                <td className="py-1.5 text-muted-foreground">{formatMonthYear(r.period)}</td>
+                <td className="py-1.5 text-right tabular-nums">{formatCurrency(r.tramersiz)}</td>
+                {hasTramerli && (
+                  <td className="py-1.5 text-right tabular-nums text-gold-deep">
+                    {r.tramerli != null ? formatCurrency(r.tramerli) : "—"}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

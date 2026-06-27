@@ -38,6 +38,7 @@ describe("VehicleCalculator value chart", () => {
         priceHistory={history}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
     expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
   });
