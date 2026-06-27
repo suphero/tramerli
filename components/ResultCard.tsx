@@ -11,19 +11,20 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function ResultCard({ result }: { result: CalcResult }) {
   const stale = isPriceStale(result.price_valid_to, new Date());
+  const hasTramer = result.total_ratio > 0;
   return (
     <Card>
       <CardContent className="space-y-4 pt-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              Aracınızın tramerli değeri
+              {hasTramer ? "Aracınızın tramerli değeri" : "Güncel değer"}
             </p>
             <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
               {formatCurrency(result.value_with_tramer)}
             </p>
             <p className="text-xs text-muted-foreground">
-              Tramer düşülmüş güncel piyasa değeri
+              {hasTramer ? "Tramer düşülmüş güncel piyasa değeri" : "Güncel piyasa değeri · TSB kasko"}
             </p>
           </div>
           <span className="shrink-0 rounded-md bg-gold px-2 py-0.5 text-[11px] font-semibold text-gold-foreground">
@@ -31,22 +32,24 @@ export function ResultCard({ result }: { result: CalcResult }) {
           </span>
         </div>
 
-        <dl className="text-sm">
-          <div className="flex justify-between gap-4 border-t border-border py-2">
-            <dt className="text-muted-foreground">Tramersiz değeri</dt>
-            <dd className="font-semibold tabular-nums">
-              {formatCurrency(result.current_price)}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-4 border-t border-border py-2">
-            <dt className="text-muted-foreground">
-              Tramer etkisi ({formatPercent(result.total_ratio)})
-            </dt>
-            <dd className="font-semibold tabular-nums text-destructive">
-              −{formatCurrency(result.current_tramer)}
-            </dd>
-          </div>
-        </dl>
+        {hasTramer && (
+          <dl className="text-sm">
+            <div className="flex justify-between gap-4 border-t border-border py-2">
+              <dt className="text-muted-foreground">Tramersiz değeri</dt>
+              <dd className="font-semibold tabular-nums">
+                {formatCurrency(result.current_price)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4 border-t border-border py-2">
+              <dt className="text-muted-foreground">
+                Tramer etkisi ({formatPercent(result.total_ratio)})
+              </dt>
+              <dd className="font-semibold tabular-nums text-destructive">
+                −{formatCurrency(result.current_tramer)}
+              </dd>
+            </div>
+          </dl>
+        )}
 
         {stale && (
           <Alert variant="destructive">
