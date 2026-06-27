@@ -12,6 +12,11 @@ type UseTramerCalculationParams = {
   onResult?: (req: CalcRequest, res: CalcResult) => void;
 };
 
+// Sonuç hangi araca aitse onun anahtarıyla saklanır; böylece araç değişince ya da
+// seçim kalkınca dışarı verilen değer türetme yoluyla null olur (effect içinde
+// setState'e gerek kalmaz).
+type CalcState = { key: string | null; result: CalcResult | null; error: string | null };
+
 export function useTramerCalculation({
   ready,
   brandCode,
@@ -20,29 +25,34 @@ export function useTramerCalculation({
   tramers,
   onResult,
 }: UseTramerCalculationParams) {
-  const [result, setResult] = useState<CalcResult | null>(null);
+  const [state, setState] = useState<CalcState>({ key: null, result: null, error: null });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const reqId = useRef(0);
-  // En güncel girdileri ref'te tut: recalc() çağrıldığında stale closure yakalamasın.
-  const latest = useRef({ ready, brandCode, modelCode, year, tramers, onResult });
-  latest.current = { ready, brandCode, modelCode, year, tramers, onResult };
+
+  const isReady = ready && brandCode !== null && modelCode !== null && year !== null;
+  const vehicleKey = isReady ? `${brandCode}|${modelCode}|${year}` : null;
+
+  // recalc()'un (buton) güncel girdileri kullanması için son değerleri ref'te tut.
+  // Ref yalnızca effect içinde yazılır — render sırasında değil.
+  const latest = useRef({ brandCode, modelCode, year, tramers, onResult, vehicleKey });
+  useEffect(() => {
+    latest.current = { brandCode, modelCode, year, tramers, onResult, vehicleKey };
+  });
 
   const run = useCallback(async () => {
-    const { ready, brandCode, modelCode, year, tramers, onResult } = latest.current;
-    if (!ready || brandCode === null || modelCode === null || year === null) return;
+    const { brandCode, modelCode, year, tramers, onResult, vehicleKey } = latest.current;
+    if (brandCode === null || modelCode === null || year === null) return;
     const id = ++reqId.current;
     setLoading(true);
-    setError(null);
     try {
       const req: CalcRequest = { brand_code: brandCode, model_code: modelCode, year, tramers };
       const res = await calculate(req);
       if (id !== reqId.current) return; // daha yeni bir istek başladı
-      setResult(res);
+      setState({ key: vehicleKey, result: res, error: null });
       onResult?.(req, res);
     } catch (e) {
-      if (id === reqId.current) setError(e instanceof Error ? e.message : "Bir hata oluştu");
+      if (id !== reqId.current) return;
+      setState({ key: vehicleKey, result: null, error: e instanceof Error ? e.message : "Bir hata oluştu" });
     } finally {
       if (id === reqId.current) setLoading(false);
     }
@@ -53,15 +63,17 @@ export function useTramerCalculation({
   const tramersKey = JSON.stringify(tramers);
 
   useEffect(() => {
-    if (!ready || brandCode === null || modelCode === null || year === null) {
-      ++reqId.current; // çalışmakta olan isteği geçersiz kıl: geç gelen cevap result'ı kirletmesin
-      setResult(null);
-      setError(null);
-      return;
-    }
+    if (vehicleKey === null) return;
     const t = setTimeout(run, DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [ready, brandCode, modelCode, year, tramersKey, run]);
+  }, [vehicleKey, tramersKey, run]);
 
-  return { result, loading, error, recalc: run };
+  // Sonuç/hata yalnızca güncel araca aitse görünür.
+  const current = state.key === vehicleKey;
+  return {
+    result: current ? state.result : null,
+    error: current ? state.error : null,
+    loading,
+    recalc: run,
+  };
 }
