@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCatalogBrands } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { SITE_URL, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 
 // Pages are ISR: generated on first request, then revalidated daily.
 // generateStaticParams returns [] so the build never fetches the API;

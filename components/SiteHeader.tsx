@@ -31,7 +31,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/hesapla"
-            className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-[#21160A] transition-colors hover:bg-gold-deep hover:text-white"
+            className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white"
           >
             Ücretsiz Hesapla
           </Link>

@@ -22,7 +22,7 @@ export function Hero() {
             Tramer kaydı aracınızın değerini ne kadar düşürdü? Aracınızı seçin, resmî TSB değerine
             dayalı güncel piyasa değerini saniyeler içinde, satış baskısı olmadan görün.
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-[#9FB0C6] lg:justify-start">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm text-navy-foreground lg:justify-start">
             <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> Ücretsiz</span>
             <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> Kayıt yok</span>
             <span className="inline-flex items-center gap-1.5"><span className="text-gold">✓</span> 30 saniye</span>

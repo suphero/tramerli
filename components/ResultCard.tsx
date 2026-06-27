@@ -26,7 +26,7 @@ export function ResultCard({ result }: { result: CalcResult }) {
               Tramer düşülmüş güncel piyasa değeri
             </p>
           </div>
-          <span className="shrink-0 rounded-md bg-gold px-2 py-0.5 text-[11px] font-semibold text-[#21160A]">
+          <span className="shrink-0 rounded-md bg-gold px-2 py-0.5 text-[11px] font-semibold text-gold-foreground">
             RESMÎ TSB
           </span>
         </div>

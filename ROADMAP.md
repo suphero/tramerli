@@ -57,13 +57,12 @@ Yaklaşık öncelik sırasıyla. Her biri kendi spec → plan → uygulama döng
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 
-- [ ] `app/icon.svg` favicon'u eski lacivert `#1e3a5f` → yeni birincil `#102A47`'e hizala.
-- [ ] `--navy-3` token'ı kullan ya da kaldır (tanımlı ama kullanılmıyor).
-- [ ] Footer / altın-üstü inline hex'leri (`#9FB0C6`/`#7E8DA3`/`#21160A`) tokenize et.
-- [ ] Recharts bundle ağırlığını gözden geçir (redux/d3 transitive deps) — gerekirse hafif
-      alternatif ya da tree-shake.
-- [ ] Pre-existing lint baseline'ı temizle (`lib/catalog.test.ts` no-explicit-any + test
-      dosyalarındaki unused-import uyarıları).
+- [ ] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA
+      gövde) hâlâ inline — `--gold`/`--navy` token mantığıyla tokenize edilebilir.
+- [ ] **Recharts → hafif SVG grafiği.** recharts+redux+d3 tek chunk'ta ~103 KB gz (yalnızca
+      `/hesapla` + programatik `[model]` route'ları). Next default `optimizePackageImports`
+      tree-shake'i zaten uyguluyor; kalan kazanım (~100 KB gz) ancak elle SVG grafiğiyle
+      değiştirerek gelir. Kendi spec'ini hak eden ayrı iş.
 
 ---
 

@@ -6,7 +6,7 @@ export function GuideCtaCard({ lead }: { lead: string }) {
       <p className="mx-auto max-w-md text-base font-medium">{lead}</p>
       <Link
         href="/hesapla"
-        className="mt-4 inline-block rounded-xl bg-gold px-6 py-3 text-base font-bold text-[#21160A] transition-colors hover:bg-gold-deep hover:text-white"
+        className="mt-4 inline-block rounded-xl bg-gold px-6 py-3 text-base font-bold text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white"
       >
         Ücretsiz Hesapla →
       </Link>

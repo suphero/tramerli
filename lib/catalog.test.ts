@@ -27,7 +27,7 @@ describe("catalog client", () => {
       new Response(JSON.stringify([{ code: 3, name: "ALFA", slug: "alfa" }]), { status: 200 })));
     const brands = await getCatalogBrands(2020);
     expect(brands[0].slug).toBe("alfa");
-    expect((fetch as any).mock.calls[0][0]).toContain("http://backend:8080/catalog/2020");
+    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("http://backend:8080/catalog/2020");
   });
 
   it("getVehicle returns null on 404", async () => {
