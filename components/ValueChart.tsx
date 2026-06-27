@@ -104,13 +104,14 @@ export function ValueChart({
         type="button"
         onClick={() => setShowTable((v) => !v)}
         aria-expanded={showTable}
+        aria-controls="value-chart-detail"
         className="mt-3 text-sm font-medium text-primary hover:underline"
       >
         {showTable ? "Detayı gizle" : "Detay göster"}
       </button>
 
       {showTable && (
-        <table className="mt-3 w-full text-sm">
+        <table id="value-chart-detail" className="mt-3 w-full text-sm">
           <caption className="sr-only">Aylara göre değer</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">

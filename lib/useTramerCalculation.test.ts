@@ -62,5 +62,6 @@ describe("useTramerCalculation", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(result.current.result).toBeNull();
     expect(onResult).not.toHaveBeenCalled();
+    expect(result.current.loading).toBe(false);
   });
 });

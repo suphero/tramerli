@@ -71,12 +71,14 @@ export function useTramerCalculation({
     return () => clearTimeout(t);
   }, [vehicleKey, tramersKey, run]);
 
-  // Sonuç/hata yalnızca güncel araca aitse görünür.
+  // Sonuç/hata yalnızca güncel araca aitse görünür; loading araç hazır değilken
+  // false'a türetilir (not-ready'de geçersiz kılınan istek setLoading(false)'ı
+  // atladığından raw loading takılı kalabilir).
   const current = state.key === vehicleKey;
   return {
     result: current ? state.result : null,
     error: current ? state.error : null,
-    loading,
+    loading: vehicleKey === null ? false : loading,
     recalc: run,
   };
 }

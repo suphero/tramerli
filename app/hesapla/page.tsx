@@ -89,9 +89,7 @@ export default function Page() {
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <span aria-hidden="true">🚗</span> Aracınız
               </div>
-              <VehicleSelect
-                onChange={(v) => setVehicle(v)}
-              />
+              <VehicleSelect onChange={setVehicle} />
             </CardContent>
           </Card>
 
