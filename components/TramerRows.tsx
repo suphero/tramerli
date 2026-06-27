@@ -42,9 +42,11 @@ function toTramers(rows: Row[], vehicleYear: number | null): Tramer[] {
 export function TramerRows({
   vehicleYear,
   onChange,
+  onRowCountChange,
 }: {
   vehicleYear: number | null;
   onChange: (tramers: Tramer[]) => void;
+  onRowCountChange?: (count: number) => void;
 }) {
   const [rows, setRows] = useState<Row[]>([]);
   const nextId = useRef(0);
@@ -56,6 +58,12 @@ export function TramerRows({
   useEffect(() => {
     onChange(toTramers(rows, vehicleYear));
   }, [rows, vehicleYear, onChange]);
+
+  // Buton görünürlüğü "tramer satırı var mı" sinyaline bağlı (geçerli tramer
+  // sayısına değil — boş satır da butonu görünür kılar).
+  useEffect(() => {
+    onRowCountChange?.(rows.length);
+  }, [rows.length, onRowCountChange]);
 
   function update(next: Row[]) {
     setRows(next);
