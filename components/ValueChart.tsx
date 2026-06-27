@@ -14,6 +14,36 @@ import { formatCurrency, formatMonthYear } from "@/lib/format";
 
 type Row = { period: string; tramersiz: number; tramerli?: number };
 
+/**
+ * Computes a zoomed, nicely-rounded Y-axis domain for the value lines.
+ *
+ * Recharts defaults a numeric Y axis to `[0, dataMax]`. For an expensive car
+ * (worth millions, varying only a few percent month to month) that makes the
+ * trend line look perfectly flat near the top of the chart. We instead zoom the
+ * axis to the data: pad is derived from the *range* (not the absolute value), so
+ * small variation is amplified, and the bounds are snapped to a "nice" step so
+ * the lowest value sits just above the bottom while tick labels stay round.
+ * Paired with `allowDataOverflow` on the axis so Recharts respects these bounds.
+ */
+function niceYDomain(values: number[]): [number, number] {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  // Fall back to a relative band when every value is identical (range === 0).
+  const range = max - min || Math.abs(max) || 1;
+
+  // Pick a "nice" step (1/2/5 × 10ⁿ) targeting ~4 ticks across the padded range.
+  const rawStep = range / 4;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const normalized = rawStep / magnitude;
+  const niceMultiplier = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  const step = niceMultiplier * magnitude;
+
+  const pad = range * 0.05;
+  const lo = Math.max(0, Math.floor((min - pad) / step) * step);
+  const hi = Math.ceil((max + pad) / step) * step;
+  return [lo, hi];
+}
+
 type ChartTooltipProps = {
   active?: boolean;
   payload?: Array<{ dataKey?: unknown; color?: string; name?: unknown; value?: unknown }>;
@@ -37,6 +67,9 @@ export function ValueChart({
     tramerli: tramerliByPeriod.get(h.period),
   }));
 
+  const values = rows.flatMap((r) => [r.tramersiz, r.tramerli]).filter((v): v is number => v != null);
+  const yDomain = niceYDomain(values);
+
   return (
     <section aria-label="Değer-zaman grafiği" className="mt-5">
       <div className="h-64 w-full">
@@ -50,6 +83,8 @@ export function ValueChart({
               minTickGap={24}
             />
             <YAxis
+              domain={yDomain}
+              allowDataOverflow
               tickFormatter={(v: number) => `₺${Math.round(v / 1000)}B`}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               width={56}
