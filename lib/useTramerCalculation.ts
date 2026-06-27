@@ -54,6 +54,7 @@ export function useTramerCalculation({
 
   useEffect(() => {
     if (!ready || brandCode === null || modelCode === null || year === null) {
+      ++reqId.current; // çalışmakta olan isteği geçersiz kıl: geç gelen cevap result'ı kirletmesin
       setResult(null);
       setError(null);
       return;
