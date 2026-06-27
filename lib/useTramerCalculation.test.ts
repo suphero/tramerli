@@ -40,19 +40,20 @@ describe("useTramerCalculation", () => {
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1));
   });
 
-  it("ignores an in-flight result if the vehicle becomes not-ready before it resolves", async () => {
+  it("ignores an in-flight result (null result, no onResult) if the vehicle becomes not-ready before it resolves", async () => {
+    const onResult = vi.fn();
     let resolveCalc!: (v: Awaited<ReturnType<typeof calculate>>) => void;
     vi.mocked(calculate).mockImplementationOnce(
       () => new Promise((resolve) => { resolveCalc = resolve; }),
     );
     const { result, rerender } = renderHook(
       (props: Parameters<typeof useTramerCalculation>[0]) => useTramerCalculation(props),
-      { initialProps: ready },
+      { initialProps: { ...ready, onResult } },
     );
     // debounce fires; calculate() is now pending (unresolved)
     await new Promise((r) => setTimeout(r, 360));
     // vehicle becomes not-ready before the response arrives
-    rerender({ ...ready, ready: false });
+    rerender({ ...ready, onResult, ready: false });
     // the stale in-flight request resolves only now
     resolveCalc({
       current_price: 500000, total_ratio: 0, current_tramer: 0, value_with_tramer: 500000,
@@ -60,5 +61,6 @@ describe("useTramerCalculation", () => {
     });
     await new Promise((r) => setTimeout(r, 20));
     expect(result.current.result).toBeNull();
+    expect(onResult).not.toHaveBeenCalled();
   });
 });

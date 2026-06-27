@@ -63,7 +63,10 @@ export function useTramerCalculation({
   const tramersKey = JSON.stringify(tramers);
 
   useEffect(() => {
-    if (vehicleKey === null) return;
+    if (vehicleKey === null) {
+      ++reqId.current; // çalışan isteği geçersiz kıl: stale yanıt onResult'ı tetiklemesin / loading'i açık bırakmasın
+      return;
+    }
     const t = setTimeout(run, DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [vehicleKey, tramersKey, run]);
