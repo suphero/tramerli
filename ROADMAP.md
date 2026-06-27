@@ -34,10 +34,10 @@ Yaklaşık öncelik sırasıyla. Her biri kendi spec → plan → uygulama döng
       `/hesapla/[yıl]/[marka]`) şu an çok ince (sadece link listesi). Giriş metni, sayedilen
       değer aralıkları/sayılar, daha güçlü hub/spoke iç linkleme ekle. (Bir kısmı backend/ekstra
       fetch isteyebilir.)
-- [~] **Köprü içerik genişletme (kısmi).** `tramer-kac-yil-tutulur` + `agir-hasar-pert-nedir`
-      eklendi (çift yönlü `related` iç linkleme dahil). Kalan: `deger-kaybi-vs-piyasa-degeri`
-      — "hukuki/tazminat" guardrail'ine değdiği için bilinçli ertelendi (katı niyet-ayrımı
-      çerçevesi gerekir). Spec/plan: `2026-06-27-kopru-icerik-genisletme-*`.
+- [ ] **Köprü içeriği — `deger-kaybi-vs-piyasa-degeri`.** Tek kalan köprü rehberi;
+      "hukuki/tazminat" guardrail'ine değdiği için bilinçli ertelendi — katı niyet-ayrımı
+      çerçevesi gerekir (piyasa değeri vs hukuki değer kaybı tazminatı). Yapılınca kendi
+      spec'ini alır.
 
 ### Retention / sonuç-sayfası (Faz 3)
 
