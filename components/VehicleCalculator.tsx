@@ -5,13 +5,13 @@ import { TramerRows } from "@/components/TramerRows";
 import { ResultCard } from "@/components/ResultCard";
 import { ValueChart } from "@/components/ValueChart";
 import {
-  calculate,
   getPriceHistory,
   type Tramer,
-  type CalcResult,
   type CalcRequest,
+  type CalcResult,
   type MonthPrice,
 } from "@/lib/api";
+import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,9 +29,7 @@ interface VehicleCalculatorProps {
 
 export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>([]);
-  const [result, setResult] = useState<CalcResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [rowCount, setRowCount] = useState(0);
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
 
   useEffect(() => {
@@ -45,65 +43,67 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
     };
   }, [year, brand.slug, model.slug, priceHistory]);
 
-  const onTramersChange = useCallback((t: Tramer[]) => {
-    setTramers(t);
-    setResult(null);
-  }, []);
+  const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
 
-  async function onCalculate() {
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    try {
-      const req: CalcRequest = {
-        brand_code: brand.code,
-        model_code: model.code,
-        year,
-        tramers,
-      };
-      const res = await calculate(req);
-      setResult(res);
-      trackCalculate(req, res, { brand: brand.name, model: model.name });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Bir hata oluştu");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const onResult = useCallback(
+    (req: CalcRequest, res: CalcResult) => {
+      if (req.tramers.length > 0) {
+        trackCalculate(req, res, { brand: brand.name, model: model.name });
+      }
+    },
+    [brand.name, model.name],
+  );
+
+  const { result, loading, error, recalc } = useTramerCalculation({
+    ready: true,
+    brandCode: brand.code,
+    modelCode: model.code,
+    year,
+    tramers,
+    onResult,
+  });
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <CardContent className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <span aria-hidden="true">🛠️</span> Tramer kayıtları
+    <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
+      {/* Girdiler */}
+      <div className="space-y-5">
+        <Card>
+          <CardContent className="space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <span aria-hidden="true">🛠️</span> Tramer kayıtları
+              </div>
+              <span className="text-xs text-muted-foreground">opsiyonel</span>
             </div>
-            <span className="text-xs text-muted-foreground">opsiyonel</span>
-          </div>
-          <TramerRows vehicleYear={year} onChange={onTramersChange} />
-        </CardContent>
-      </Card>
+            <TramerRows
+              vehicleYear={year}
+              onChange={onTramersChange}
+              onRowCountChange={setRowCount}
+            />
+          </CardContent>
+        </Card>
 
-      <div>
-        <Button
-          onClick={onCalculate}
-          disabled={loading}
-          className="h-12 w-full text-base shadow-[0_6px_16px_rgba(30,58,95,0.18)]"
-        >
-          {loading ? "Hesaplanıyor…" : "Hesapla"}
-        </Button>
+        {rowCount > 0 && (
+          <Button
+            onClick={recalc}
+            disabled={loading}
+            className="h-12 w-full text-base shadow-[0_6px_16px_rgba(30,58,95,0.18)]"
+          >
+            {loading ? "Hesaplanıyor…" : "Hesapla"}
+          </Button>
+        )}
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {result && <ResultCard result={result} />}
-
-      <ValueChart history={history} series={result?.monthly} />
+      {/* Çıktılar */}
+      <div className="space-y-5">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {result && <ResultCard result={result} />}
+        <ValueChart history={history} series={result?.monthly} />
+      </div>
     </div>
   );
 }

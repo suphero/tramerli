@@ -4,7 +4,7 @@ import { getVehicle, getCatalogModels, getPriceHistory } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { formatCurrency, formatPriceValidity, formatMonthYear } from "@/lib/format";
+import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 import Link from "next/link";
 
@@ -70,7 +70,7 @@ export default async function Page({ params }: { params: Params }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-xl lg:max-w-4xl space-y-5 p-4 sm:p-6">
       <JsonLd data={vehicleJsonLd} />
 
       <Breadcrumbs
@@ -99,18 +99,6 @@ export default async function Page({ params }: { params: Params }) {
           Kaynak: TSB Kasko Değer Listesi · {formatMonthYear(v.price_valid_from)} dönemi · güncel
         </p>
       </header>
-
-      <section className="rounded-xl border border-border bg-card p-4 space-y-1">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
-          Güncel piyasa değeri
-        </p>
-        <p className="text-4xl font-bold text-foreground tracking-tight">
-          {formatCurrency(v.current_price)}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {formatPriceValidity(v.price_valid_from, v.price_valid_to)}
-        </p>
-      </section>
 
       <Link
         href="/hesapla"
