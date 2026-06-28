@@ -22,10 +22,10 @@ it("auto-calculates for the fixed car using its codes on mount", async () => {
     expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
 });
 
-it("shows the fixed vehicle's name and a link to calculate another vehicle", () => {
+it("shows the fixed vehicle's name and a 'değiştir' link to the selection page", () => {
   render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
   expect(screen.getByText(/2020 BMW 520I/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /başka bir araç hesapla/i })).toHaveAttribute("href", "/hesapla");
+  expect(screen.getByRole("link", { name: /değiştir/i })).toHaveAttribute("href", "/hesapla");
 });
 
 const history = [

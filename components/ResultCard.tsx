@@ -7,10 +7,15 @@ import {
   isPriceStale,
 } from "@/lib/format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InfoBadge } from "@/components/InfoBadge";
 
 /**
  * Değer/sonuç gövdesi — kendi Card sarmalayıcısı YOK. Birleşik "değerleme"
  * kartının (araç + değer) içinde, araç başlığının altında render edilir.
+ *
+ * Kaynak/uyarı ve güncellik bilgisi rozetlerin arkasına alınır: RESMÎ TSB
+ * rozeti kaynak + sorumluluk metnini, yeşil "Güncel" / kırmızı "Güncel değil"
+ * rozeti ise geçerlilik/eskilik bilgisini tıklanınca gösterir.
  */
 export function ResultCardBody({ result }: { result: CalcResult }) {
   const stale = isPriceStale(result.price_valid_to, new Date());
@@ -29,9 +34,22 @@ export function ResultCardBody({ result }: { result: CalcResult }) {
             {hasTramer ? "Tramer düşülmüş güncel piyasa değeri" : "Güncel piyasa değeri · TSB kasko"}
           </p>
         </div>
-        <span className="shrink-0 rounded-md bg-gold px-2 py-0.5 text-[11px] font-semibold text-gold-foreground">
-          RESMÎ TSB
-        </span>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <InfoBadge label="RESMÎ TSB" className="bg-gold text-gold-foreground">
+            <span className="font-semibold text-foreground">Kaynak: TSB Kasko Değer Listesi.</span>{" "}
+            Bu bir tahmindir; referans değerdir, kesin değer için ekspertiz yaptırın.
+          </InfoBadge>
+
+          <InfoBadge
+            label={stale ? "Güncel değil" : "Güncel"}
+            className={stale ? "bg-destructive text-white" : "bg-emerald-600 text-white"}
+          >
+            {stale
+              ? `Bu fiyat en güncel aya ait olmayabilir; sistemdeki en son veri ${formatMonthYear(result.price_valid_from)} dönemine ait.`
+              : formatPriceValidity(result.price_valid_from, result.price_valid_to)}
+          </InfoBadge>
+        </div>
       </div>
 
       {hasTramer && (
@@ -52,26 +70,6 @@ export function ResultCardBody({ result }: { result: CalcResult }) {
           </div>
         </dl>
       )}
-
-      {stale && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            Bu fiyat en güncel aya ait olmayabilir; sistemdeki en son veri{" "}
-            {formatMonthYear(result.price_valid_from)} dönemine ait.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <div className="rounded-lg border border-border bg-muted/60 px-3 py-2.5">
-        <p className="text-xs text-muted-foreground">
-          <span aria-hidden="true">⛨</span> Kaynak:{" "}
-          <span className="font-semibold text-foreground">TSB Kasko Değer Listesi</span> ·{" "}
-          {formatPriceValidity(result.price_valid_from, result.price_valid_to)}
-        </p>
-        <p className="mt-1 text-[11.5px] text-muted-foreground">
-          Bu bir tahmindir; referans değerdir, kesin değer için ekspertiz yaptırın.
-        </p>
-      </div>
 
       {result.warnings && result.warnings.length > 0 && (
         <Alert>

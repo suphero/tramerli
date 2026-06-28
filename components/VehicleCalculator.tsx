@@ -68,18 +68,20 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
         {/* Sol üst: değerleme (araç + güncel değer) */}
         <ValuationCard
           vehicle={
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span aria-hidden="true">🚗</span> Aracınız
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <span aria-hidden="true">🚗</span> Aracınız
+                </div>
+                <p className="text-lg font-semibold tracking-tight text-foreground">
+                  {year} {brand.name} {model.name}
+                </p>
               </div>
-              <p className="text-lg font-semibold tracking-tight text-foreground">
-                {year} {brand.name} {model.name}
-              </p>
               <Link
                 href="/hesapla"
-                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                className="shrink-0 text-sm font-medium text-primary hover:underline"
               >
-                Başka bir araç hesapla →
+                değiştir
               </Link>
             </div>
           }

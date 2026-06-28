@@ -16,7 +16,9 @@ export function ValuationCard({
   result: CalcResult | null;
 }) {
   return (
-    <Card>
+    // overflow-visible: rozet bilgi balonları kartın dışına taşabilsin
+    // (Card varsayılan olarak overflow-hidden).
+    <Card className="overflow-visible">
       <CardContent className="space-y-4">
         {vehicle}
         {result && <ResultCardBody result={result} />}
