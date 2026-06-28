@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
-import { ResultCard } from "@/components/ResultCard";
+import { ValuationCard } from "@/components/ValuationCard";
 import { ValueChart } from "@/components/ValueChart";
 import {
   getPriceHistory,
@@ -63,26 +63,30 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
   });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
-      {/* Girdiler */}
-      <div className="space-y-5">
-        <Card>
-          <CardContent className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <span aria-hidden="true">🚗</span> Aracınız
+    <>
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
+        {/* Sol üst: değerleme (araç + güncel değer) */}
+        <ValuationCard
+          vehicle={
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <span aria-hidden="true">🚗</span> Aracınız
+              </div>
+              <p className="text-lg font-semibold tracking-tight text-foreground">
+                {year} {brand.name} {model.name}
+              </p>
+              <Link
+                href="/hesapla"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              >
+                Başka bir araç hesapla →
+              </Link>
             </div>
-            <p className="text-lg font-semibold tracking-tight text-foreground">
-              {year} {brand.name} {model.name}
-            </p>
-            <Link
-              href="/hesapla"
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-            >
-              Başka bir araç hesapla →
-            </Link>
-          </CardContent>
-        </Card>
+          }
+          result={result}
+        />
 
+        {/* Sağ üst: tramer kayıtları */}
         <Card>
           <CardContent className="space-y-3.5">
             <div className="flex items-center justify-between">
@@ -96,16 +100,13 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
         </Card>
       </div>
 
-      {/* Çıktılar */}
-      <div className="space-y-5">
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {result && <ResultCard result={result} />}
-        <ValueChart history={history} series={result?.monthly} />
-      </div>
-    </div>
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <ValueChart history={history} series={result?.monthly} />
+    </>
   );
 }

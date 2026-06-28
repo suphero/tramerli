@@ -41,4 +41,15 @@ describe("Hesapla page", () => {
     await selectFullVehicle();
     await waitFor(() => screen.getByText(/381\.938/));
   });
+
+  it("collapses the dropdowns to a compact vehicle name after selection, reopening with 'değiştir'", async () => {
+    render(<Page />);
+    await selectFullVehicle();
+    await waitFor(() => expect(screen.getByText(/2012 ALFA 147/)).toBeInTheDocument());
+    // Dropdowns hidden once the vehicle is chosen.
+    expect(screen.queryByLabelText("Yıl")).toBeNull();
+    // "değiştir" resets the selection and brings the dropdowns back.
+    fireEvent.click(screen.getByRole("button", { name: /değiştir/i }));
+    expect(screen.getByLabelText("Yıl")).toBeInTheDocument();
+  });
 });

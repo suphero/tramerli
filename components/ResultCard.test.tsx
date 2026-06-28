@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import { ResultCard } from "./ResultCard";
+import { ResultCardBody } from "./ResultCard";
 import type { CalcResult } from "@/lib/api";
 
 // price_valid_to uzak gelecekte → "eski fiyat" uyarısı tetiklenmesin (saat bağımsız).
@@ -13,7 +13,7 @@ const base: Omit<CalcResult, "total_ratio" | "current_tramer" | "value_with_tram
 
 describe("ResultCard", () => {
   it("shows 'Güncel değer' and hides the breakdown when no tramer applied", () => {
-    render(<ResultCard result={{ ...base, total_ratio: 0, current_tramer: 0, value_with_tramer: 500000 }} />);
+    render(<ResultCardBody result={{ ...base, total_ratio: 0, current_tramer: 0, value_with_tramer: 500000 }} />);
     expect(screen.getByText(/Güncel değer/i)).toBeInTheDocument();
     expect(screen.queryByText(/Tramersiz değeri/i)).toBeNull();
     expect(screen.queryByText(/Tramer etkisi/i)).toBeNull();
@@ -21,7 +21,7 @@ describe("ResultCard", () => {
 
   it("shows the tramerli value, labels, percent, source block and warnings when a tramer is applied", () => {
     render(
-      <ResultCard
+      <ResultCardBody
         result={{
           current_price: 513536,
           total_ratio: 0.2562,
@@ -48,7 +48,7 @@ describe("ResultCard", () => {
 
   it("shows the stale-price alert when the latest data window is old", () => {
     render(
-      <ResultCard
+      <ResultCardBody
         result={{
           ...base,
           price_valid_from: "2020-01-01",

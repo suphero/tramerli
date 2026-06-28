@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 import { TramerRows } from "@/components/TramerRows";
-import { ResultCard } from "@/components/ResultCard";
+import { ValuationCard } from "@/components/ValuationCard";
 import { ValueChart } from "@/components/ValueChart";
 import { getPriceHistory, type Tramer, type CalcRequest, type CalcResult, type MonthPrice } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
@@ -11,16 +11,18 @@ import { trackCalculate } from "@/lib/analytics";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+const EMPTY_VEHICLE: VehicleSelection = {
+  brandCode: null,
+  modelCode: null,
+  year: null,
+  brandSlug: null,
+  modelSlug: null,
+  brandName: null,
+  modelName: null,
+};
+
 export default function Page() {
-  const [vehicle, setVehicle] = useState<VehicleSelection>({
-    brandCode: null,
-    modelCode: null,
-    year: null,
-    brandSlug: null,
-    modelSlug: null,
-    brandName: null,
-    modelName: null,
-  });
+  const [vehicle, setVehicle] = useState<VehicleSelection>(EMPTY_VEHICLE);
 
   useEffect(() => {
     const { year, brandSlug, modelSlug } = vehicle;
@@ -68,6 +70,35 @@ export default function Page() {
     onResult,
   });
 
+  // Araç seçilince dropdownlar gizlenir, yerine sadeleşmiş araç adı + değer gelir.
+  // "değiştir" aracı sıfırlayarak seçiciyi geri getirir.
+  const vehicleHeader = ready ? (
+    <div className="flex items-start justify-between gap-2">
+      <div className="space-y-0.5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <span aria-hidden="true">🚗</span> Aracınız
+        </div>
+        <p className="text-lg font-semibold tracking-tight text-foreground">
+          {vehicle.year} {vehicle.brandName} {vehicle.modelName}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setVehicle(EMPTY_VEHICLE)}
+        className="shrink-0 text-sm font-medium text-primary hover:underline"
+      >
+        değiştir
+      </button>
+    </div>
+  ) : (
+    <div className="space-y-2.5">
+      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <span aria-hidden="true">🚗</span> Aracınız
+      </div>
+      <VehicleSelect onChange={setVehicle} />
+    </div>
+  );
+
   return (
     <main className="mx-auto w-full max-w-xl lg:max-w-4xl p-4 sm:p-6">
       <header className="mb-5 space-y-1">
@@ -80,47 +111,30 @@ export default function Page() {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
-        {/* Girdiler */}
-        <div className="space-y-5">
-          <Card>
-            <CardContent className="space-y-3.5">
+        {/* Sol üst: değerleme (araç + güncel değer) */}
+        <ValuationCard vehicle={vehicleHeader} result={result} />
+
+        {/* Sağ üst: tramer kayıtları */}
+        <Card>
+          <CardContent className="space-y-3.5">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span aria-hidden="true">🚗</span> Aracınız
+                <span aria-hidden="true">🛠️</span> Tramer kayıtları
               </div>
-              <VehicleSelect onChange={setVehicle} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <span aria-hidden="true">🛠️</span> Tramer kayıtları
-                </div>
-                <span className="text-xs text-muted-foreground">opsiyonel</span>
-              </div>
-              <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Çıktılar */}
-        <div className="space-y-5">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {result && <ResultCard result={result} />}
-          {ready ? (
-            <ValueChart history={history} series={result?.monthly} />
-          ) : (
-            <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-              Aracınızı seçin — değer ve grafik burada görünecek.
-            </p>
-          )}
-        </div>
+              <span className="text-xs text-muted-foreground">opsiyonel</span>
+            </div>
+            <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
+          </CardContent>
+        </Card>
       </div>
+
+      {error && (
+        <Alert variant="destructive" className="mt-5">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {ready && <ValueChart history={history} series={result?.monthly} />}
     </main>
   );
 }
