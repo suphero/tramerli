@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
@@ -77,12 +78,9 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
                   {year} {brand.name} {model.name}
                 </p>
               </div>
-              <Link
-                href="/hesapla"
-                className="shrink-0 text-sm font-medium text-primary hover:underline"
-              >
-                değiştir
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/hesapla">değiştir</Link>
+              </Button>
             </div>
           }
           result={result}

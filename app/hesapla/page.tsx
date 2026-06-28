@@ -8,6 +8,7 @@ import { ValueChart } from "@/components/ValueChart";
 import { getPriceHistory, type Tramer, type CalcRequest, type CalcResult, type MonthPrice } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -82,13 +83,9 @@ export default function Page() {
           {vehicle.year} {vehicle.brandName} {vehicle.modelName}
         </p>
       </div>
-      <button
-        type="button"
-        onClick={() => setVehicle(EMPTY_VEHICLE)}
-        className="shrink-0 text-sm font-medium text-primary hover:underline"
-      >
+      <Button variant="outline" size="sm" onClick={() => setVehicle(EMPTY_VEHICLE)}>
         değiştir
-      </button>
+      </Button>
     </div>
   ) : (
     <div className="space-y-2.5">
