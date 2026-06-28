@@ -114,18 +114,20 @@ export default function Page() {
         {/* Sol üst: değerleme (araç + güncel değer) */}
         <ValuationCard vehicle={vehicleHeader} result={result} />
 
-        {/* Sağ üst: tramer kayıtları */}
-        <Card>
-          <CardContent className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <span aria-hidden="true">🛠️</span> Tramer kayıtları
+        {/* Sağ üst: tramer kayıtları — yalnızca araç seçildikten sonra. */}
+        {ready && (
+          <Card>
+            <CardContent className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <span aria-hidden="true">🛠️</span> Tramer kayıtları
+                </div>
+                <span className="text-xs text-muted-foreground">opsiyonel</span>
               </div>
-              <span className="text-xs text-muted-foreground">opsiyonel</span>
-            </div>
-            <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
-          </CardContent>
-        </Card>
+              <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {error && (

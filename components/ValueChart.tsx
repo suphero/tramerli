@@ -103,15 +103,17 @@ export function ValueChart({
         </ResponsiveContainer>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowTable((v) => !v)}
-        aria-expanded={showTable}
-        aria-controls="value-chart-detail"
-        className="mt-3 text-sm font-medium text-primary hover:underline"
-      >
-        {showTable ? "Detayı gizle" : "Detay göster"}
-      </button>
+      <div className="mt-4 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setShowTable((v) => !v)}
+          aria-expanded={showTable}
+          aria-controls="value-chart-detail"
+          className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-secondary/60"
+        >
+          {showTable ? "Detayı gizle" : "Detay göster"}
+        </button>
+      </div>
 
       {showTable && (
         <table id="value-chart-detail" className="mt-3 w-full text-sm">

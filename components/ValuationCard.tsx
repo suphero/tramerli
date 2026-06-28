@@ -17,7 +17,7 @@ export function ValuationCard({
 }) {
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4">
         {vehicle}
         {result && <ResultCardBody result={result} />}
       </CardContent>
