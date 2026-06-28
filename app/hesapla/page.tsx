@@ -105,9 +105,11 @@ export default function Page() {
         <h1 className="text-3xl font-bold tracking-tight text-foreground">
           Aracınız kaç para eder?
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Aracınızı seçin, varsa tramer oranınızı ekleyin.
-        </p>
+        {!ready && (
+          <p className="text-sm text-muted-foreground">
+            Aracınızı seçin, varsa tramer oranınızı ekleyin.
+          </p>
+        )}
       </header>
 
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
