@@ -50,14 +50,15 @@ describe("ResultCardBody", () => {
     expect(screen.getByText(/referans değerdir/i)).toBeInTheDocument();
   });
 
-  it("shows a green 'Güncel' badge that reveals the validity window when the price is current", () => {
+  it("shows a green 'GÜNCEL' badge that reveals the validity window when the price is current", () => {
     render(<ResultCardBody result={fresh} />);
+    expect(screen.getByText("Güncel değer")).toBeInTheDocument();
     expect(screen.queryByText(/için geçerli/i)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Güncel" }));
+    fireEvent.click(screen.getByRole("button", { name: "GÜNCEL" }));
     expect(screen.getByText(/için geçerli/i)).toBeInTheDocument();
   });
 
-  it("shows a 'Güncel değil' badge that reveals the stale note when the data window is old", () => {
+  it("shows a 'GÜNCEL DEĞİL' badge and 'Son bilinen değer' wording when the data window is old", () => {
     render(
       <ResultCardBody
         result={{
@@ -70,8 +71,11 @@ describe("ResultCardBody", () => {
         }}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Güncel" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Güncel değil" }));
+    // Eskiyse "Güncel değer" yerine "Son bilinen değer".
+    expect(screen.getByText("Son bilinen değer")).toBeInTheDocument();
+    expect(screen.queryByText("Güncel değer")).toBeNull();
+    expect(screen.queryByRole("button", { name: "GÜNCEL" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "GÜNCEL DEĞİL" }));
     expect(screen.getByText(/en güncel aya ait olmayabilir/i)).toBeInTheDocument();
   });
 });

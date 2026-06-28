@@ -20,19 +20,32 @@ import { InfoBadge } from "@/components/InfoBadge";
 export function ResultCardBody({ result }: { result: CalcResult }) {
   const stale = isPriceStale(result.price_valid_to, new Date());
   const hasTramer = result.total_ratio > 0;
+
+  // Fiyat eskiyse "güncel" demek yanıltıcı; "son bilinen" ifadesine geç.
+  const headingLabel = hasTramer
+    ? "Aracınızın tramerli değeri"
+    : stale
+      ? "Son bilinen değer"
+      : "Güncel değer";
+  const subtitleLabel = hasTramer
+    ? stale
+      ? "Tramer düşülmüş son bilinen piyasa değeri"
+      : "Tramer düşülmüş güncel piyasa değeri"
+    : stale
+      ? "Son bilinen piyasa değeri · TSB kasko"
+      : "Güncel piyasa değeri · TSB kasko";
+
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {hasTramer ? "Aracınızın tramerli değeri" : "Güncel değer"}
+            {headingLabel}
           </p>
           <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
             {formatCurrency(result.value_with_tramer)}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {hasTramer ? "Tramer düşülmüş güncel piyasa değeri" : "Güncel piyasa değeri · TSB kasko"}
-          </p>
+          <p className="text-xs text-muted-foreground">{subtitleLabel}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -42,7 +55,7 @@ export function ResultCardBody({ result }: { result: CalcResult }) {
           </InfoBadge>
 
           <InfoBadge
-            label={stale ? "Güncel değil" : "Güncel"}
+            label={stale ? "GÜNCEL DEĞİL" : "GÜNCEL"}
             className={stale ? "bg-destructive text-white" : "bg-emerald-600 text-white"}
           >
             {stale
