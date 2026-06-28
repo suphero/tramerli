@@ -53,24 +53,4 @@ describe("TramerRows", () => {
     rerender(<TramerRows vehicleYear={2020} onChange={onChange} />);
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
-
-  it("reports the row count to onRowCountChange as rows are added and removed", () => {
-    const onChange = vi.fn();
-    const onRowCountChange = vi.fn();
-    render(
-      <TramerRows vehicleYear={null} onChange={onChange} onRowCountChange={onRowCountChange} />,
-    );
-    // Reports 0 on mount.
-    expect(onRowCountChange).toHaveBeenLastCalledWith(0);
-
-    fireEvent.click(screen.getByRole("button", { name: /tramer ekle/i }));
-    expect(onRowCountChange).toHaveBeenLastCalledWith(1);
-
-    fireEvent.click(screen.getByRole("button", { name: /tramer ekle/i }));
-    expect(onRowCountChange).toHaveBeenLastCalledWith(2);
-
-    // Remove the first row → count drops to 1.
-    fireEvent.click(screen.getAllByRole("button", { name: /tramer satırını sil/i })[0]);
-    expect(onRowCountChange).toHaveBeenLastCalledWith(1);
-  });
 });

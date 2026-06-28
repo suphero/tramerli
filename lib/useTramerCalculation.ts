@@ -32,8 +32,8 @@ export function useTramerCalculation({
   const isReady = ready && brandCode !== null && modelCode !== null && year !== null;
   const vehicleKey = isReady ? `${brandCode}|${modelCode}|${year}` : null;
 
-  // recalc()'un (buton) güncel girdileri kullanması için son değerleri ref'te tut.
-  // Ref yalnızca effect içinde yazılır — render sırasında değil.
+  // Debounce zamanlayıcısı run()'ı çalıştırdığında güncel girdileri kullansın diye
+  // son değerleri ref'te tut. Ref yalnızca effect içinde yazılır — render sırasında değil.
   const latest = useRef({ brandCode, modelCode, year, tramers, onResult, vehicleKey });
   useEffect(() => {
     latest.current = { brandCode, modelCode, year, tramers, onResult, vehicleKey };
@@ -79,6 +79,5 @@ export function useTramerCalculation({
     result: current ? state.result : null,
     error: current ? state.error : null,
     loading: vehicleKey === null ? false : loading,
-    recalc: run,
   };
 }

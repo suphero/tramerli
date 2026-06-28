@@ -13,9 +13,9 @@ import {
 } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import Link from "next/link";
 
 type BrandProp = { code: number; name: string; slug: string };
 type ModelProp = { code: number; name: string; slug: string };
@@ -29,7 +29,6 @@ interface VehicleCalculatorProps {
 
 export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>([]);
-  const [rowCount, setRowCount] = useState(0);
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
 
   useEffect(() => {
@@ -54,7 +53,7 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
     [brand.name, model.name],
   );
 
-  const { result, loading, error, recalc } = useTramerCalculation({
+  const { result, error } = useTramerCalculation({
     ready: true,
     brandCode: brand.code,
     modelCode: model.code,
@@ -68,6 +67,23 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
       {/* Girdiler */}
       <div className="space-y-5">
         <Card>
+          <CardContent className="space-y-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span aria-hidden="true">🚗</span> Aracınız
+            </div>
+            <p className="text-lg font-semibold tracking-tight text-foreground">
+              {year} {brand.name} {model.name}
+            </p>
+            <Link
+              href="/hesapla"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            >
+              Başka bir araç hesapla →
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardContent className="space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -75,23 +91,9 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
               </div>
               <span className="text-xs text-muted-foreground">opsiyonel</span>
             </div>
-            <TramerRows
-              vehicleYear={year}
-              onChange={onTramersChange}
-              onRowCountChange={setRowCount}
-            />
+            <TramerRows vehicleYear={year} onChange={onTramersChange} />
           </CardContent>
         </Card>
-
-        {rowCount > 0 && (
-          <Button
-            onClick={recalc}
-            disabled={loading}
-            className="h-12 w-full text-base shadow-[0_6px_16px_rgba(30,58,95,0.18)]"
-          >
-            {loading ? "Hesaplanıyor…" : "Hesapla"}
-          </Button>
-        )}
       </div>
 
       {/* Çıktılar */}

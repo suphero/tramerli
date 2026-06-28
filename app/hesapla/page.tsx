@@ -8,7 +8,6 @@ import { ValueChart } from "@/components/ValueChart";
 import { getPriceHistory, type Tramer, type CalcRequest, type CalcResult, type MonthPrice } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -46,7 +45,6 @@ export default function Page() {
   }, [vehicle]);
 
   const [tramers, setTramers] = useState<Tramer[]>([]);
-  const [rowCount, setRowCount] = useState(0);
   const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
 
   const ready =
@@ -61,7 +59,7 @@ export default function Page() {
     [vehicle.brandName, vehicle.modelName],
   );
 
-  const { result, loading, error, recalc } = useTramerCalculation({
+  const { result, error } = useTramerCalculation({
     ready,
     brandCode: vehicle.brandCode,
     modelCode: vehicle.modelCode,
@@ -101,23 +99,9 @@ export default function Page() {
                 </div>
                 <span className="text-xs text-muted-foreground">opsiyonel</span>
               </div>
-              <TramerRows
-                vehicleYear={vehicle.year}
-                onChange={onTramersChange}
-                onRowCountChange={setRowCount}
-              />
+              <TramerRows vehicleYear={vehicle.year} onChange={onTramersChange} />
             </CardContent>
           </Card>
-
-          {rowCount > 0 && (
-            <Button
-              onClick={recalc}
-              disabled={loading}
-              className="h-12 w-full text-base shadow-[0_6px_16px_rgba(30,58,95,0.18)]"
-            >
-              {loading ? "Hesaplanıyor…" : "Hesapla"}
-            </Button>
-          )}
         </div>
 
         {/* Çıktılar */}

@@ -82,30 +82,11 @@ export default async function Page({ params }: { params: Params }) {
         ]}
       />
 
-      <header className="space-y-1">
+      <header>
         <h1 className="text-3xl font-bold tracking-tight text-foreground">
           {v.year} {v.brand.name} {v.model.name} kaç para eder?
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Güncel piyasa değeri · TSB kasko değeri ve tramer etkisi hesaba katılarak.
-        </p>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">
-          {v.year} {v.brand.name} {v.model.name} için güncel TSB kasko referans değeri{" "}
-          <span className="font-semibold text-foreground">{formatCurrency(v.current_price)}</span>;{" "}
-          {formatMonthYear(v.price_valid_from)} dönemine aittir. Tramer kaydınızı girerek tramer
-          etkisini ve değerin aylara göre seyrini görebilirsiniz.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Kaynak: TSB Kasko Değer Listesi · {formatMonthYear(v.price_valid_from)} dönemi · güncel
-        </p>
       </header>
-
-      <Link
-        href="/hesapla"
-        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-      >
-        Başka bir araç hesapla →
-      </Link>
 
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
@@ -150,6 +131,21 @@ export default async function Page({ params }: { params: Params }) {
           </ul>
         </section>
       )}
+
+      <section
+        aria-label="Araç değeri hakkında"
+        className="space-y-2 border-t border-border pt-5 text-muted-foreground"
+      >
+        <p className="text-[15px] leading-relaxed">
+          {v.year} {v.brand.name} {v.model.name} için güncel TSB kasko referans değeri{" "}
+          <span className="font-semibold text-foreground">{formatCurrency(v.current_price)}</span>;{" "}
+          {formatMonthYear(v.price_valid_from)} dönemine aittir. Tramer kaydınızı girerek tramer
+          etkisini ve değerin aylara göre seyrini görebilirsiniz.
+        </p>
+        <p className="text-xs">
+          Kaynak: TSB Kasko Değer Listesi · {formatMonthYear(v.price_valid_from)} dönemi · güncel
+        </p>
+      </section>
     </main>
   );
 }

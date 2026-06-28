@@ -62,7 +62,10 @@ export function ValueChart({
   if (!history || history.length < 2) return null;
 
   const tramerliByPeriod = new Map((series ?? []).map((s) => [s.period, s.tramerli]));
-  const hasTramerli = (series?.length ?? 0) > 0;
+  // Tramerli çizgi/sütun yalnızca tramer değeri gerçekten düşürdüğünde gösterilir.
+  // Tramer girilmemişse backend tramerli===tramersiz döndürebilir; o durumda tek
+  // çizgi ("Piyasa Değeri") kalsın, iki üst üste çizgi görünmesin.
+  const hasTramerli = (series ?? []).some((s) => s.tramerli !== s.tramersiz);
   const rows: Row[] = history.map((h) => ({
     period: h.period,
     tramersiz: h.price,
@@ -92,7 +95,7 @@ export function ValueChart({
               width={56}
             />
             <Tooltip content={<ChartTooltip />} />
-            <Line type="monotone" dataKey="tramersiz" name="Tramersiz" stroke="var(--primary)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="tramersiz" name="Piyasa Değeri" stroke="var(--primary)" strokeWidth={2} dot={false} />
             {hasTramerli && (
               <Line type="monotone" dataKey="tramerli" name="Tramerli" stroke="var(--gold)" strokeWidth={2} dot={false} connectNulls />
             )}
@@ -116,7 +119,7 @@ export function ValueChart({
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
               <th className="py-1.5 font-medium">Dönem</th>
-              <th className="py-1.5 text-right font-medium">Tramersiz</th>
+              <th className="py-1.5 text-right font-medium">Piyasa Değeri</th>
               {hasTramerli && <th className="py-1.5 text-right font-medium">Tramerli</th>}
             </tr>
           </thead>

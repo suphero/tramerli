@@ -37,6 +37,27 @@ describe("ValueChart", () => {
     expect(screen.getByText(/810\.000/)).toBeInTheDocument();
   });
 
+  it("labels the single column 'Piyasa Değeri' and shows no Tramerli when there is no tramer", () => {
+    render(<ValueChart history={history} />);
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
+    expect(screen.getByText("Piyasa Değeri")).toBeInTheDocument();
+    expect(screen.queryByText("Tramerli")).toBeNull();
+  });
+
+  it("does not add a Tramerli column when the series equals the market value", () => {
+    render(
+      <ValueChart
+        history={history}
+        series={[
+          { period: "2024-01-01", tramersiz: 1000000, tramerli: 1000000 },
+          { period: "2024-02-01", tramersiz: 900000, tramerli: 900000 },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
+    expect(screen.queryByText("Tramerli")).toBeNull();
+  });
+
   it("renders nothing with fewer than two points", () => {
     const { container } = render(<ValueChart history={history.slice(0, 1)} />);
     expect(container).toBeEmptyDOMElement();

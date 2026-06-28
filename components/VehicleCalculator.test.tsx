@@ -22,6 +22,12 @@ it("auto-calculates for the fixed car using its codes on mount", async () => {
     expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
 });
 
+it("shows the fixed vehicle's name and a link to calculate another vehicle", () => {
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
+  expect(screen.getByText(/2020 BMW 520I/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /başka bir araç hesapla/i })).toHaveAttribute("href", "/hesapla");
+});
+
 const history = [
   { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
   { period: "2024-02-01", price: 900000, valid_from: "2024-02-01", valid_to: "2024-03-01" },

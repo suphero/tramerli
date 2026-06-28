@@ -36,19 +36,9 @@ describe("Hesapla page", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2012/alfa/147"));
   });
 
-  it("auto-shows the result once a full vehicle is selected (no button click)", async () => {
+  it("auto-shows the result once a full vehicle is selected", async () => {
     render(<Page />);
     await selectFullVehicle();
     await waitFor(() => screen.getByText(/381\.938/));
-  });
-
-  it("shows the Hesapla button only after a tramer row is added", async () => {
-    render(<Page />);
-    await selectFullVehicle();
-    expect(screen.queryByRole("button", { name: /hesapla/i })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /tramer ekle/i }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /hesapla/i })).toBeInTheDocument(),
-    );
   });
 });
