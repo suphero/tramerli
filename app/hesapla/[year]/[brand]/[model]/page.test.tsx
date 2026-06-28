@@ -22,14 +22,6 @@ it("renders the H1 with the value-oriented title and embeds the calculator", asy
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
 
-it("offers a link to calculate another vehicle", async () => {
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
-  render(ui);
-  expect(
-    screen.getByRole("link", { name: /başka bir araç hesapla/i })
-  ).toHaveAttribute("href", "/hesapla");
-});
-
 it("shows the freshness stamp and the unique description paragraph (SSR/SEO content)", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
   render(ui);

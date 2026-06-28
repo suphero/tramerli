@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -15,32 +16,20 @@ import { formatCurrency, formatMonthYear } from "@/lib/format";
 type Row = { period: string; tramersiz: number; tramerli?: number };
 
 /**
- * Computes a zoomed, nicely-rounded Y-axis domain for the value lines.
- *
- * Recharts defaults a numeric Y axis to `[0, dataMax]`. For an expensive car
- * (worth millions, varying only a few percent month to month) that makes the
- * trend line look perfectly flat near the top of the chart. We instead zoom the
- * axis to the data: pad is derived from the *range* (not the absolute value), so
- * small variation is amplified, and the bounds are snapped to a "nice" step so
- * the lowest value sits just above the bottom while tick labels stay round.
- * Paired with `allowDataOverflow` on the axis so Recharts respects these bounds.
+ * Y ekseni alt/üst sınırını hesaplar: min ile max arasındaki farkın (range)
+ * %5'i kadar boşluk eklenir. Örn. değerler 500k–1500k arasındaysa fark 1M,
+ * %5'i 50k → alt sınır 450k, üst sınır 1550k. Alt sınır 0'ın altına inerse
+ * 0'a sabitlenir. Tüm değerler eşitse (fark 0) grafik düz/bozuk görünmesin diye
+ * değere oranlı küçük bir bant kullanılır. `allowDataOverflow` ile eşleşir.
  */
-function niceYDomain(values: number[]): [number, number] {
+export function paddedYDomain(values: number[]): [number, number] {
   const min = Math.min(...values);
   const max = Math.max(...values);
-  // Fall back to a relative band when every value is identical (range === 0).
+  // Fark 0 ise (tüm değerler eşit) değere oranlı bir banda düş.
   const range = max - min || Math.abs(max) || 1;
-
-  // Pick a "nice" step (1/2/5 × 10ⁿ) targeting ~4 ticks across the padded range.
-  const rawStep = range / 4;
-  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-  const normalized = rawStep / magnitude;
-  const niceMultiplier = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-  const step = niceMultiplier * magnitude;
-
   const pad = range * 0.05;
-  const lo = Math.max(0, Math.floor((min - pad) / step) * step);
-  const hi = Math.ceil((max + pad) / step) * step;
+  const lo = Math.max(0, min - pad);
+  const hi = max + pad;
   return [lo, hi];
 }
 
@@ -57,10 +46,14 @@ export function ValueChart({
   history: MonthPrice[];
   series?: MonthValue[];
 }) {
+  const [showTable, setShowTable] = useState(false);
   if (!history || history.length < 2) return null;
 
   const tramerliByPeriod = new Map((series ?? []).map((s) => [s.period, s.tramerli]));
-  const hasTramerli = (series?.length ?? 0) > 0;
+  // Tramerli çizgi/sütun yalnızca tramer değeri gerçekten düşürdüğünde gösterilir.
+  // Tramer girilmemişse backend tramerli===tramersiz döndürebilir; o durumda tek
+  // çizgi ("Piyasa Değeri") kalsın, iki üst üste çizgi görünmesin.
+  const hasTramerli = (series ?? []).some((s) => s.tramerli !== s.tramersiz);
   const rows: Row[] = history.map((h) => ({
     period: h.period,
     tramersiz: h.price,
@@ -68,7 +61,7 @@ export function ValueChart({
   }));
 
   const values = rows.flatMap((r) => [r.tramersiz, r.tramerli]).filter((v): v is number => v != null);
-  const yDomain = niceYDomain(values);
+  const yDomain = paddedYDomain(values);
 
   return (
     <section aria-label="Değer-zaman grafiği" className="mt-5">
@@ -90,7 +83,7 @@ export function ValueChart({
               width={56}
             />
             <Tooltip content={<ChartTooltip />} />
-            <Line type="monotone" dataKey="tramersiz" name="Tramersiz" stroke="var(--primary)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="tramersiz" name="Piyasa Değeri" stroke="var(--primary)" strokeWidth={2} dot={false} />
             {hasTramerli && (
               <Line type="monotone" dataKey="tramerli" name="Tramerli" stroke="var(--gold)" strokeWidth={2} dot={false} connectNulls />
             )}
@@ -98,29 +91,43 @@ export function ValueChart({
         </ResponsiveContainer>
       </div>
 
-      <table className="mt-3 w-full text-sm">
-        <caption className="sr-only">Aylara göre değer</caption>
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th className="py-1.5 font-medium">Dönem</th>
-            <th className="py-1.5 text-right font-medium">Tramersiz</th>
-            {hasTramerli && <th className="py-1.5 text-right font-medium">Tramerli</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.period} className="border-b border-border/60">
-              <td className="py-1.5 text-muted-foreground">{formatMonthYear(r.period)}</td>
-              <td className="py-1.5 text-right tabular-nums">{formatCurrency(r.tramersiz)}</td>
-              {hasTramerli && (
-                <td className="py-1.5 text-right tabular-nums text-gold-deep">
-                  {r.tramerli != null ? formatCurrency(r.tramerli) : "—"}
-                </td>
-              )}
+      <div className="mt-4 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setShowTable((v) => !v)}
+          aria-expanded={showTable}
+          aria-controls="value-chart-detail"
+          className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-secondary/60"
+        >
+          {showTable ? "Detayı gizle" : "Detay göster"}
+        </button>
+      </div>
+
+      {showTable && (
+        <table id="value-chart-detail" className="mt-3 w-full text-sm">
+          <caption className="sr-only">Aylara göre değer</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs text-muted-foreground">
+              <th className="py-1.5 font-medium">Dönem</th>
+              <th className="py-1.5 text-right font-medium">Piyasa Değeri</th>
+              {hasTramerli && <th className="py-1.5 text-right font-medium">Tramerli</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.period} className="border-b border-border/60">
+                <td className="py-1.5 text-muted-foreground">{formatMonthYear(r.period)}</td>
+                <td className="py-1.5 text-right tabular-nums">{formatCurrency(r.tramersiz)}</td>
+                {hasTramerli && (
+                  <td className="py-1.5 text-right tabular-nums text-gold-deep">
+                    {r.tramerli != null ? formatCurrency(r.tramerli) : "—"}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

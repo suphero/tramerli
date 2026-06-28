@@ -36,10 +36,20 @@ describe("Hesapla page", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2012/alfa/147"));
   });
 
-  it("selects a vehicle, calculates, and shows the result", async () => {
+  it("auto-shows the result once a full vehicle is selected", async () => {
     render(<Page />);
     await selectFullVehicle();
-    fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
     await waitFor(() => screen.getByText(/381\.938/));
+  });
+
+  it("collapses the dropdowns to a compact vehicle name after selection, reopening with 'değiştir'", async () => {
+    render(<Page />);
+    await selectFullVehicle();
+    await waitFor(() => expect(screen.getByText(/2012 ALFA 147/)).toBeInTheDocument());
+    // Dropdowns hidden once the vehicle is chosen.
+    expect(screen.queryByLabelText("Yıl")).toBeNull();
+    // "değiştir" resets the selection and brings the dropdowns back.
+    fireEvent.click(screen.getByRole("button", { name: /değiştir/i }));
+    expect(screen.getByLabelText("Yıl")).toBeInTheDocument();
   });
 });

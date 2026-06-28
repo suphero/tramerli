@@ -16,11 +16,16 @@ vi.mock("@/lib/api", async (orig) => {
 import { VehicleCalculator } from "./VehicleCalculator";
 import { calculate } from "@/lib/api";
 
-it("calculates for the fixed car using its codes", async () => {
+it("auto-calculates for the fixed car using its codes on mount", async () => {
   render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
-  fireEvent.click(screen.getByRole("button", { name: /hesapla/i }));
   await waitFor(() => expect(calculate).toHaveBeenCalledWith(
     expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
+});
+
+it("shows the fixed vehicle's name and a 'değiştir' link to the selection page", () => {
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
+  expect(screen.getByText(/2020 BMW 520I/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /değiştir/i })).toHaveAttribute("href", "/hesapla");
 });
 
 const history = [
@@ -38,6 +43,7 @@ describe("VehicleCalculator value chart", () => {
         priceHistory={history}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
     expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
   });
