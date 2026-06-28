@@ -1,6 +1,22 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { ValueChart } from "@/components/ValueChart";
+import { ValueChart, paddedYDomain } from "@/components/ValueChart";
+
+describe("paddedYDomain", () => {
+  it("pads by 5% of the min–max range (500k–1500k → 450k–1550k)", () => {
+    expect(paddedYDomain([500000, 1500000])).toEqual([450000, 1550000]);
+  });
+
+  it("clamps the lower bound at 0 when min − pad goes negative", () => {
+    // range 390k, pad 19.5k, min 10k → 10k − 19.5k < 0 → 0
+    expect(paddedYDomain([10000, 400000])).toEqual([0, 419500]);
+  });
+
+  it("falls back to a value-relative band when all values are equal", () => {
+    // range 0 → uses |max| (1,000,000) as the band; pad 50k
+    expect(paddedYDomain([1000000, 1000000])).toEqual([950000, 1050000]);
+  });
+});
 
 const history = [
   { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
