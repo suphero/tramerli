@@ -37,32 +37,35 @@ export function ResultCardBody({ result }: { result: CalcResult }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div>
+        {/* Başlık + rozetler aynı satırda; değer ve alt başlık altta tam genişlikte
+            akar (rozet sütunu artık alt başlığın genişliğini kısıtlamaz). */}
+        <div className="flex items-start justify-between gap-3">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
             {headingLabel}
           </p>
-          <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
-            {formatCurrency(result.value_with_tramer)}
-          </p>
-          <p className="text-xs text-muted-foreground">{subtitleLabel}</p>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <InfoBadge label="RESMÎ TSB" className="bg-gold text-gold-foreground">
+              <span className="font-semibold text-foreground">Kaynak: TSB Kasko Değer Listesi.</span>{" "}
+              Bu bir tahmindir; referans değerdir, kesin değer için ekspertiz yaptırın.
+            </InfoBadge>
+
+            <InfoBadge
+              label={stale ? "GÜNCEL DEĞİL" : "GÜNCEL"}
+              className={stale ? "bg-destructive text-white" : "bg-emerald-600 text-white"}
+            >
+              {stale
+                ? `Bu fiyat en güncel aya ait olmayabilir; sistemdeki en son veri ${formatMonthYear(result.price_valid_from)} dönemine ait.`
+                : formatPriceValidity(result.price_valid_from, result.price_valid_to)}
+            </InfoBadge>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <InfoBadge label="RESMÎ TSB" className="bg-gold text-gold-foreground">
-            <span className="font-semibold text-foreground">Kaynak: TSB Kasko Değer Listesi.</span>{" "}
-            Bu bir tahmindir; referans değerdir, kesin değer için ekspertiz yaptırın.
-          </InfoBadge>
-
-          <InfoBadge
-            label={stale ? "GÜNCEL DEĞİL" : "GÜNCEL"}
-            className={stale ? "bg-destructive text-white" : "bg-emerald-600 text-white"}
-          >
-            {stale
-              ? `Bu fiyat en güncel aya ait olmayabilir; sistemdeki en son veri ${formatMonthYear(result.price_valid_from)} dönemine ait.`
-              : formatPriceValidity(result.price_valid_from, result.price_valid_to)}
-          </InfoBadge>
-        </div>
+        <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
+          {formatCurrency(result.value_with_tramer)}
+        </p>
+        <p className="text-xs text-muted-foreground">{subtitleLabel}</p>
       </div>
 
       {hasTramer && (
