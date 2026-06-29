@@ -14,5 +14,11 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-// Makes Cloudflare bindings available during `next dev`. No-op for production.
-initOpenNextCloudflareForDev();
+// Makes Cloudflare bindings available during `next dev` by spawning Cloudflare's
+// `workerd`. No-op for production. workerd is glibc-only, so it can't run on the
+// Alpine (musl) dev container — and this app reads no CF bindings locally — so the
+// compose dev service sets SKIP_CLOUDFLARE_DEV=1 to skip it there. Host `next dev`
+// and the Cloudflare build/deploy path still initialize normally.
+if (!process.env.SKIP_CLOUDFLARE_DEV) {
+  initOpenNextCloudflareForDev();
+}
