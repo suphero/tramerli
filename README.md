@@ -3,7 +3,7 @@
 Mobile-first Next.js (App Router) UI for the Kaskom tramer valuation app. The browser
 calls the `tramerli-backend` HTTP API directly.
 
-## Develop
+## Development
 
 ```bash
 npm install
