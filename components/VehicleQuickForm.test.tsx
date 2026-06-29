@@ -17,13 +17,23 @@ vi.mock("@/lib/catalog", () => ({
 describe("VehicleQuickForm", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("disables Hesapla and shows a hint until a full vehicle is selected", () => {
+  it("shows a hint and does not navigate before a model is selected", async () => {
     render(<VehicleQuickForm />);
-    expect(screen.getByRole("button", { name: "Hesapla" })).toBeDisabled();
-    expect(screen.getByText("Önce aracınızı seçin")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(
+      screen.getByText("Model seçtiğinizde değerleme sayfası otomatik açılır.")
+    ).toBeInTheDocument();
+
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it("navigates to the vehicle page when Hesapla is clicked", async () => {
+  it("navigates to the vehicle page as soon as a model is selected", async () => {
     render(<VehicleQuickForm />);
 
     await waitFor(() => screen.getByRole("option", { name: "2012" }));
@@ -35,10 +45,8 @@ describe("VehicleQuickForm", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
     fireEvent.click(await screen.findByRole("option", { name: "147" }));
 
-    const btn = screen.getByRole("button", { name: "Hesapla" });
-    await waitFor(() => expect(btn).toBeEnabled());
-    fireEvent.click(btn);
-
-    expect(push).toHaveBeenCalledWith("/hesapla/2012/alfa/147");
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/hesapla/2012/alfa/147")
+    );
   });
 });

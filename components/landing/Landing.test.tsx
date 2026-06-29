@@ -18,7 +18,8 @@ describe("Landing sections", () => {
   it("Hero shows the headline, the vehicle form, and the tramer note", () => {
     render(<Hero />);
     expect(screen.getByRole("heading", { name: /kaç para eder/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hesapla" })).toBeInTheDocument();
+    // Form artık butonsuz; yıl seçimiyle render olduğunu doğrula.
+    expect(screen.getByLabelText("Yıl")).toBeInTheDocument();
     expect(screen.getByText(/açılan sayfada ekleyebilirsiniz/i)).toBeInTheDocument();
     // Eski metin-link CTA kaldırıldı.
     expect(screen.queryByRole("link", { name: /ücretsiz hesapla/i })).toBeNull();
