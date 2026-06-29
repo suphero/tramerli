@@ -5,12 +5,10 @@ import { getCatalogBrands, getCatalogModels } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_NAME } from "@/lib/site";
 
-export const dynamicParams = true;
-export const revalidate = 86400;
-
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered dynamically on every request — data is read live from the backend.
+// The Cloudflare deploy uses a read-only static-assets cache that can't store
+// ISR output, so these data pages opt out of caching entirely.
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ year: string; brand: string }>;
 

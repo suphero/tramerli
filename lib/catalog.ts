@@ -20,8 +20,11 @@ export function catalogBase(): string {
   return url.replace(/\/$/, "");
 }
 
-// Tag fetches by year so revalidateTag(`catalog-<year>`) can refresh a month's pages.
-async function get<T>(path: string, year: number): Promise<T | null> {
+// Always fetched live (no ISR): the Cloudflare deploy uses a read-only
+// static-assets cache that can't store/revalidate runtime output, so catalog
+// data is read fresh from the backend on every request. Backend data updates
+// (migrations) therefore show up immediately, with no revalidateTag needed.
+async function get<T>(path: string): Promise<T | null> {
   // Server-side fetches from a serverless host (e.g. Netlify) leave datacenter IPs
   // that Cloudflare's bot protection in front of the backend rejects with 403. A
   // shared-secret header lets a Cloudflare WAF "Skip" rule allow them. The key is a
@@ -33,7 +36,7 @@ async function get<T>(path: string, year: number): Promise<T | null> {
 
   const res = await fetch(catalogBase() + path, {
     headers,
-    next: { revalidate: 86400, tags: [`catalog-${year}`] },
+    cache: "no-store",
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`catalog ${path} failed (${res.status})`);
@@ -41,16 +44,16 @@ async function get<T>(path: string, year: number): Promise<T | null> {
 }
 
 export async function getCatalogBrands(year: number): Promise<CatalogItem[]> {
-  return (await get<CatalogItem[]>(`/catalog/${year}`, year)) ?? [];
+  return (await get<CatalogItem[]>(`/catalog/${year}`)) ?? [];
 }
 export async function getCatalogModels(year: number, brandSlug: string): Promise<CatalogItem[]> {
-  return (await get<CatalogItem[]>(`/catalog/${year}/${brandSlug}`, year)) ?? [];
+  return (await get<CatalogItem[]>(`/catalog/${year}/${brandSlug}`)) ?? [];
 }
 export async function getVehicle(year: number, brandSlug: string, modelSlug: string): Promise<Vehicle | null> {
-  return get<Vehicle>(`/catalog/${year}/${brandSlug}/${modelSlug}`, year);
+  return get<Vehicle>(`/catalog/${year}/${brandSlug}/${modelSlug}`);
 }
 export async function getYearUrls(year: number): Promise<UrlPair[]> {
-  return (await get<UrlPair[]>(`/catalog/${year}/urls`, year)) ?? [];
+  return (await get<UrlPair[]>(`/catalog/${year}/urls`)) ?? [];
 }
 
 export async function getPriceHistory(
@@ -58,5 +61,5 @@ export async function getPriceHistory(
   brandSlug: string,
   modelSlug: string,
 ): Promise<MonthPrice[]> {
-  return (await get<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`, year)) ?? [];
+  return (await get<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`)) ?? [];
 }
