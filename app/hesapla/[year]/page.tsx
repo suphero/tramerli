@@ -56,6 +56,7 @@ export default async function Page({ params }: { params: Params }) {
             <li key={brand.slug}>
               <Link
                 href={`/hesapla/${year}/${brand.slug}`}
+                prefetch={false}
                 className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary hover:bg-accent hover:text-accent-foreground transition-colors"
               >
                 {brand.name}

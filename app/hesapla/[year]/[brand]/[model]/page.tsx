@@ -98,6 +98,7 @@ export default async function Page({ params }: { params: Params }) {
                 <li key={y}>
                   <Link
                     href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+                    prefetch={false}
                     className="text-sm text-primary hover:underline"
                   >
                     {y}
@@ -120,6 +121,7 @@ export default async function Page({ params }: { params: Params }) {
                 <li key={m.slug}>
                   <Link
                     href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
+                    prefetch={false}
                     className="text-sm text-primary hover:underline"
                   >
                     {m.name}
