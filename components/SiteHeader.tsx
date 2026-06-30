@@ -24,6 +24,12 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-4">
           <Link
+            href="/bul"
+            className="text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
+          >
+            Araç Bulucu
+          </Link>
+          <Link
             href="/rehber"
             className="text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
           >

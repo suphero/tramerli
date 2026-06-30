@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tramerli — Araç Bulucu (önizleme)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --background:#F4F6FA; --foreground:#0F2138; --card:#FFFFFF;
+    --primary:#102A47; --secondary:#E7ECF3; --secondary-foreground:#102A47;
+    --muted:#EEF1F6; --muted-foreground:#52617A;
+    --accent:#F7EFDD; --accent-foreground:#A2761F;
+    --border:#E3E8F0; --gold:#C2912F; --gold-deep:#A2761F;
+    --destructive:#C02A37; --gain:#1F7A54;
+    --radius:12px;
+    --font:'IBM Plex Sans',ui-sans-serif,system-ui,-apple-system,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+  .pvbar{background:var(--primary);color:#cfd9e6;font-size:12px;letter-spacing:.04em;
+    text-transform:uppercase;padding:8px 0}
+  .pvbar .wrap{display:flex;justify-content:space-between;align-items:center}
+  .pvtag{background:rgba(255,255,255,.12);padding:3px 8px;border-radius:999px;font-weight:600;color:#fff}
+  .pvlabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted-foreground);margin:30px 0 8px}
+  header.site{background:var(--card);border-bottom:1px solid var(--border)}
+  header.site .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
+  .logo{font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--primary)}
+  .logo b{color:var(--gold-deep)}
+  .nav{display:flex;gap:18px;font-size:14px;color:var(--muted-foreground);font-weight:500}
+  .nav a.active{color:var(--primary)}
+  .crumbs{font-size:12.5px;color:var(--muted-foreground);padding:16px 0 0}
+  .crumbs a:hover{color:var(--primary)}
+  .crumbs span{color:var(--border);margin:0 6px}
+  .phead{padding:14px 0 4px}
+  h1{font-size:27px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 8px;font-weight:700}
+  .sub{color:var(--muted-foreground);font-size:15px;margin:0 0 8px}
+  .metaline{font-size:12.5px;color:var(--muted-foreground);margin:0 0 6px}
+  .metaline b{color:var(--secondary-foreground);font-weight:600}
+  .honest{font-size:12px;color:var(--muted-foreground);font-style:italic;margin:0 0 16px;opacity:.9}
+
+  /* HUB menu list */
+  .menu{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .mitem{display:flex;align-items:center;gap:14px;padding:15px 16px;border-bottom:1px solid var(--border);transition:background .12s}
+  .mitem:last-child{border-bottom:none}
+  .mitem:hover{background:var(--muted)}
+  .midx{flex:0 0 auto;width:26px;height:26px;border-radius:7px;background:var(--secondary);
+    color:var(--primary);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .mbody{flex:1 1 auto;min-width:0}
+  .mtitle-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mtitle{font-weight:600;font-size:16px;letter-spacing:-.01em}
+  .mtag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px}
+  .mtag.reel{background:#E6F1EB;color:var(--gain)}
+  .mtag.fiyat{background:var(--accent);color:var(--accent-foreground)}
+  .mdesc{font-size:13px;color:var(--muted-foreground);margin-top:2px}
+  .mlink{font-family:var(--mono);font-size:11.5px;color:var(--gold-deep);margin-top:5px;display:inline-block;opacity:.9}
+  .chev{flex:0 0 auto;color:var(--muted-foreground);font-size:20px;line-height:1}
+  .hubfoot{font-size:12.5px;color:var(--muted-foreground);margin:12px 2px 0}
+
+  /* DETAIL — dense divided list */
+  .dlist{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .dhead{display:flex;align-items:center;gap:12px;padding:9px 16px;background:var(--muted);
+    border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;
+    letter-spacing:.04em;color:var(--muted-foreground)}
+  .dhead .h-name{flex:1 1 auto}
+  .dhead .h-price{flex:0 0 auto;width:120px;text-align:right}
+  .dhead .h-chg{flex:0 0 auto;width:118px;text-align:right}
+  .drow{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);transition:background .12s}
+  .drow:last-child{border-bottom:none}
+  .drow:hover{background:var(--muted)}
+  .drank{flex:0 0 auto;width:22px;font-weight:700;font-size:13px;color:var(--muted-foreground);text-align:center}
+  .drow.top .drank{color:var(--gold-deep)}
+  .dname{flex:1 1 auto;min-width:0;font-weight:600;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dprice{flex:0 0 auto;width:120px;text-align:right;font-weight:600;font-size:14.5px;font-variant-numeric:tabular-nums}
+  .dchg{flex:0 0 auto;width:118px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
+  .dreel{font-weight:700;font-size:14px}
+  .dreel.up{color:var(--gain)} .dreel.dn{color:var(--destructive)}
+  .dnom{font-size:11.5px;color:var(--muted-foreground)}
+  .seemore{display:block;text-align:center;padding:12px;font-size:13px;font-weight:600;color:var(--gold-deep);border-top:1px solid var(--border)}
+  .backlink{display:inline-block;margin:18px 0 0;font-size:13px;font-weight:600;color:var(--gold-deep)}
+  .secdiv{margin:42px 0 0;border-top:1px dashed var(--border)}
+  footer{padding:30px 0;color:var(--muted-foreground);font-size:12px;text-align:center}
+  @media(max-width:560px){
+    h1{font-size:22px}
+    .dhead .h-price,.dprice{width:96px} .dhead .h-chg,.dchg{width:92px}
+    .dname{font-size:14px}
+  }
+</style>
+</head>
+<body>
+
+<div class="pvbar"><div class="wrap"><span>Tramerli · Araç Bulucu önizleme</span><span class="pvtag">2 sayfa — kaydır</span></div></div>
+
+<header class="site"><div class="wrap">
+  <div class="logo">tramer<b>li</b></div>
+  <nav class="nav"><a>Hesapla</a><a class="active">Araç Bulucu</a><a>Rehber</a></nav>
+</div></header>
+
+<main class="wrap">
+
+  <!-- ===================== SAYFA 1: HUB = MENÜ ===================== -->
+  <div class="pvlabel">Sayfa 1 / 2 — /bul (menü)</div>
+  <div class="crumbs"><a>Ana sayfa</a><span>›</span>Araç Bulucu</div>
+  <div class="phead">
+    <h1>Araç Bulucu</h1>
+    <p class="sub">Bir kritere tıkla, TSB güncel değer verisiyle hazırlanmış listeyi gör.</p>
+  </div>
+  <div class="menu">
+    <a class="mitem"><div class="midx">1</div><div class="mbody">
+      <div class="mtitle-row"><span class="mtitle">Reel değerini koruyan araçlar</span><span class="mtag reel">reel</span></div>
+      <div class="mdesc">Enflasyona (TÜFE) göre en az değer kaybeden modeller.</div>
+      <span class="mlink">/bul/reel-degerini-koruyan-araclar</span></div><div class="chev">›</div></a>
+    <a class="mitem"><div class="midx">2</div><div class="mbody">
+      <div class="mtitle-row"><span class="mtitle">Reel değer kaybeden araçlar</span><span class="mtag reel">reel</span></div>
+      <div class="mdesc">Alım gücü olarak en çok gerileyen modeller.</div>
+      <span class="mlink">/bul/reel-deger-kaybeden-araclar</span></div><div class="chev">›</div></a>
+    <a class="mitem"><div class="midx">3</div><div class="mbody">
+      <div class="mtitle-row"><span class="mtitle">En yüksek değerli araçlar</span><span class="mtag fiyat">fiyat</span></div>
+      <div class="mdesc">Güncel TSB kasko değeri en yüksek modeller.</div>
+      <span class="mlink">/bul/en-yuksek-degerli-araclar</span></div><div class="chev">›</div></a>
+    <a class="mitem"><div class="midx">4</div><div class="mbody">
+      <div class="mtitle-row"><span class="mtitle">En düşük değerli araçlar</span><span class="mtag fiyat">fiyat</span></div>
+      <div class="mdesc">Güncel TSB kasko değeri en düşük modeller.</div>
+      <span class="mlink">/bul/en-dusuk-degerli-araclar</span></div><div class="chev">›</div></a>
+  </div>
+  <p class="hubfoot">Listeler aylık TSB güncellemesiyle tazelenir; sıralamadır, satılık ilan değildir.</p>
+
+  <!-- ===================== SAYFA 2: DETAY (sade, yoğun) ===================== -->
+  <div class="secdiv"></div>
+  <div class="pvlabel">Sayfa 2 / 2 — kritere tıklayınca</div>
+  <div class="crumbs"><a>Ana sayfa</a><span>›</span><a>Araç Bulucu</a><span>›</span>Reel değerini koruyan araçlar</div>
+  <div class="phead">
+    <h1>Reel değerini en iyi koruyan araçlar</h1>
+    <p class="sub">Enflasyona göre düzeltilmiş TSB kasko değerine en az kaybeden modeller.</p>
+    <p class="metaline"><b>Mayıs 2025 → Mayıs 2026</b> · 12 aylık reel değişim · kaynak: TSB kasko + genel TÜFE (son açıklanan: Mayıs 2026)</p>
+    <p class="honest">Reel değer = TSB referans değerinin TÜFE ile düzeltilmiş hâli; piyasa satış fiyatı değildir. Tutarlar en güncel TÜFE ayının (bugünün) parasıyla.</p>
+  </div>
+
+  <div class="dlist">
+    <div class="dhead"><span class="drank">#</span><span class="h-name">Araç</span><span class="h-price">Güncel değer</span><span class="h-chg">Değişim</span></div>
+
+    <a class="drow top"><span class="drank">1</span><span class="dname">2021 Toyota Corolla 1.5</span>
+      <span class="dprice">1.290.000 ₺</span><span class="dchg"><div class="dreel up">reel +%9,6</div><div class="dnom">nom +%48</div></span></a>
+    <a class="drow top"><span class="drank">2</span><span class="dname">2020 Honda Civic 1.6</span>
+      <span class="dprice">1.180.000 ₺</span><span class="dchg"><div class="dreel up">reel +%7,4</div><div class="dnom">nom +%45</div></span></a>
+    <a class="drow top"><span class="drank">3</span><span class="dname">2021 Fiat Egea 1.4</span>
+      <span class="dprice">880.000 ₺</span><span class="dchg"><div class="dreel up">reel +%5,2</div><div class="dnom">nom +%42</div></span></a>
+    <a class="drow"><span class="drank">4</span><span class="dname">2020 Volkswagen Golf 1.0 TSI</span>
+      <span class="dprice">1.320.000 ₺</span><span class="dchg"><div class="dreel up">reel +%3,7</div><div class="dnom">nom +%40</div></span></a>
+    <a class="drow"><span class="drank">5</span><span class="dname">2021 Renault Clio 1.0</span>
+      <span class="dprice">790.000 ₺</span><span class="dchg"><div class="dreel up">reel +%2,2</div><div class="dnom">nom +%38</div></span></a>
+    <a class="drow"><span class="drank">6</span><span class="dname">2020 Ford Focus 1.5</span>
+      <span class="dprice">1.060.000 ₺</span><span class="dchg"><div class="dreel dn">reel −%0,7</div><div class="dnom">nom +%36</div></span></a>
+    <a class="drow"><span class="drank">7</span><span class="dname">2021 Hyundai i20 1.4</span>
+      <span class="dprice">760.000 ₺</span><span class="dchg"><div class="dreel dn">reel −%1,9</div><div class="dnom">nom +%35</div></span></a>
+    <a class="drow"><span class="drank">8</span><span class="dname">2020 Opel Astra 1.4</span>
+      <span class="dprice">920.000 ₺</span><span class="dchg"><div class="dreel dn">reel −%3,1</div><div class="dnom">nom +%33</div></span></a>
+    <a class="drow"><span class="drank">9</span><span class="dname">2021 Dacia Sandero 1.0</span>
+      <span class="dprice">680.000 ₺</span><span class="dchg"><div class="dreel dn">reel −%4,2</div><div class="dnom">nom +%32</div></span></a>
+    <a class="drow"><span class="drank">10</span><span class="dname">2020 Peugeot 308 1.5</span>
+      <span class="dprice">980.000 ₺</span><span class="dchg"><div class="dreel dn">reel −%5,0</div><div class="dnom">nom +%31</div></span></a>
+
+    <a class="seemore">Daha fazla göster ↓</a>
+  </div>
+
+  <a class="backlink">‹ Tüm listeler (Araç Bulucu)</a>
+
+  <footer>Önizleme — gerçek veri değil. Token'lar tramerli kimliğinden (ink + amber, IBM Plex).</footer>
+</main>
+
+</body>
+</html>

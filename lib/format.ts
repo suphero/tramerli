@@ -88,3 +88,16 @@ export function isPriceStale(validTo: string, now: Date): boolean {
   );
   return now >= graceCutoff;
 }
+
+/** Formats a ratio with an explicit sign, e.g. 0.096 -> "+%9,6", -0.007 -> "−%0,7". */
+export function formatSignedPercent(ratio: number): string {
+  const sign = ratio < 0 ? "−" : "+"; // U+2212 minus to match the design
+  return sign + percent.format(Math.abs(ratio));
+}
+
+/** Formats a YYYYMM period int as Turkish month-year, e.g. 202505 -> "Mayıs 2025". */
+export function formatPeriod(period: number): string {
+  const y = Math.floor(period / 100);
+  const m = period % 100;
+  return monthYear.format(new Date(y, m - 1, 1));
+}

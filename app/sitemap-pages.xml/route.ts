@@ -1,5 +1,6 @@
 import { SITE_URL } from "@/lib/site";
 import { GUIDE_SLUGS } from "@/lib/guides";
+import { PRESET_SLUGS } from "@/lib/presets";
 
 // Statik üst sayfalar (/, /hesapla, /rehber + rehber sayfaları). Araç URL'leri yıla
 // bölünmüş /hesapla/sitemap/{yıl}.xml shard'larında; hepsi /sitemap.xml index'inde toplanır.
@@ -11,6 +12,11 @@ export function GET() {
     ...GUIDE_SLUGS.map((slug) => ({
       loc: `${SITE_URL}/rehber/${slug}`,
       priority: "0.6",
+    })),
+    { loc: `${SITE_URL}/bul`, priority: "0.7" },
+    ...PRESET_SLUGS.map((slug) => ({
+      loc: `${SITE_URL}/bul/${slug}`,
+      priority: "0.7",
     })),
   ];
   const body =
