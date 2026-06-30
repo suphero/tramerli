@@ -22,13 +22,14 @@ export function SiteHeader() {
           </svg>
           <span>Tramer<span className="text-gold">li</span></span>
         </Link>
-        <nav className="flex items-center gap-4">
+        <nav className="flex items-center gap-3 sm:gap-4">
           <Link
             href="/bul"
             className="text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
           >
             Araç Bulucu
           </Link>
+          <span aria-hidden="true" className="h-4 w-px bg-primary-foreground/25" />
           <Link
             href="/rehber"
             className="text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
@@ -37,7 +38,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/hesapla"
-            className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white"
+            className="ml-1 rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white"
           >
             Ücretsiz Hesapla
           </Link>

@@ -51,9 +51,6 @@ export default function Page() {
                   </span>
                 </span>
                 <span className="mt-0.5 block text-sm text-muted-foreground">{p.menuDesc}</span>
-                <span className="mt-1 block font-mono text-[11.5px] text-gold-deep">
-                  /bul/{p.slug}
-                </span>
               </span>
               <span aria-hidden="true" className="text-xl text-muted-foreground">
                 ›
