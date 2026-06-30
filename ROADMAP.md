@@ -21,48 +21,95 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
   eder`) + niyet-isabetli orta kuyruk (`tramer kaydı aracı ne kadar düşürür`, `tramerli araç
   alınır mı`). Mevsim: Eylül–Ekim ve yıl sonu trafik pencereleri; TSB listesi aylık → her
   programatik sayfada ay/yıl tazelik damgası kritik.
+- **Veri kaynağı kararı (2026-06).** Zenginleştirme = **EVDS genel TÜFE** (reel değer); resmî,
+  ücretsiz, çıpa-içi, her granülerlikte temiz birleşir. **İlan/piyasa-fiyatı scraping'i
+  (sahibinden/arabam) RED:** yasal (Rekabet Kurulu kararı + ToS) ve teknik (Cloudflare anti-bot)
+  çıkmaz; yalnız ortaklık/resmî API ile düşünülür. Detay: `memory/tramerli-data-sources`.
 
 ---
 
-## 🔜 Sıradakiler (backlog)
+## ✅ Son tamamlananlar (bağlam)
 
-Yaklaşık öncelik sırasıyla. Her biri kendi spec → plan → uygulama döngüsünü alır.
+- **Araç Bulucu (`/bul`).** Menü hub'ı + 4 taranabilir preset (reel değerini koruyan/kaybeden,
+  en yüksek/düşük değerli). Backend `GET /catalog/search` (filtre + sort + offset sayfalama;
+  filtresiz preset'ler için in-memory cache, 24s güvenlik TTL'i, deploy'da tazelenir). Reel =
+  EVDS **genel TÜFE** deflatörü (`TP.GENENDEKS.T1`, 2003=100 sürekli seri; `TP.FG.J0` 2026 baz
+  revizyonunda donduğu için bu kullanılıyor). `cpi_index` tablosu + `cmd/fetchcpi` (günlük EVDS
+  workflow; yalnızca yeni ay yayınlanınca PR açar). ItemList JSON-LD, sitemap, header linki,
+  `/hesapla` sonuç sayfasından çapraz link. "Daha fazla göster" backend sayfalama (25'er).
+- **Perf.** `insurance_prices(period)` index (6M-satır seq-scan'i index-scan'e çevirdi) +
+  backend in-memory preset cache → reel sayfa ~2.79s'den sub-saniyeye.
+- Önceki fazlar (git geçmişinde): çekirdek SEO sayfaları, programmatic araç sayfaları,
+  kurumsal redesign, köprü/rehber içeriği (7 rehber), aylık değer-zaman grafiği, hesapla UX.
 
-### SEO / içerik
+---
 
-- [ ] **Faz 2-C — Hub zenginleştirme.** Yıl ve marka hub'ları (`/hesapla/[yıl]`,
-      `/hesapla/[yıl]/[marka]`) şu an çok ince (sadece link listesi). Giriş metni, sayedilen
-      değer aralıkları/sayılar, daha güçlü hub/spoke iç linkleme ekle. (Bir kısmı backend/ekstra
-      fetch isteyebilir.)
-- [ ] **Köprü içeriği — `deger-kaybi-vs-piyasa-degeri`.** Tek kalan köprü rehberi;
-      "hukuki/tazminat" guardrail'ine değdiği için bilinçli ertelendi — katı niyet-ayrımı
-      çerçevesi gerekir (piyasa değeri vs hukuki değer kaybı tazminatı). Yapılınca kendi
-      spec'ini alır.
+## 🔜 Sıradakiler (öncelik sırası)
 
-### Retention / sonuç-sayfası (Faz 3)
+Her biri kendi spec → plan → uygulama döngüsünü alır.
 
-- [ ] **Paylaş / Kaydet.** Sonucu WhatsApp + link + PNG (kaynak etiketli) — satıcı ilanda
-      kullanır, viralite + geri dönüş + backlink. Strictly cevaptan sonra, bariyer değil.
-- [ ] **"Değer kaybı" alt-hesaplayıcısı.** Km-bandı bilinçli (15k–160k); kazazede persona.
-      Dürüstlük şart: "ön-tahmin, resmî değil; eksper tespiti gerekir."
-- [ ] **"Değer değişince haber ver."** TSB dönemi değişince e-posta/bildirim — meraklı persona,
-      geri-dönüş motoru. Opt-in, asla cevabı kilitleyen bir kapı değil.
+### 🟢 Yüksek öncelik
 
-### Veri-bağımlı / ileri
+- [ ] **Faz 2-C — Hub zenginleştirme.** `/hesapla/[yıl]` ve `[yıl]/[marka]` hâlâ ince link
+      listesi — en büyük yapısal bahsi (programmatic) sınırlayan tek şey. Eklenecek: preset'e/
+      yıla özel **giriş metni**, **değer aralıkları/sayılar** (min–max TSB değeri, model sayısı),
+      güçlü **hub/spoke iç linkleme** + **`/bul` preset'lerine çapraz link**, ay/yıl tazelik
+      damgası. Altyapı hazır: backend'e küçük bir `summary` ucu eklenir (min/max/adet; tek DB
+      sorgusu, Worker'a yük bindirmez). Çıpa: sıfır scope riski, tamamen on-site, yüzlerce sayfaya
+      yayılır.
 
-- [ ] **Piyasa-fiyat bağlamı.** "Benzer ilanlar şu aralıkta" — TSB referansla gerçek piyasa
-      arasındaki güven açığını kapatır. İlan verisi feed'i gerektirir (yüksek efor).
-- [ ] **Donanım / motor varyantı karşılaştırma.** TSB değeri motora göre değişir; doğru varyant
-      seçimi + karşılaştırma.
+- [ ] **Paylaş / Kaydet (PNG + link).** Hem `/hesapla` sonucunun hem Araç Bulucu listelerinin
+      (örn. "değerini en iyi koruyan 10 araç") **kaynak-etiketli paylaşılabilir görseli** +
+      kopyalanır link. Satıcı ilanda kullanır → viralite + geri-link + geri-dönüş. **Strictly
+      cevaptan sonra**, bariyer değil. Backlink/marka motoru; OG image + (ör.) Satori/SVG→PNG.
+
+### 🟡 Değer var, orta efor
+
+- [ ] **TÜİK / ODMD istatistik sayfaları (yeni).** Bağımsız, kaynak-gösterilebilir veri sayfaları:
+      aylık 2.el **devir** + yeni **kayıt** hacmi (TÜİK Veri Portalı), ODMD pazar özeti. Ulusal/
+      tip düzeyinde (per-model değil) → finder'a girmez, ayrı "Türkiye oto istatistikleri" sayfaları
+      olarak yaşar. Gazeteci/forum backlink mıknatısı; ücretsiz resmî veri, çıpa-içi.
+
+- [ ] **Köprü rehberi `deger-kaybi-vs-piyasa-degeri`.** Tek kalan köprü rehberi; "hukuki/tazminat"
+      guardrail'ine değdiği için ertelenmişti. Katı niyet-ayrımı çerçevesi gerekir: **piyasa değeri
+      vs hukuki değer kaybı tazminatı** — Tramerli birincisini yapar, ikincisini *açıkça* yapmaz
+      ve avukata yönlendirir. Yapılınca kendi spec'ini alır.
+
+- [ ] **"Değer kaybı" alt-hesaplayıcısı.** Km-bandı bilinçli (15k–160k); kazazede persona. Yeni
+      niyet kümesi. Dürüstlük şart: "ön-tahmin, resmî değil; eksper tespiti gerekir." Mevcut TSB
+      değeri üzerine basit bir km/hasar düzeltmesi; cevaptan sonra ek araç.
+
+### 🟠 Düşük öncelik / koşullu
+
+- [ ] **Araç Bulucu Faz B — interaktif filtre UI.** `/bul`'a yıl aralığı + marka çoklu seçim +
+      fiyat kaydırıcı. Backend hazır (`/catalog/search` filtreleri var). Parametreli durumlar
+      `noindex`; etkileşim/oturum değeri, SEO değil. Filtreli sorgular cache'i baypas eder (zaten öyle).
+
+- [ ] **Araç Bulucu Faz C — araç alt-endeksi preset'i.** "Araç piyasasına göre değer koruma"
+      (genel TÜFE yerine COICOP 07.1 otomobil alt-endeksi). **Koşul:** temiz + sürekli 2025=100
+      "otomobil" serisi ve 2026 baz-revizyonu zincirleme çözümü doğrulanmalı (mevcut `TP.GENENDEKS.T1`
+      genel; alt-kalem ayrı, doğrulanmadı). + programmatic `[marka]/[yıl]`-kırılımlı preset'ler.
+
+- [ ] **"Değer değişince haber ver."** TSB dönemi değişince e-posta/bildirim — geri-dönüş motoru.
+      Opt-in, asla cevabı kilitleyen kapı değil. E-posta altyapısı gerektirir; gelir-modelsiz erken
+      aşamada ağır — sonraya.
+
+- [ ] **Recharts → hafif SVG grafiği.** recharts+redux+d3 ~103 KB gz (`/hesapla` + programatik
+      `[model]`). Elle SVG grafiğiyle ~100 KB gz kazanım. Kendi spec'ini hak eden ayrı perf işi.
+
+### 🔴 Bloke / mantıklı değil (kayıt için)
+
+- [ ] **Piyasa-fiyat bağlamı ("benzer ilanlar şu aralıkta").** Kullanıcının en çok istediği; AMA
+      ilan-fiyatı scraping'i yasal (Rekabet Kurulu + ToS) ve teknik (Cloudflare anti-bot) çıkmaz —
+      bkz. veri kaynağı kararı. **Yalnızca** resmî API/ortaklık çıkarsa açılır.
+- [ ] **Donanım / motor varyantı karşılaştırma.** Spec verisi ücretli veya TR-dışı (araştırma).
+      Önce kontrol: TSB verisi zaten motor varyantı taşıyorsa mevcut veriyle kısmen yapılabilir;
+      yoksa veri-bloke, ertele.
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 
-- [ ] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA
-      gövde) hâlâ inline — `--gold`/`--navy` token mantığıyla tokenize edilebilir.
-- [ ] **Recharts → hafif SVG grafiği.** recharts+redux+d3 tek chunk'ta ~103 KB gz (yalnızca
-      `/hesapla` + programatik `[model]` route'ları). Next default `optimizePackageImports`
-      tree-shake'i zaten uyguluyor; kalan kazanım (~100 KB gz) ancak elle SVG grafiğiyle
-      değiştirerek gelir. Kendi spec'ini hak eden ayrı iş.
+- [ ] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA gövde)
+      → `--gold`/`--navy` token mantığıyla tokenize.
 
 ---
 
