@@ -145,6 +145,15 @@ export default async function Page({ params }: { params: Params }) {
         <p className="text-xs">
           Kaynak: TSB Kasko Değer Listesi · {formatMonthYear(v.price_valid_from)} dönemi · güncel
         </p>
+        <p className="text-sm">
+          <Link
+            href="/bul/reel-degerini-koruyan-araclar"
+            prefetch={false}
+            className="font-semibold text-gold-deep hover:underline"
+          >
+            Değerini en iyi koruyan araçlar →
+          </Link>
+        </p>
       </section>
     </main>
   );
