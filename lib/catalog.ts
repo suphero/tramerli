@@ -73,3 +73,26 @@ export async function getPriceHistory(
 ): Promise<MonthPrice[]> {
   return (await get<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`)) ?? [];
 }
+
+export type FinderRow = {
+  year: number;
+  brand: CatalogItem;
+  model: CatalogItem;
+  current_price: number;
+  nominal_change: number;
+  real_change: number;
+  start_price: number;
+  end_period: number;
+  start_period: number;
+};
+
+// Always live (no ISR): same read-only-cache constraint as the rest of catalog.
+export async function searchVehicles(
+  params: Record<string, string | number>,
+): Promise<FinderRow[]> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") qs.set(k, String(v));
+  }
+  return (await get<FinderRow[]>(`/catalog/search?${qs.toString()}`)) ?? [];
+}
