@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getVehicle, getCatalogBrands } from "./catalog";
+import { getVehicle, getCatalogBrands, getCatalogYears } from "./catalog";
 
 beforeEach(() => { vi.restoreAllMocks(); process.env.API_INTERNAL_URL = "http://backend:8080"; });
 afterEach(() => { delete process.env.API_INTERNAL_URL; delete process.env.CATALOG_PROXY_KEY; });
@@ -28,6 +28,14 @@ describe("catalog client", () => {
     const brands = await getCatalogBrands(2020);
     expect(brands[0].slug).toBe("alfa");
     expect(vi.mocked(fetch).mock.calls[0][0]).toContain("http://backend:8080/catalog/2020");
+  });
+
+  it("getCatalogYears hits /years and dedupes, drops non-integers and sorts ascending", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([2026, 2012, 2026, 2024]), { status: 200 })));
+    const years = await getCatalogYears();
+    expect(years).toEqual([2012, 2024, 2026]);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("http://backend:8080/years");
   });
 
   it("getVehicle returns null on 404", async () => {

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL, FIRST_YEAR, LAST_YEAR } from "@/lib/site";
-import { getYearUrls, getCatalogBrands } from "@/lib/catalog";
+import { SITE_URL } from "@/lib/site";
+import { getYearUrls, getCatalogBrands, getCatalogYears } from "@/lib/catalog";
 
 // Force dynamic rendering: the sitemap is fetched live on every request.
 // This prevents the route being prerendered empty at build time (when the
@@ -8,17 +8,14 @@ import { getYearUrls, getCatalogBrands } from "@/lib/catalog";
 // results from a failed build-time fetch never registering cache tags.
 export const dynamic = "force-dynamic";
 
-const START_YEAR = FIRST_YEAR;
-const END_YEAR = LAST_YEAR;
-
 // One sitemap shard per model year; served at /hesapla/sitemap/[id].xml.
-// generateSitemaps() itself never fetches — the static year list is enough.
+// The shard list is the real set of years in the catalog (backend /years),
+// so an empty year is never advertised and a new model year needs no code
+// change. On a transient backend outage we emit no shards; the next request
+// retries (the route is force-dynamic).
 export async function generateSitemaps() {
-  const years: { id: number }[] = [];
-  for (let y = START_YEAR; y <= END_YEAR; y++) {
-    years.push({ id: y });
-  }
-  return years;
+  const years = await getCatalogYears().catch(() => []);
+  return years.map((y) => ({ id: y }));
 }
 
 // In Next.js v16 `id` is a Promise<string> (see Version History in sitemap.md).

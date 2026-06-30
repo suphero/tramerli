@@ -43,6 +43,16 @@ async function get<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
+// Real set of model years present in the catalog (backend /years). Sitemap
+// shards + index are driven by this so they never advertise empty years
+// (e.g. 2005) and pick up a new model year automatically — no yearly code bump.
+// Defensive: dedupe, drop non-integers and sort ascending so the output is
+// stable regardless of backend ordering.
+export async function getCatalogYears(): Promise<number[]> {
+  const years = (await get<number[]>(`/years`)) ?? [];
+  return [...new Set(years)].filter((y) => Number.isInteger(y)).sort((a, b) => a - b);
+}
+
 export async function getCatalogBrands(year: number): Promise<CatalogItem[]> {
   return (await get<CatalogItem[]>(`/catalog/${year}`)) ?? [];
 }
