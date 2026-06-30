@@ -1,14 +1,9 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import type { FinderRow } from "@/lib/catalog";
 import { formatCurrency, formatSignedPercent } from "@/lib/format";
 
-// Rows beyond this are rendered (in the DOM, so still crawlable) but visually
-// collapsed until "Daha fazla göster" is clicked.
-const INITIAL_VISIBLE = 10;
-
+// Pure presentational list. Pagination ("Daha fazla göster") lives in the
+// FinderResults client wrapper, which fetches more rows from the backend.
 export function FinderResultList({
   rows,
   axis,
@@ -16,8 +11,6 @@ export function FinderResultList({
   rows: FinderRow[];
   axis: "reel" | "fiyat";
 }) {
-  const [expanded, setExpanded] = useState(false);
-
   if (rows.length === 0) {
     return (
       <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -25,9 +18,6 @@ export function FinderResultList({
       </p>
     );
   }
-
-  const hiddenCount = rows.length - INITIAL_VISIBLE;
-
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex items-center gap-3 border-b border-border bg-muted px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -38,10 +28,7 @@ export function FinderResultList({
       </div>
       <ol>
         {rows.map((r, i) => (
-          <li
-            key={`${r.year}-${r.brand.slug}-${r.model.slug}`}
-            className={!expanded && i >= INITIAL_VISIBLE ? "hidden" : undefined}
-          >
+          <li key={`${r.year}-${r.brand.slug}-${r.model.slug}`}>
             <Link
               href={`/hesapla/${r.year}/${r.brand.slug}/${r.model.slug}`}
               prefetch={false}
@@ -75,15 +62,6 @@ export function FinderResultList({
           </li>
         ))}
       </ol>
-      {hiddenCount > 0 && !expanded && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="block w-full border-t border-border py-3 text-center text-sm font-semibold text-gold-deep transition-colors hover:bg-muted"
-        >
-          Daha fazla göster ({hiddenCount})
-        </button>
-      )}
     </div>
   );
 }

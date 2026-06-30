@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPreset } from "@/lib/presets";
 import { searchVehicles } from "@/lib/catalog";
-import { FinderResultList } from "@/components/FinderResultList";
+import { FinderResults } from "@/components/FinderResults";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { formatPeriod } from "@/lib/format";
@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Params }) {
   const preset = getPreset(slug);
   if (!preset) notFound();
 
-  const rows = await searchVehicles({ sort: preset.sort, limit: 25 });
+  const rows = await searchVehicles({ sort: preset.sort, limit: 25, offset: 0 });
 
   const url = `${SITE_URL}/bul/${slug}`;
   const itemListJsonLd = {
@@ -79,7 +79,7 @@ export default async function Page({ params }: { params: Params }) {
         <p className="text-[15px] leading-relaxed text-muted-foreground">{preset.intro}</p>
       </header>
 
-      <FinderResultList rows={rows} axis={preset.axis} />
+      <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} />
 
       <p className="text-sm">
         <a href="/bul" className="font-semibold text-gold-deep hover:underline">
