@@ -1,0 +1,91 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { getPreset } from "@/lib/presets";
+import { searchVehicles } from "@/lib/catalog";
+import { FinderResultList } from "@/components/FinderResultList";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { formatPeriod } from "@/lib/format";
+import { SITE_URL } from "@/lib/site";
+
+// Live on every request: catalog data is read fresh (read-only static cache).
+export const dynamic = "force-dynamic";
+
+type Params = Promise<{ slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { slug } = await params;
+  const preset = getPreset(slug);
+  if (!preset) return {};
+  return {
+    title: preset.title,
+    description: preset.description,
+    alternates: { canonical: `/bul/${slug}` },
+  };
+}
+
+export default async function Page({ params }: { params: Params }) {
+  const { slug } = await params;
+  const preset = getPreset(slug);
+  if (!preset) notFound();
+
+  const rows = await searchVehicles({ sort: preset.sort, limit: 25 });
+
+  const url = `${SITE_URL}/bul/${slug}`;
+  const itemListJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: preset.h1,
+    description: preset.description,
+    url,
+    numberOfItems: rows.length,
+    itemListElement: rows.map((r, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}/hesapla/${r.year}/${r.brand.slug}/${r.model.slug}`,
+      name: `${r.year} ${r.brand.name} ${r.model.name}`,
+    })),
+  };
+
+  const window =
+    rows.length > 0 && preset.axis === "reel"
+      ? `${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
+      : null;
+
+  return (
+    <main className="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">
+      <JsonLd data={itemListJsonLd} />
+      <Breadcrumbs
+        items={[
+          { name: "Ana sayfa", href: "/" },
+          { name: "Araç Bulucu", href: "/bul" },
+          { name: preset.h1, href: `/bul/${slug}` },
+        ]}
+      />
+      <header className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{preset.h1}</h1>
+        {window && (
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold text-secondary-foreground">{window}</span> · 12 aylık reel
+            değişim · kaynak: TSB kasko + genel TÜFE
+          </p>
+        )}
+        {preset.axis === "reel" && (
+          <p className="text-xs italic text-muted-foreground">
+            Reel değer = TSB kasko referans değerinin genel TÜFE ile düzeltilmiş hâli; piyasa satış
+            fiyatı değildir. Tutarlar en güncel TÜFE ayının parasıyla.
+          </p>
+        )}
+        <p className="text-[15px] leading-relaxed text-muted-foreground">{preset.intro}</p>
+      </header>
+
+      <FinderResultList rows={rows} axis={preset.axis} />
+
+      <p className="text-sm">
+        <a href="/bul" className="font-semibold text-gold-deep hover:underline">
+          ‹ Tüm listeler (Araç Bulucu)
+        </a>
+      </p>
+    </main>
+  );
+}
