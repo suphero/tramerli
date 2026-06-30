@@ -5,6 +5,8 @@ import {
   formatPriceValidity,
   formatMonthYear,
   isPriceStale,
+  formatSignedPercent,
+  formatPeriod,
 } from "@/lib/format";
 
 // Intl can emit narrow/non-breaking spaces; normalize before asserting.
@@ -60,5 +62,18 @@ describe("isPriceStale", () => {
   it("is stale once the window has fully elapsed", () => {
     // Latest data is March (window ended 2026-04-01) but today is late June.
     expect(isPriceStale("2026-04-01", new Date(2026, 5, 25))).toBe(true);
+  });
+});
+
+describe("formatSignedPercent", () => {
+  it("prefixes sign and formats magnitude", () => {
+    expect(formatSignedPercent(0.096)).toBe("+%9,6");
+    expect(formatSignedPercent(-0.007)).toBe("−%0,7");
+  });
+});
+
+describe("formatPeriod", () => {
+  it("renders a YYYYMM as Turkish month-year", () => {
+    expect(formatPeriod(202505)).toBe("Mayıs 2025");
   });
 });
