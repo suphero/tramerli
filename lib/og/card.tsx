@@ -23,7 +23,8 @@ export function buildShareCard(p: ShareCardProps): ReactElement {
         <div style={{ display: "flex", fontSize: 30, color: "#B9C6D8" }}>
           {p.year} {p.brandName} {p.modelName}
         </div>
-        <div style={{ display: "flex", marginTop: 18, fontSize: 22, textTransform: "uppercase", letterSpacing: 2, color: "#7E8DA3" }}>{heading}</div>
+        {/* CSS uppercase locale-bilmez (İ→I); Türkçe büyük harf JS'te */}
+        <div style={{ display: "flex", marginTop: 18, fontSize: 22, letterSpacing: 2, color: "#7E8DA3" }}>{heading.toLocaleUpperCase("tr-TR")}</div>
         <div style={{ display: "flex", marginTop: 6, fontSize: 96, fontWeight: 700, color: "#fff" }}>
           {formatCurrency(p.valueWithTramer)}
         </div>
