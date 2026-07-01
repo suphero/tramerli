@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import { getVehicle, getCatalogBrands, getCatalogYears } from "./catalog";
+import * as svc from "@/lib/catalog-service";
 
 const schema = readFileSync(path.resolve(__dirname, "../d1/migrations/0001_init.sql"), "utf8");
 function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
@@ -36,12 +37,20 @@ describe("catalog client", () => {
     expect(brands).toEqual([{ code: 3, name: "Ford", slug: "ford" }]);
   });
 
-  it("getCatalogYears dedupes, drops non-integers and sorts ascending", async () => {
+  it("getCatalogYears returns years from the D1-backed latest period", async () => {
     // getYearsList (lib/catalog-service.ts -> lib/db.ts listYears) returns the years
-    // present at the latest priced period; seed only has 2020, so exercise the
-    // dedupe/sort/filter behaviour directly against getCatalogYears' own post-processing.
+    // present at the latest priced period; seed only has 2020.
     const years = await getCatalogYears();
     expect(years).toEqual([2020]);
+  });
+
+  it("getCatalogYears dedupes, drops non-integers and sorts ascending", async () => {
+    // Verify the post-processing logic that cleans getYearsList output:
+    // dedupe duplicates, filter non-integers, and sort ascending.
+    const spy = vi.spyOn(svc, "getYearsList").mockResolvedValue([2026, 2012, 2026, 2024, 2.5]);
+    const years = await getCatalogYears();
+    expect(years).toEqual([2012, 2024, 2026]); // 2026 deduped, 2.5 filtered, ascending order
+    spy.mockRestore();
   });
 
   it("getVehicle returns null for an unresolvable slug (no matching brand/model)", async () => {
