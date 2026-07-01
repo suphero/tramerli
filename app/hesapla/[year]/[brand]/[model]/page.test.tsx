@@ -17,14 +17,14 @@ vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: () => <div
 import Page, { generateMetadata } from "./page";
 
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I kaç para eder");
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
 
 it("shows the freshness stamp and the unique description paragraph (SSR/SEO content)", async () => {
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
   expect(screen.getAllByText(/Haziran 2026 dönemi/i).length).toBeGreaterThan(0);
   expect(screen.getByText(/güncel TSB kasko referans değeri/i)).toBeInTheDocument();
@@ -40,7 +40,7 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   many[0] = { code: 520, name: "520I", slug: "520i" }; // current vehicle stays in the catalog
   vi.mocked(catalog.getCatalogModels).mockResolvedValueOnce(many);
 
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
 
   const siblingLinks = screen

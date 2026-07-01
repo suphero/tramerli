@@ -9,6 +9,7 @@ import { ShareActions } from "@/components/ShareActions";
 import { getPriceHistory, type Tramer, type CalcRequest, type CalcResult, type MonthPrice } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
+import { serializeTramerParams } from "@/lib/share";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -25,15 +26,18 @@ const EMPTY_VEHICLE: VehicleSelection = {
 
 export default function Page() {
   const [vehicle, setVehicle] = useState<VehicleSelection>(EMPTY_VEHICLE);
+  const [tramers, setTramers] = useState<Tramer[]>([]);
+  const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
 
   useEffect(() => {
     const { year, brandSlug, modelSlug } = vehicle;
     if (year && brandSlug && modelSlug) {
-      window.history.replaceState(null, "", `/hesapla/${year}/${brandSlug}/${modelSlug}`);
+      const qs = serializeTramerParams(tramers);
+      window.history.replaceState(null, "", `/hesapla/${year}/${brandSlug}/${modelSlug}${qs ? `?${qs}` : ""}`);
     } else if (window.location.pathname !== "/hesapla") {
       window.history.replaceState(null, "", "/hesapla");
     }
-  }, [vehicle]);
+  }, [vehicle, tramers]);
 
   const [history, setHistory] = useState<MonthPrice[]>([]);
   useEffect(() => {
@@ -47,9 +51,6 @@ export default function Page() {
       active = false;
     };
   }, [vehicle]);
-
-  const [tramers, setTramers] = useState<Tramer[]>([]);
-  const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
 
   const ready =
     vehicle.brandCode !== null && vehicle.modelCode !== null && vehicle.year !== null;

@@ -53,8 +53,10 @@ export async function generateMetadata(
   };
 }
 
-export default async function Page({ params }: { params: Params }) {
+export default async function Page({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { year, brand, model } = await params;
+  const sp = await searchParams;
+  const initialTramers = parseTramerParams(sp.t);
   const v = await getVehicle(Number(year), brand, model);
 
   if (!v) {
@@ -118,7 +120,8 @@ export default async function Page({ params }: { params: Params }) {
         hrefForYear={(y) => `/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
       />
 
-      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
+      <VehicleCalculator year={v.year} brand={v.brand} model={v.model}
+        priceHistory={priceHistory} initialTramers={initialTramers} />
 
       {siblingModels.length > 0 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">

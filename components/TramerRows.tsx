@@ -39,15 +39,29 @@ function toTramers(rows: Row[], vehicleYear: number | null): Tramer[] {
   return out;
 }
 
+// Tramer[] → Row[] (t paramı hidrasyonu). Gün bilgisi ayın 1'ine düşer —
+// UI zaten ay/yıl topladığından kayıp yok.
+function rowsFromTramers(initial: Tramer[] | undefined): Row[] {
+  if (!initial?.length) return [];
+  return initial.map((t, i) => ({
+    id: i,
+    month: String(Number(t.date.slice(5, 7))),
+    year: t.date.slice(0, 4),
+    amount: String(t.amount),
+  }));
+}
+
 export function TramerRows({
   vehicleYear,
   onChange,
+  initial,
 }: {
   vehicleYear: number | null;
   onChange: (tramers: Tramer[]) => void;
+  initial?: Tramer[];
 }) {
-  const [rows, setRows] = useState<Row[]>([]);
-  const nextId = useRef(0);
+  const [rows, setRows] = useState<Row[]>(() => rowsFromTramers(initial));
+  const nextId = useRef(initial?.length ?? 0);
   const years = selectableYears(vehicleYear);
 
   // Satırlar ya da araç yılı değiştikçe geçerli tramer listesini bildir.

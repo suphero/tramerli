@@ -53,4 +53,13 @@ describe("TramerRows", () => {
     rerender(<TramerRows vehicleYear={2020} onChange={onChange} />);
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  it("seeds rows from initial tramers and reports them via onChange", () => {
+    const onChange = vi.fn();
+    render(<TramerRows vehicleYear={2020} onChange={onChange} initial={[{ date: "2024-01-01", amount: 50000 }]} />);
+    expect(screen.getByLabelText("Ay")).toHaveValue("1");
+    expect(screen.getByLabelText("Yıl")).toHaveValue("2024");
+    expect(screen.getByLabelText("Tutar")).toHaveValue(50000);
+    expect(onChange).toHaveBeenCalledWith([{ date: "2024-01-01", amount: 50000 }]);
+  });
 });
