@@ -9,6 +9,11 @@ import { BrowseByYear } from "@/components/BrowseByYear";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { FAQ } from "@/lib/faq";
 
+// BrowseByYear reads D1 via getDb()/getCloudflareContext(), which only works
+// at request time, not at build time. Force dynamic so `/` renders per-request
+// (matches the old dynamic behavior that fetch(cache:"no-store") used to force).
+export const dynamic = "force-dynamic";
+
 // Aracın kendisini (ücretsiz, tarayıcıda çalışan hesaplayıcı) ve
 // sık sorulanları arama motorlarına yapısal olarak tanıtır.
 const webAppJsonLd = {

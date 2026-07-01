@@ -37,28 +37,28 @@ Or run the whole stack (postgres + backend + this) from the container root: `doc
 ## Environment variables
 
 Build-time, **inlined into the browser bundle** (never put secrets here):
-- `NEXT_PUBLIC_API_URL` — backend the browser calls directly.
 - `NEXT_PUBLIC_GA_ID` — GA4 id; analytics only load when set.
 
 Server-only (must NOT be `NEXT_PUBLIC_*`):
-- `API_INTERNAL_URL` — backend URL for server components (internal Docker network / bypasses the CDN).
-- `CATALOG_PROXY_KEY` — shared secret sent as `x-tramerli-proxy-key` so serverless server-side
-  fetches (datacenter IPs) pass the backend's Cloudflare WAF. Real browsers don't need it.
 - `REVALIDATE_TOKEN` — auth for the `/api/revalidate` route.
 - `SKIP_CLOUDFLARE_DEV=1` — skip `initOpenNextCloudflareForDev()` (workerd is glibc-only and can't
   run in the Alpine/musl compose dev container).
+
+There is no backend base-URL env var anymore: the browser client (`lib/api.ts`) calls same-origin
+`/api` route handlers, and server components / `lib/catalog.ts` read Cloudflare **D1 directly**
+via the `DB` binding (`getCloudflareContext().env.DB`).
 
 ## Architecture
 
 ### Two backend clients — pick by execution context
 
-- **`lib/api.ts`** — the **browser** client. Reads `NEXT_PUBLIC_API_URL`. Used by client
-  components (calculator, finder pagination): `getYears`, `getBrands`, `getModels`, `calculate`,
-  `getPriceHistory`.
-- **`lib/catalog.ts`** — the **server** client. `catalogBase()` prefers `API_INTERNAL_URL`, falls
-  back to the public URL, and attaches `CATALOG_PROXY_KEY` when present. Used by server components
-  and sitemaps for catalog data, all with `cache: "no-store"`. Returns `null` on 404 (callers
-  degrade gracefully rather than throwing).
+- **`lib/api.ts`** — the **browser** client. Calls same-origin `/api` route handlers (no backend
+  base URL needed). Used by client components (calculator, finder pagination): `getYears`,
+  `getBrands`, `getModels`, `calculate`, `getPriceHistory`.
+- **`lib/catalog.ts`** — the **server** client. Reads Cloudflare **D1 directly** via `getDb()`
+  (`lib/d1.ts`, wraps `getCloudflareContext().env.DB`) and `lib/catalog-service.ts` query
+  functions — no HTTP hop. Used by server components and sitemaps for catalog data. Returns
+  `null`/`[]` on not-found (callers degrade gracefully rather than throwing).
 
 ### Rendering & caching model (the crucial gotcha)
 
