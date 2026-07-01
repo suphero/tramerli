@@ -86,28 +86,40 @@ export default async function Page({ params }: { params: Params }) {
         </h1>
       </header>
 
-      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
-
       {v.years && v.years.length > 1 && (
-        <section aria-label="Diğer model yılları" className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Diğer model yılları</h2>
+        <nav aria-label="Bu modelin diğer yılları" className="space-y-2">
+          <h2 className="text-sm font-semibold text-foreground">Diğer yıllar</h2>
           <ul className="flex flex-wrap gap-2">
             {v.years
-              .filter((y) => y !== v.year)
-              .map((y) => (
-                <li key={y}>
-                  <Link
-                    href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
-                    prefetch={false}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    {y}
-                  </Link>
-                </li>
-              ))}
+              .slice()
+              .sort((a, b) => b - a)
+              .map((y) =>
+                y === v.year ? (
+                  <li key={y}>
+                    <span
+                      aria-current="page"
+                      className="inline-block rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-semibold text-primary"
+                    >
+                      {y}
+                    </span>
+                  </li>
+                ) : (
+                  <li key={y}>
+                    <Link
+                      href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+                      prefetch={false}
+                      className="inline-block rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+                    >
+                      {y}
+                    </Link>
+                  </li>
+                ),
+              )}
           </ul>
-        </section>
+        </nav>
       )}
+
+      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
       {catalogModels && catalogModels.length > 1 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">
