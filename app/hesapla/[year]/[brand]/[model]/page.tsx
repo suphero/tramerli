@@ -14,6 +14,16 @@ import Link from "next/link";
 // ISR output, so these data pages opt out of caching entirely.
 export const dynamic = "force-dynamic";
 
+// The sibling-model list is a *sample*, not the full catalog. This page renders
+// live on every request (no ISR), so the whole render happens inside the
+// Cloudflare Worker CPU budget. Large brands have hundreds-to-thousands of models
+// (e.g. zirai-traktor ~1300, motorsiklet ~900, mercedes ~390, ford ~200); dumping
+// them all as <Link> components server-side blows the CPU limit (Error 1102
+// exceededCpu, which also surfaces as a "ReadableStream locked" TypeError from the
+// aborted response stream). Cap the list and send users to the brand hub — which
+// is the canonical full model index — for the rest.
+const MAX_SIBLING_MODELS = 18;
+
 type Params = Promise<{ year: string; brand: string; model: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -49,6 +59,10 @@ export default async function Page({ params }: { params: Params }) {
 
   const catalogModels = await getCatalogModels(v.year, v.brand.slug);
   const priceHistory = await getPriceHistory(v.year, v.brand.slug, v.model.slug);
+
+  const siblingModels = catalogModels.filter((m) => m.slug !== v.model.slug);
+  const shownSiblings = siblingModels.slice(0, MAX_SIBLING_MODELS);
+  const hasMoreSiblings = siblingModels.length > shownSiblings.length;
 
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
 
@@ -95,26 +109,35 @@ export default async function Page({ params }: { params: Params }) {
 
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
-      {catalogModels && catalogModels.length > 1 && (
+      {siblingModels.length > 0 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">
           <h2 className="text-sm font-semibold text-foreground">
             {v.year} {v.brand.name} — Diğer modeller
           </h2>
           <ul className="flex flex-wrap gap-2">
-            {catalogModels
-              .filter((m) => m.slug !== v.model.slug)
-              .map((m) => (
-                <li key={m.slug}>
-                  <Link
-                    href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
-                    prefetch={false}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    {m.name}
-                  </Link>
-                </li>
-              ))}
+            {shownSiblings.map((m) => (
+              <li key={m.slug}>
+                <Link
+                  href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
+                  prefetch={false}
+                  className="text-sm text-primary hover:underline"
+                >
+                  {m.name}
+                </Link>
+              </li>
+            ))}
           </ul>
+          {hasMoreSiblings && (
+            <p className="text-sm">
+              <Link
+                href={`/hesapla/${v.year}/${v.brand.slug}`}
+                prefetch={false}
+                className="font-semibold text-primary hover:underline"
+              >
+                {v.year} {v.brand.name} — tüm modeller ({catalogModels.length}) →
+              </Link>
+            </p>
+          )}
         </section>
       )}
 

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
+import * as catalog from "@/lib/catalog";
 
 vi.mock("@/lib/catalog", () => ({
   getVehicle: vi.fn().mockResolvedValue({
@@ -27,4 +28,26 @@ it("shows the freshness stamp and the unique description paragraph (SSR/SEO cont
   render(ui);
   expect(screen.getAllByText(/Haziran 2026 dönemi/i).length).toBeGreaterThan(0);
   expect(screen.getByText(/güncel TSB kasko referans değeri/i)).toBeInTheDocument();
+});
+
+// Large brands (ford: 205 models, mercedes: 390, motorsiklet: 901, zirai-traktor: 1303)
+// would otherwise render hundreds-to-thousands of <Link> components server-side on
+// this force-dynamic page and exhaust the Cloudflare Worker CPU budget (Error 1102
+// exceededCpu, surfaced as a locked-ReadableStream TypeError). The sibling list must
+// stay bounded, with a "see all" link to the brand hub for the rest.
+it("caps the sibling-model list and links to the brand hub when a brand has many models", async () => {
+  const many = Array.from({ length: 205 }, (_, i) => ({ code: 1000 + i, name: `MODEL ${i}`, slug: `model-${i}` }));
+  many[0] = { code: 520, name: "520I", slug: "520i" }; // current vehicle stays in the catalog
+  vi.mocked(catalog.getCatalogModels).mockResolvedValueOnce(many);
+
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  render(ui);
+
+  const siblingLinks = screen
+    .getAllByRole("link")
+    .filter((a) => /^\/hesapla\/2020\/bmw\/model-\d+$/.test(a.getAttribute("href") ?? ""));
+  expect(siblingLinks.length).toBeGreaterThan(0);
+  expect(siblingLinks.length).toBeLessThanOrEqual(24);
+
+  expect(screen.getByRole("link", { name: /tüm modeller/i })).toHaveAttribute("href", "/hesapla/2020/bmw");
 });
