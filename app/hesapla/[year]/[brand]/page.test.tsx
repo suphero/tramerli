@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
+import { getCatalogBrands, getBrandSummary } from "@/lib/catalog";
 
 vi.mock("@/lib/catalog", () => ({
   getCatalogBrands: vi.fn().mockResolvedValue([{ code: 3, name: "BMW", slug: "bmw" }]),
@@ -11,6 +12,10 @@ vi.mock("@/lib/catalog", () => ({
     valid_from: "2026-06-01",
     valid_to: "2026-07-01",
   }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => { throw new Error("NEXT_REDIRECT:" + url); }),
 }));
 
 import Page from "./page";
@@ -69,4 +74,31 @@ it("brand hub embeds ItemList JSON-LD with model leaf URLs", async () => {
   expect(data["@type"]).toBe("ItemList");
   expect(data.itemListElement[0].url).toContain("/hesapla/2020/bmw/520i");
   expect(data.itemListElement[1].url).toContain("/hesapla/2020/bmw/530i");
+});
+
+// Redirect guard tests — brand exists in catalog but summary is null
+it("redirects to /hesapla/{year} when getBrandSummary returns null", async () => {
+  vi.mocked(getBrandSummary).mockResolvedValueOnce(null);
+  await expect(
+    Page({ params: Promise.resolve({ year: "2020", brand: "bmw" }) })
+  ).rejects.toThrow("NEXT_REDIRECT:/hesapla/2020");
+});
+
+// Redirect guard tests — brand slug not present in catalog at all
+it("redirects to /hesapla/{year} when brand is unknown", async () => {
+  await expect(
+    Page({ params: Promise.resolve({ year: "2020", brand: "yok" }) })
+  ).rejects.toThrow("NEXT_REDIRECT:/hesapla/2020");
+});
+
+// Redirect guard tests — brand exists and summary is returned but models list is empty
+it("redirects to /hesapla/{year} when summary.models is empty", async () => {
+  vi.mocked(getBrandSummary).mockResolvedValueOnce({
+    models: [],
+    valid_from: "2026-06-01",
+    valid_to: "2026-07-01",
+  });
+  await expect(
+    Page({ params: Promise.resolve({ year: "2020", brand: "bmw" }) })
+  ).rejects.toThrow("NEXT_REDIRECT:/hesapla/2020");
 });
