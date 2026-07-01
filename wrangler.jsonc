@@ -24,5 +24,13 @@
   ],
   "images": {
     "binding": "IMAGES"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tramerli",
+      "database_id": "cde13755-7a60-4f22-9c2a-0e1d44d6ec9d",
+      "migrations_dir": "d1/migrations"
+    }
+  ]
 }
