@@ -1,0 +1,60 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+// NOTE: mockImplementation needs a `function` (not an arrow fn) here — under
+// vitest 4.x an arrow-function implementation isn't constructible, so the
+// route's `new ImageResponse(...)` throws "is not a constructor".
+vi.mock("next/og", () => ({
+  ImageResponse: vi.fn().mockImplementation(
+    function () { return new Response("png-stub", { status: 200, headers: { "content-type": "image/png" } }); }
+  ),
+}));
+vi.mock("@/lib/d1", () => ({ getDb: vi.fn(() => ({})) }));
+vi.mock("@/lib/og/fonts", () => ({ ogFonts: () => [] }));
+vi.mock("@/lib/catalog", () => ({ getVehicle: vi.fn() }));
+vi.mock("@/lib/catalog-service", () => ({ runCalculate: vi.fn() }));
+import { GET } from "./route";
+import { getVehicle } from "@/lib/catalog";
+import { runCalculate } from "@/lib/catalog-service";
+import { ImageResponse } from "next/og";
+
+const VEHICLE = {
+  year: 2020, brand: { code: 3, name: "ALFA ROMEO", slug: "alfa-romeo" },
+  model: { code: 1026, name: "GIULIA 2.0", slug: "giulia-2-0" },
+  current_price: 2509465, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+};
+const CALC = {
+  current_price: 2509465, total_ratio: 0.018, current_tramer: 45268, value_with_tramer: 2464197,
+  price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: [], monthly: [],
+};
+const get = (qs: string) => GET(new Request(`http://x/api/og${qs}`));
+
+beforeEach(() => {
+  vi.mocked(getVehicle).mockReset().mockResolvedValue(VEHICLE);
+  vi.mocked(runCalculate).mockReset().mockResolvedValue(CALC);
+  vi.mocked(ImageResponse).mockClear();
+});
+
+describe("og route", () => {
+  it("400 when year/brand/model missing or invalid", async () => {
+    expect((await get("?brand=a&model=b")).status).toBe(400);
+    expect((await get("?year=abc&brand=a&model=b")).status).toBe(400);
+    expect((await get("?year=2020&brand=&model=b")).status).toBe(400);
+  });
+  it("404 for an unknown vehicle", async () => {
+    vi.mocked(getVehicle).mockResolvedValueOnce(null);
+    expect((await get("?year=2020&brand=yok&model=yok")).status).toBe(404);
+  });
+  it("200 image/png with tramers passed through to the calculation", async () => {
+    const res = await get("?year=2020&brand=alfa-romeo&model=giulia-2-0&t=2024-01-15:50000");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      brand_code: 3, model_code: 1026, year: 2020,
+      tramers: [{ date: "2024-01-15", amount: 50000 }],
+    }));
+  });
+  it("invalid t values are silently dropped (base-value card, no 4xx)", async () => {
+    const res = await get("?year=2020&brand=alfa-romeo&model=giulia-2-0&t=junk");
+    expect(res.status).toBe(200);
+    expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tramers: [] }));
+  });
+});
