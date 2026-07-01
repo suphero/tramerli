@@ -43,4 +43,26 @@ describe("writeMonth", () => {
     const s = (D1 as never as { _sqlite: import("better-sqlite3").Database })._sqlite;
     expect(s.prepare("SELECT valid_from, valid_to FROM insurance_prices").get()).toEqual({ valid_from: "2026-12-01", valid_to: "2027-01-01" });
   });
+
+  it("dedups (last price wins) and skips price===0 records, without adding dims for a price-0-only model", async () => {
+    const edgeSnap = {
+      year: 2020, month: 6, revision: 1, fileName: "202006R1.xlsx",
+      records: [
+        { brandCode: 3, brandName: "Ford", modelCode: 143, modelName: "Focus", year: 2020, price: 100000 },
+        { brandCode: 3, brandName: "Ford", modelCode: 143, modelName: "Focus", year: 2020, price: 135000 }, // duplicate (3,143,2020), later price wins
+        { brandCode: 3, brandName: "Ford", modelCode: 200, modelName: "Fiesta", year: 2020, price: 0 },      // price 0 → skipped entirely
+        { brandCode: 3, brandName: "Ford", modelCode: 143, modelName: "Focus", year: 2021, price: 90000 },
+      ],
+    };
+    const n = await writeMonth(D1 as never, edgeSnap);
+    expect(n).toBe(2);
+    const s = (D1 as never as { _sqlite: import("better-sqlite3").Database })._sqlite;
+    expect(s.prepare("SELECT price FROM insurance_prices WHERE brand_code=3 AND model_code=143 AND year=2020").get())
+      .toEqual({ price: 135000 });
+    expect(s.prepare("SELECT price FROM insurance_prices WHERE brand_code=3 AND model_code=143 AND year=2021").get())
+      .toEqual({ price: 90000 });
+    expect(s.prepare("SELECT COUNT(*) c FROM insurance_prices WHERE model_code=200").get()).toEqual({ c: 0 });
+    expect(s.prepare("SELECT COUNT(*) c FROM brands").get()).toEqual({ c: 1 });
+    expect(s.prepare("SELECT COUNT(*) c FROM models").get()).toEqual({ c: 1 });
+  });
 });
