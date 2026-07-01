@@ -1,0 +1,20 @@
+{
+  "name": "tramerli-ingest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --test-scheduled"
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "better-sqlite3": "^11.0.0",
+    "typescript": "^5",
+    "vitest": "^4.1.9",
+    "wrangler": "^4.105.0"
+  }
+}

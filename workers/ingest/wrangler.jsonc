@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tramerli-ingest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "triggers": {
+    "crons": ["23 5 * * *"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tramerli", "database_id": "cde13755-7a60-4f22-9c2a-0e1d44d6ec9d" }
+  ]
+}
