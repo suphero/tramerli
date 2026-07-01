@@ -20,7 +20,7 @@ export async function BrowseByYear() {
               <li key={y}>
                 <Link
                   href={`/hesapla/${y}`}
-                  className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+                  className="inline-block rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
                 >
                   {y}
                 </Link>

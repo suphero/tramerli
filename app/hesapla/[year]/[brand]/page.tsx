@@ -110,8 +110,8 @@ export default async function Page({ params }: { params: Params }) {
       <section aria-label="Değere göre keşfet" className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">Değere göre keşfet</h2>
         <ul className="flex flex-wrap gap-2">
-          <li><Link href="/bul/reel-degerini-koruyan-araclar" prefetch={false} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">Değerini en iyi koruyan araçlar</Link></li>
-          <li><Link href="/bul/en-yuksek-degerli-araclar" prefetch={false} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">En yüksek değerli araçlar</Link></li>
+          <li><Link href="/bul/reel-degerini-koruyan-araclar" prefetch={false} className="inline-block rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">Değerini en iyi koruyan araçlar</Link></li>
+          <li><Link href="/bul/en-yuksek-degerli-araclar" prefetch={false} className="inline-block rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">En yüksek değerli araçlar</Link></li>
         </ul>
       </section>
     </main>
