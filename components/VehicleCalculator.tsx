@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
 import { ValuationCard } from "@/components/ValuationCard";
 import { ValueChart } from "@/components/ValueChart";
+import { ShareActions } from "@/components/ShareActions";
 import {
   getPriceHistory,
   type Tramer,
@@ -84,6 +85,12 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
             </div>
           }
           result={result}
+          actions={
+            <ShareActions
+              year={year} brandSlug={brand.slug} modelSlug={model.slug}
+              brandName={brand.name} modelName={model.name} tramers={tramers}
+            />
+          }
         />
 
         {/* Sağ üst: tramer kayıtları */}

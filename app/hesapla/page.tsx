@@ -5,6 +5,7 @@ import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect
 import { TramerRows } from "@/components/TramerRows";
 import { ValuationCard } from "@/components/ValuationCard";
 import { ValueChart } from "@/components/ValueChart";
+import { ShareActions } from "@/components/ShareActions";
 import { getPriceHistory, type Tramer, type CalcRequest, type CalcResult, type MonthPrice } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
@@ -111,7 +112,18 @@ export default function Page() {
 
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">
         {/* Sol üst: değerleme (araç + güncel değer) */}
-        <ValuationCard vehicle={vehicleHeader} result={result} />
+        <ValuationCard
+          vehicle={vehicleHeader}
+          result={result}
+          actions={
+            ready && vehicle.brandSlug && vehicle.modelSlug ? (
+              <ShareActions
+                year={vehicle.year!} brandSlug={vehicle.brandSlug} modelSlug={vehicle.modelSlug}
+                brandName={vehicle.brandName} modelName={vehicle.modelName} tramers={tramers}
+              />
+            ) : undefined
+          }
+        />
 
         {/* Sağ üst: tramer kayıtları — yalnızca araç seçildikten sonra. */}
         {ready && (
