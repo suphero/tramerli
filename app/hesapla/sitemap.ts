@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
-import { getYearUrls, getCatalogBrands, getCatalogYears } from "@/lib/catalog";
+import { getYearUrls, getCatalogBrands, getCatalogYears, getYearSummary } from "@/lib/catalog";
 
 // Force dynamic rendering: the sitemap is fetched live on every request.
 // This prevents the route being prerendered empty at build time (when the
@@ -24,13 +24,19 @@ export default async function sitemap(props: {
 }): Promise<MetadataRoute.Sitemap> {
   const year = Number(await props.id);
 
-  // Fetch all URL pairs and brands for this year (live per request, since
-  // this route is force-dynamic). The .catch(() => []) guards against a
-  // temporarily unavailable API: return a partial sitemap rather than 500.
-  const [pairs, brands] = await Promise.all([
+  // Fetch all URL pairs, brands and the data window for this year (live per
+  // request, since this route is force-dynamic). The .catch() guards against
+  // a temporarily unavailable API: return a partial sitemap rather than 500.
+  const [pairs, brands, summary] = await Promise.all([
     getYearUrls(year).catch(() => []),
     getCatalogBrands(year).catch(() => []),
+    getYearSummary(year).catch(() => null),
   ]);
+
+  // Data-freshness stamp: the TSB list is monthly, so every page in this
+  // shard was last (re)generated when the latest period's window opened.
+  // Signals crawlers to re-fetch after each monthly ingest.
+  const stamp = summary?.valid_from ? { lastModified: summary.valid_from } : {};
 
   const entries: MetadataRoute.Sitemap = [];
 
@@ -38,6 +44,7 @@ export default async function sitemap(props: {
   entries.push({
     url: `${SITE_URL}/hesapla/${year}`,
     changeFrequency: "monthly",
+    ...stamp,
   });
 
   // Brand hubs for this year: /hesapla/2024/toyota
@@ -45,6 +52,7 @@ export default async function sitemap(props: {
     entries.push({
       url: `${SITE_URL}/hesapla/${year}/${brand.slug}`,
       changeFrequency: "monthly",
+      ...stamp,
     });
   }
 
@@ -53,6 +61,7 @@ export default async function sitemap(props: {
     entries.push({
       url: `${SITE_URL}/hesapla/${year}/${p.brand_slug}/${p.model_slug}`,
       changeFrequency: "monthly",
+      ...stamp,
     });
   }
 

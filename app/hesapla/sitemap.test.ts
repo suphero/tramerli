@@ -43,4 +43,21 @@ describe("hesapla sitemap shards", () => {
     const { generateSitemaps } = await import("@/app/hesapla/sitemap");
     expect(await generateSitemaps()).toEqual([]);
   });
+
+  it("shard entries carry lastModified from the year's latest data window", async () => {
+    testDb = makeTestD1(schema, seed) as unknown as ReturnType<typeof makeTestD1>;
+    const { default: sitemap } = await import("@/app/hesapla/sitemap");
+    const entries = await sitemap({ id: Promise.resolve("2012") });
+    // hub + brand hub + leaf — every entry gets the data-freshness stamp
+    expect(entries.length).toBeGreaterThanOrEqual(3);
+    for (const e of entries) expect(e.lastModified).toBe("2024-01-01");
+  });
+
+  it("shard entries omit lastModified when the year has no summary", async () => {
+    testDb = makeTestD1(schema, seed) as unknown as ReturnType<typeof makeTestD1>;
+    const { default: sitemap } = await import("@/app/hesapla/sitemap");
+    const entries = await sitemap({ id: Promise.resolve("2005") }); // year absent from data
+    expect(entries.length).toBeGreaterThanOrEqual(1); // year hub is always emitted
+    for (const e of entries) expect(e.lastModified).toBeUndefined();
+  });
 });
