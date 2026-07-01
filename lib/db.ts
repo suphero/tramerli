@@ -1,0 +1,244 @@
+// Server-only D1 query layer. Ports tramerli-backend/internal/db/store.go.
+// Every function takes the D1 binding explicitly (injected in tests).
+import type { D1Database } from "@cloudflare/workers-types";
+
+export type Brand = { code: number; name: string };
+export type Model = { code: number; name: string };
+export type CurrentPriceInfo = { price: number; validFrom: string; validTo: string };
+export type MonthPrice = { period: string; price: number; validFrom: string; validTo: string };
+export type Pair = { brandCode: number; brandName: string; modelCode: number; modelName: string };
+export type ModelPrice = { code: number; name: string; price: number };
+export type YearSummaryRow = {
+  minPrice: number; maxPrice: number; brandCount: number; modelCount: number;
+  validFrom: string; validTo: string;
+};
+export type SearchFilters = {
+  sort: string; yearMin?: number | null; yearMax?: number | null;
+  priceMin?: number | null; priceMax?: number | null; limit: number; offset: number;
+};
+export type SearchRow = {
+  year: number; brand: Brand; model: Model; price: number;
+  nominalChange: number; realChange: number; startPrice: number;
+  endPeriod: number; startPeriod: number;
+};
+
+async function scalarInt(db: D1Database, sql: string, ...args: unknown[]): Promise<number> {
+  const row = await db.prepare(sql).bind(...args).first<{ v: number }>();
+  return Number(row?.v ?? 0);
+}
+
+export async function latestPricePeriod(db: D1Database): Promise<number | null> {
+  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM insurance_prices");
+  return p > 0 ? p : null;
+}
+
+export async function latestCommonPeriod(db: D1Database): Promise<number | null> {
+  const p = await scalarInt(
+    db,
+    `SELECT COALESCE(MAX(ip.period),0) AS v FROM insurance_prices ip
+     WHERE EXISTS (SELECT 1 FROM cpi_index c WHERE c.period = ip.period)`
+  );
+  return p > 0 ? p : null;
+}
+
+export async function listYears(db: D1Database): Promise<number[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare("SELECT DISTINCT year FROM insurance_prices WHERE period = ? ORDER BY year DESC")
+    .bind(period).all<{ year: number }>();
+  return results.map((r) => r.year);
+}
+
+export async function listBrands(db: D1Database, year: number): Promise<Brand[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare(`SELECT DISTINCT b.code, b.name FROM brands b
+              JOIN insurance_prices ip ON ip.brand_code = b.code
+              WHERE ip.year = ? AND ip.period = ? ORDER BY b.name`)
+    .bind(year, period).all<Brand>();
+  return results;
+}
+
+export async function listModels(db: D1Database, year: number, brandCode: number): Promise<Model[]> {
+  const { results } = await db
+    .prepare(`SELECT m.code, m.name FROM models m
+              JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code
+              WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name`)
+    .bind(year, brandCode).all<Model>();
+  return results;
+}
+
+export async function priceAt(
+  db: D1Database, brand: number, model: number, year: number, date: string
+): Promise<number | null> {
+  const row = await db
+    .prepare(`SELECT price FROM insurance_prices
+              WHERE brand_code = ? AND model_code = ? AND year = ?
+                AND valid_from <= ? AND valid_to > ?
+              ORDER BY valid_from DESC LIMIT 1`)
+    .bind(brand, model, year, date, date).first<{ price: number }>();
+  return row ? row.price : null;
+}
+
+export async function earliestPrice(
+  db: D1Database, brand: number, model: number, year: number
+): Promise<number | null> {
+  const row = await db
+    .prepare(`SELECT price FROM insurance_prices
+              WHERE brand_code = ? AND model_code = ? AND year = ?
+              ORDER BY period ASC LIMIT 1`)
+    .bind(brand, model, year).first<{ price: number }>();
+  return row ? row.price : null;
+}
+
+export async function currentPrice(
+  db: D1Database, brand: number, model: number, year: number
+): Promise<CurrentPriceInfo | null> {
+  const row = await db
+    .prepare(`SELECT price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices
+              WHERE brand_code = ? AND model_code = ? AND year = ?
+              ORDER BY period DESC LIMIT 1`)
+    .bind(brand, model, year).first<CurrentPriceInfo>();
+  return row ?? null;
+}
+
+export async function priceHistory(
+  db: D1Database, brand: number, model: number, year: number
+): Promise<MonthPrice[]> {
+  const { results } = await db
+    .prepare(`SELECT valid_from AS period, price, valid_from AS validFrom, valid_to AS validTo
+              FROM insurance_prices
+              WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period ASC`)
+    .bind(brand, model, year).all<MonthPrice>();
+  return results;
+}
+
+export async function brandYears(db: D1Database, brandCode: number): Promise<number[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare("SELECT DISTINCT year FROM insurance_prices WHERE brand_code = ? AND period = ? ORDER BY year")
+    .bind(brandCode, period).all<{ year: number }>();
+  return results.map((r) => r.year);
+}
+
+export async function modelYears(db: D1Database, brand: number, model: number): Promise<number[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare("SELECT DISTINCT year FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND period = ? ORDER BY year")
+    .bind(brand, model, period).all<{ year: number }>();
+  return results.map((r) => r.year);
+}
+
+export async function yearPairs(db: D1Database, year: number): Promise<Pair[]> {
+  const { results } = await db
+    .prepare(`SELECT b.code AS brandCode, b.name AS brandName, m.code AS modelCode, m.name AS modelName
+              FROM model_years my
+              JOIN brands b ON b.code = my.brand_code
+              JOIN models m ON m.brand_code = my.brand_code AND m.code = my.model_code
+              WHERE my.year = ? ORDER BY b.name, m.name`)
+    .bind(year).all<Pair>();
+  return results;
+}
+
+export async function brandModelsWithPrice(
+  db: D1Database, year: number, brandCode: number
+): Promise<{ models: ModelPrice[]; validFrom: string; validTo: string }> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return { models: [], validFrom: "", validTo: "" };
+  const { results } = await db
+    .prepare(`SELECT m.code, m.name, ip.price, ip.valid_from AS validFrom, ip.valid_to AS validTo
+              FROM models m
+              JOIN insurance_prices ip ON ip.brand_code = m.brand_code AND ip.model_code = m.code
+                AND ip.year = ? AND ip.period = ?
+              WHERE m.brand_code = ? ORDER BY m.name`)
+    .bind(year, period, brandCode).all<{ code: number; name: string; price: number; validFrom: string; validTo: string }>();
+  const models = results.map((r) => ({ code: r.code, name: r.name, price: r.price }));
+  const validFrom = results.length ? results[0].validFrom : "";
+  const validTo = results.length ? results[0].validTo : "";
+  return { models, validFrom, validTo };
+}
+
+export async function yearSummary(db: D1Database, year: number): Promise<YearSummaryRow | null> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return null;
+  const row = await db
+    .prepare(`SELECT COALESCE(MIN(price),0) AS minPrice, COALESCE(MAX(price),0) AS maxPrice,
+                     COUNT(DISTINCT brand_code) AS brandCount, COUNT(*) AS modelCount,
+                     MIN(valid_from) AS validFrom, MIN(valid_to) AS validTo
+              FROM insurance_prices WHERE year = ? AND period = ?`)
+    .bind(year, period).first<YearSummaryRow>();
+  if (!row || row.modelCount === 0) return null;
+  return row;
+}
+
+export async function cpiIndex(db: D1Database, period: number): Promise<number | null> {
+  const row = await db.prepare("SELECT idx FROM cpi_index WHERE period = ?").bind(period).first<{ idx: number }>();
+  return row ? row.idx : null;
+}
+
+export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<SearchRow[]> {
+  const dir = f.sort === "price_asc" || f.sort === "retention_asc" ? "ASC" : "DESC";
+
+  if (f.sort === "retention_asc" || f.sort === "retention_desc") {
+    const pEnd = await latestCommonPeriod(db);
+    if (pEnd === null) return [];
+    const pStart = pEnd - 100;
+    const cpiEnd = await cpiIndex(db, pEnd);
+    const cpiStart = await cpiIndex(db, pStart);
+    if (!cpiEnd || !cpiStart) return [];
+    const { results } = await db
+      .prepare(`SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
+                       e.year, e.price, st.price AS startPrice
+                FROM insurance_prices e
+                JOIN insurance_prices st ON st.brand_code = e.brand_code AND st.model_code = e.model_code
+                  AND st.year = e.year AND st.period = ?
+                JOIN brands b ON b.code = e.brand_code
+                JOIN models m ON m.brand_code = e.brand_code AND m.code = e.model_code
+                WHERE e.period = ? AND st.price > 0
+                  AND (?1 IS NULL OR e.year  >= ?1) AND (?2 IS NULL OR e.year  <= ?2)
+                  AND (?3 IS NULL OR e.price >= ?3) AND (?4 IS NULL OR e.price <= ?4)
+                ORDER BY (CAST(e.price AS REAL) / st.price) ${dir}, b.name, m.name
+                LIMIT ?5 OFFSET ?6`
+        .replace(/\?1/g, "?").replace(/\?2/g, "?").replace(/\?3/g, "?")
+        .replace(/\?4/g, "?").replace(/\?5/g, "?").replace(/\?6/g, "?"))
+      .bind(pStart, pEnd,
+            f.yearMin ?? null, f.yearMin ?? null, f.yearMax ?? null, f.yearMax ?? null,
+            f.priceMin ?? null, f.priceMin ?? null, f.priceMax ?? null, f.priceMax ?? null,
+            f.limit, f.offset)
+      .all<{ bcode: number; bname: string; mcode: number; mname: string; year: number; price: number; startPrice: number }>();
+    return results.map((r) => {
+      const ratio = r.price / r.startPrice;
+      return {
+        year: r.year, brand: { code: r.bcode, name: r.bname }, model: { code: r.mcode, name: r.mname },
+        price: r.price, nominalChange: ratio - 1, realChange: ratio * (cpiStart / cpiEnd) - 1,
+        startPrice: r.startPrice, endPeriod: pEnd, startPeriod: pStart,
+      };
+    });
+  }
+
+  const pEnd = await latestPricePeriod(db);
+  if (pEnd === null) return [];
+  const { results } = await db
+    .prepare(`SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname, e.year, e.price
+              FROM insurance_prices e
+              JOIN brands b ON b.code = e.brand_code
+              JOIN models m ON m.brand_code = e.brand_code AND m.code = e.model_code
+              WHERE e.period = ?
+                AND (? IS NULL OR e.year  >= ?) AND (? IS NULL OR e.year  <= ?)
+                AND (? IS NULL OR e.price >= ?) AND (? IS NULL OR e.price <= ?)
+              ORDER BY e.price ${dir}, b.name, m.name
+              LIMIT ? OFFSET ?`)
+    .bind(pEnd,
+          f.yearMin ?? null, f.yearMin ?? null, f.yearMax ?? null, f.yearMax ?? null,
+          f.priceMin ?? null, f.priceMin ?? null, f.priceMax ?? null, f.priceMax ?? null,
+          f.limit, f.offset)
+    .all<{ bcode: number; bname: string; mcode: number; mname: string; year: number; price: number }>();
+  return results.map((r) => ({
+    year: r.year, brand: { code: r.bcode, name: r.bname }, model: { code: r.mcode, name: r.mname },
+    price: r.price, nominalChange: 0, realChange: 0, startPrice: 0, endPeriod: pEnd, startPeriod: 0,
+  }));
+}

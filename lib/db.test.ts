@@ -1,0 +1,70 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
+import * as db from "@/lib/db";
+
+const schema = readFileSync(path.resolve(__dirname, "../d1/migrations/0001_init.sql"), "utf8");
+
+// Seed: brand 3 "Ford"; models 143 "Focus", 200 "Fiesta"; year 2020;
+// prices at periods 202401 (older) and 202405 (latest). CPI at both.
+//
+// NOTE (deviation from task-3-brief.md Step 3, flagged in p2-task-3-report.md):
+// searchVehicles' retention_* path anchors its 12-month window at pStart = pEnd - 100
+// (YYYYMM arithmetic: exactly one calendar year before pEnd), per store.go's
+// SearchVehicles godoc ("12-month value change") and its own `pStart := pEnd - 100`.
+// With pEnd = 202405, pStart = 202305 — a period the brief's original fixture never
+// seeded, so the retention join/CPI lookup found nothing and the retention test failed
+// against a byte-for-byte faithful port. Added the 202305 anchor row below (mirroring
+// the existing 202401 "older" Focus price/CPI) so the window has data; every
+// brief-given assertion below is unchanged.
+function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
+  s.exec(`
+    INSERT INTO years (year) VALUES (2020);
+    INSERT INTO brands (code, name) VALUES (3, 'Ford');
+    INSERT INTO brand_years (year, brand_code) VALUES (2020, 3);
+    INSERT INTO models (brand_code, code, name) VALUES (3, 143, 'Focus'), (3, 200, 'Fiesta');
+    INSERT INTO model_years (year, brand_code, model_code) VALUES (2020, 3, 143), (2020, 3, 200);
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (3, 143, 2020, 202305, '2023-05-01', '2023-06-01', 100000),
+      (3, 143, 2020, 202401, '2024-01-01', '2024-02-01', 100000),
+      (3, 143, 2020, 202405, '2024-05-01', '2024-06-01', 135000),
+      (3, 200, 2020, 202405, '2024-05-01', '2024-06-01', 90000);
+    INSERT INTO cpi_index (period, idx) VALUES (202305, 1000.0), (202401, 1000.0), (202405, 1350.0);
+  `);
+}
+
+let D1: ReturnType<typeof makeTestD1>;
+beforeEach(() => { D1 = makeTestD1(schema, seed) as unknown as ReturnType<typeof makeTestD1>; });
+
+describe("lib/db raw queries", () => {
+  it("listYears returns years at the latest period, desc", async () => {
+    expect(await db.listYears(D1 as never)).toEqual([2020]);
+  });
+  it("listBrands returns brands at latest period for a year", async () => {
+    expect(await db.listBrands(D1 as never, 2020)).toEqual([{ code: 3, name: "Ford" }]);
+  });
+  it("listModels returns a brand's models for a year, by name", async () => {
+    expect(await db.listModels(D1 as never, 2020, 3)).toEqual([
+      { code: 200, name: "Fiesta" }, { code: 143, name: "Focus" },
+    ]);
+  });
+  it("currentPrice picks the newest period with its window", async () => {
+    expect(await db.currentPrice(D1 as never, 3, 143, 2020)).toEqual({
+      price: 135000, validFrom: "2024-05-01", validTo: "2024-06-01",
+    });
+  });
+  it("priceAt uses the half-open window", async () => {
+    expect(await db.priceAt(D1 as never, 3, 143, 2020, "2024-01-15")).toBe(100000);
+    expect(await db.priceAt(D1 as never, 3, 143, 2020, "2024-05-01")).toBe(135000);
+    expect(await db.priceAt(D1 as never, 3, 143, 2020, "2023-12-31")).toBeNull();
+  });
+  it("searchVehicles retention_desc computes nominal & real change", async () => {
+    const rows = await db.searchVehicles(D1 as never, { sort: "retention_desc", limit: 10, offset: 0 });
+    const focus = rows.find((r) => r.model.code === 143)!;
+    // nominal 135000/100000 - 1 = +0.35 ; real = 1.35*(1000/1350) - 1 = 0
+    expect(focus.nominalChange).toBeCloseTo(0.35, 10);
+    expect(focus.realChange).toBeCloseTo(0, 10);
+    expect(focus.startPrice).toBe(100000);
+  });
+});
