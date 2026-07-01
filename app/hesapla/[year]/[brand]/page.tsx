@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCatalogBrands, getCatalogModels } from "@/lib/catalog";
+import { getCatalogBrands, getBrandSummary } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { SITE_NAME } from "@/lib/site";
+import { HubModelList } from "@/components/HubModelList";
+import { JsonLd } from "@/components/JsonLd";
+import { formatCurrency, formatMonthYear } from "@/lib/format";
+import { SITE_URL, SITE_NAME } from "@/lib/site";
 
 // Rendered dynamically on every request — data is read live from the backend.
 // The Cloudflare deploy uses a read-only static-assets cache that can't store
@@ -29,23 +32,37 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function Page({ params }: { params: Params }) {
   const { year, brand } = await params;
-
-  const [brands, models] = await Promise.all([
+  const [brands, summary] = await Promise.all([
     getCatalogBrands(Number(year)),
-    getCatalogModels(Number(year), brand),
+    getBrandSummary(Number(year), brand),
   ]);
-
-  if (!models || models.length === 0) {
-    redirect(`/hesapla/${year}`);
-  }
-
   const brandItem = brands.find((b) => b.slug === brand);
-  if (!brandItem) {
+  if (!brandItem || !summary || summary.models.length === 0) {
     redirect(`/hesapla/${year}`);
   }
+
+  const prices = summary.models.map((m) => m.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const cheapest = summary.models.find((m) => m.price === min)!;
+  const priciest = summary.models.find((m) => m.price === max)!;
+
+  const itemListJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `${year} ${brandItem.name} modelleri`,
+    numberOfItems: summary.models.length,
+    itemListElement: summary.models.map((m, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}/hesapla/${year}/${brand}/${m.slug}`,
+      name: `${year} ${brandItem.name} ${m.name}`,
+    })),
+  };
 
   return (
-    <main className="mx-auto w-full max-w-xl space-y-5 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">
+      <JsonLd data={itemListJsonLd} />
       <Breadcrumbs
         items={[
           { name: "Ana sayfa", href: "/" },
@@ -53,7 +70,6 @@ export default async function Page({ params }: { params: Params }) {
           { name: brandItem.name, href: `/hesapla/${year}/${brand}` },
         ]}
       />
-
       <header className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">
           {year} {brandItem.name} Modelleri ve Güncel Piyasa Değerleri
@@ -63,19 +79,39 @@ export default async function Page({ params }: { params: Params }) {
         </p>
       </header>
 
-      <section aria-label="Modeller">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {year} {brandItem.name} · TSB kasko değer aralığı
+        </p>
+        <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
+          {formatCurrency(min)}
+          <span className="mx-1.5 font-medium text-muted-foreground">—</span>
+          {formatCurrency(max)}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {summary.models.length} model · en uygun:{" "}
+          <span className="font-medium text-secondary-foreground">{cheapest.name}</span> · en yüksek:{" "}
+          <span className="font-medium text-secondary-foreground">{priciest.name}</span> ·{" "}
+          <span className="font-medium text-secondary-foreground">{formatMonthYear(summary.valid_from)} dönemi</span>
+        </p>
+      </div>
+
+      <p className="text-[15px] leading-relaxed text-muted-foreground">
+        {year} model {brandItem.name} araçlarının güncel TSB kasko değerleri aşağıda. Bir model seçip
+        tramer kaydınızı girerek tramer etkili güncel piyasa değerini ve değerin aylara göre seyrini
+        görebilirsiniz.
+      </p>
+
+      <section aria-label="Modeller" className="space-y-2">
+        <h2 className="text-sm font-semibold text-foreground">Modeller — güncel değer</h2>
+        <HubModelList year={Number(year)} brandSlug={brand} models={summary.models} />
+      </section>
+
+      <section aria-label="Değere göre keşfet" className="space-y-2">
+        <h2 className="text-sm font-semibold text-foreground">Değere göre keşfet</h2>
         <ul className="flex flex-wrap gap-2">
-          {models.map((model) => (
-            <li key={model.slug}>
-              <Link
-                href={`/hesapla/${year}/${brand}/${model.slug}`}
-                prefetch={false}
-                className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary hover:bg-accent hover:text-accent-foreground transition-colors"
-              >
-                {model.name}
-              </Link>
-            </li>
-          ))}
+          <li><Link href="/bul/reel-degerini-koruyan-araclar" prefetch={false} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">Değerini en iyi koruyan araçlar</Link></li>
+          <li><Link href="/bul/en-yuksek-degerli-araclar" prefetch={false} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary">En yüksek değerli araçlar</Link></li>
         </ul>
       </section>
     </main>
