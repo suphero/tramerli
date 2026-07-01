@@ -30,6 +30,16 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ## ✅ Son tamamlananlar (bağlam)
 
+- **Faz 2-C — Hub zenginleştirme (2026-07-02 denetimiyle doğrulandı).** Yıl + marka hub'larında
+  stat kutuları (min–max TSB aralığı, marka/model sayısı, dönem damgası), giriş metni, fiyatlı
+  model listesi (`HubModelList`), `/bul` çapraz linkleri, marka hub'ında ItemList JSON-LD ve
+  landing'de `BrowseByYear` ("Tümünü gör" katlanır marka çipleri). Plandaki Go summary uçları
+  yerine D1 `getYearSummary`/`getBrandSummary` + Workers Cache (6s TTL) — D1 geçişiyle teslim
+  edildi; `docs/superpowers/plans/2026-07-01-hub-zenginlestirme.md` kutucukları bu yüzden boş.
+- **Teknik iyileştirme turu (2026-07-02).** OG kartı + twitter card (statik, Paylaş/Kaydet'in
+  öncüsü); sitemap shard'larına TSB dönemi `lastModified`; React `cache()` ile istek-içi D1
+  memoizasyonu (leaf 19→6, hub 11→5 sorgu) + finder slug çözümü paralel; API girdi doğrulaması
+  (negatif tramer değer şişirmesi kapandı); güvenlik başlıkları; lint/typecheck/`check` kapıları.
 - **Araç Bulucu (`/bul`).** Menü hub'ı + 4 taranabilir preset (reel değerini koruyan/kaybeden,
   en yüksek/düşük değerli). Backend `GET /catalog/search` (filtre + sort + offset sayfalama;
   filtresiz preset'ler için in-memory cache, 24s güvenlik TTL'i, deploy'da tazelenir). Reel =
@@ -49,14 +59,6 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### 🟢 Yüksek öncelik
-
-- [ ] **Faz 2-C — Hub zenginleştirme.** `/hesapla/[yıl]` ve `[yıl]/[marka]` hâlâ ince link
-      listesi — en büyük yapısal bahsi (programmatic) sınırlayan tek şey. Eklenecek: preset'e/
-      yıla özel **giriş metni**, **değer aralıkları/sayılar** (min–max TSB değeri, model sayısı),
-      güçlü **hub/spoke iç linkleme** + **`/bul` preset'lerine çapraz link**, ay/yıl tazelik
-      damgası. Altyapı hazır: backend'e küçük bir `summary` ucu eklenir (min/max/adet; tek DB
-      sorgusu, Worker'a yük bindirmez). Çıpa: sıfır scope riski, tamamen on-site, yüzlerce sayfaya
-      yayılır.
 
 - [ ] **Paylaş / Kaydet (PNG + link).** Hem `/hesapla` sonucunun hem Araç Bulucu listelerinin
       (örn. "değerini en iyi koruyan 10 araç") **kaynak-etiketli paylaşılabilir görseli** +
