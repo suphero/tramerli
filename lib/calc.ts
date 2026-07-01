@@ -22,6 +22,10 @@ export function calculate(currentPrice: number, tramers: Tramer[]): CalcResult {
     warnings.push("total tramer ratio exceeds 100%; value clamped to 0");
     totalRatio = 1;
   }
+  if (totalRatio < 0) {
+    warnings.push("total tramer ratio is negative; clamped to 0");
+    totalRatio = 0;
+  }
   const currentTramer = Math.round(currentPrice * totalRatio); // matches Go math.Round for positive values
   let valueWithTramer = currentPrice - currentTramer;
   if (valueWithTramer < 0) valueWithTramer = 0;
@@ -43,6 +47,7 @@ export function calculateSeries(history: MonthPriceInput[], tramers: DatedTramer
       if (t.date < m.validTo || isLast) ratio += t.amount / t.priceAtDate; // ISO string compare == chronological
     }
     if (ratio > 1) ratio = 1;
+    if (ratio < 0) ratio = 0;
     let tramerli = m.price - Math.round(m.price * ratio);
     if (tramerli < 0) tramerli = 0;
     out.push({ period: m.period, tramersiz: m.price, tramerli });

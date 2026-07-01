@@ -21,6 +21,13 @@ describe("calculate", () => {
     expect(r.valueWithTramer).toBe(0);
     expect(r.warnings).toHaveLength(1);
   });
+  it("clamps a negative total ratio to 0 and warns — value never exceeds current price", () => {
+    const r = calculate(100000, [{ priceAtDate: 100000, amount: -50000 }]);
+    expect(r.totalRatio).toBe(0);
+    expect(r.currentTramer).toBe(0);
+    expect(r.valueWithTramer).toBe(100000);
+    expect(r.warnings).toHaveLength(1);
+  });
 });
 
 describe("calculateSeries", () => {
@@ -33,5 +40,10 @@ describe("calculateSeries", () => {
     // Jan: tramer (2024-02-15) not < 2024-02-01 → no effect. Feb is last → counts.
     expect(s[0]).toEqual({ period: "2024-01-01", tramersiz: 100, tramerli: 100 });
     expect(s[1]).toEqual({ period: "2024-02-01", tramersiz: 120, tramerli: 60 });
+  });
+  it("clamps a negative ratio to 0 — tramerli never exceeds tramersiz", () => {
+    const s = calculateSeries(history, [{ date: "2024-01-15", priceAtDate: 100, amount: -50 }]);
+    expect(s[0]).toEqual({ period: "2024-01-01", tramersiz: 100, tramerli: 100 });
+    expect(s[1]).toEqual({ period: "2024-02-01", tramersiz: 120, tramerli: 120 });
   });
 });
