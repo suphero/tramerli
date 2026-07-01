@@ -33,6 +33,14 @@ export const metadata: Metadata = {
     locale: "tr_TR",
     type: "website",
   },
+  // og:image / twitter:image come from the app/opengraph-image.png file
+  // convention; X needs the explicit card type to render the large preview.
+  twitter: {
+    card: "summary_large_image",
+    title: "Arabam Kaç Para Eder? Tramer Etkili Araç Değerleme | Tramerli",
+    description:
+      "Tramer kaydınızı girin, aracınızın güncel piyasa değerini saniyeler içinde görün. Ücretsiz araç değerleme.",
+  },
 };
 
 const siteJsonLd = {
