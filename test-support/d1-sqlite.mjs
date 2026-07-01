@@ -23,6 +23,11 @@ export function makeTestD1(schemaSql, seedFn) {
       };
       return stmt;
     },
+    async batch(stmts) {
+      const out = [];
+      for (const stmt of stmts) out.push(await stmt.run());
+      return out;
+    },
     _sqlite: sqlite,
   };
 }
