@@ -22,13 +22,14 @@ export function fieldToSqlLiteral(raw) {
 export function tsvToInserts(table, columns, tsv, { chunkSize = 500 } = {}) {
   const lines = tsv.split("\n").filter((l) => l.length > 0);
   if (lines.length === 0) return "";
-  const colsList = columns.length === 1 ? "" : "(" + columns.join(", ") + ") ";
+  if (chunkSize < 1) throw new Error("tsvToInserts: chunkSize must be >= 1");
+  const cols = "(" + columns.join(", ") + ")";
   const statements = [];
   for (let i = 0; i < lines.length; i += chunkSize) {
     const rows = lines
       .slice(i, i + chunkSize)
       .map((line) => "(" + line.split("\t").map(fieldToSqlLiteral).join(", ") + ")");
-    statements.push(`INSERT INTO ${table} ${colsList}VALUES\n` + rows.join(",\n") + ";");
+    statements.push(`INSERT INTO ${table} ${cols} VALUES\n` + rows.join(",\n") + ";");
   }
   return statements.join("\n");
 }

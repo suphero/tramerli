@@ -35,9 +35,10 @@ describe("tsvToInserts", () => {
     const sql = tsvToInserts("years", ["year"], tsv, { chunkSize: 2 });
     expect(sql.match(/INSERT INTO/g)).toHaveLength(2);
   });
-  it("ignores trailing blank lines", () => {
-    const sql = tsvToInserts("years", ["year"], "1\n2\n");
-    expect(sql.match(/\(/g)).toHaveLength(2);
+  it("ignores trailing blank lines and always emits the column list", () => {
+    expect(tsvToInserts("years", ["year"], "1\n2\n")).toBe(
+      "INSERT INTO years (year) VALUES\n(1),\n(2);"
+    );
   });
   it("returns empty string for empty input", () => {
     expect(tsvToInserts("years", ["year"], "")).toBe("");
