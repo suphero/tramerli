@@ -10,6 +10,23 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Baseline hardening for every route. Deliberately NOT here: CSP (GA's
+  // inline bootstrap needs nonce work — do it as its own change) and HSTS
+  // (manage at the Cloudflare edge; includeSubDomains from app code could
+  // lock out unrelated subdomains).
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
