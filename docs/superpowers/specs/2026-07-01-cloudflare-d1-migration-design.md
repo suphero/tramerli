@@ -10,13 +10,14 @@ Kullanıcının seçtiği öncelik sırası: **sadelik / az operasyon**, **edge 
 (SEO sayfaları)**. Maliyet birincil sürücü *değil* (Cloudflare ücretli hesap zaten alındı).
 
 Bugün üç ayrı çalışan parça var: Next.js Worker (Cloudflare) → Go API (ayrı host) → Postgres
-(ayrı host). Hedef: **Go API sunucusunu ve Postgres'i tamamen emekliye ayırmak**; veriyi
-Cloudflare **D1**'e, API mantığını da hâlihazırda deploy edilen **Next.js Worker**'ın içine almak.
+(ayrı host) + GitHub Actions'ta günlük çalışan Go veri pipeline'ı. Hedef: **Go API sunucusunu,
+Postgres'i ve GitHub Actions pipeline'ını tamamen emekliye ayırmak** — `tramerli-backend` repo'su
+**komple arşivlenir**. Veri Cloudflare **D1**'e; API mantığı hâlihazırda deploy edilen **Next.js
+Worker**'ın içine; aylık veri güncelleme de bir **Cloudflare Cron Trigger Worker**'ına taşınır.
+Sonuç: her şey Cloudflare-native, host yok, GitHub Actions yok, Go yok.
 
 ## Amaç dışı (YAGNI)
 
-- Go veri pipeline'ını yeniden yazmak. Pipeline olgun (TSB arşiv polling, revizyon seçimi, CPI);
-  hiçbir yerde "host" edilmiyor, yalnız CI'da çalışıyor. **Go olarak kalır.**
 - ISR / durable cache (R2 + D1 KV cache) mimarisi. Bu spec veriyi D1'e taşır; cache stratejisi
   (`open-next.config.ts` read-only static cache) bugünkü haliyle kalır. R2/D1-cache upgrade'i ayrı iş.
 - Yeni ürün özelliği. Bu saf bir altyapı taşımasıdır; kullanıcıya görünür davranış **birebir aynı**
@@ -31,11 +32,13 @@ Bugün:  Tarayıcı ─HTTP→ Next.js Worker ─HTTP→ Go API ─→ Postgres
 Sonra:  Tarayıcı → Next.js Worker → /api/* route handler ┐
         Server components ───────────────────────────────┼→ env.DB (D1 binding)
         Sitemap'ler ─────────────────────────────────────┘
-        Go pipeline → (GitHub Actions) → wrangler d1 → D1
+        Ingestion Worker (Cron Trigger, aylık) ──────────→ env.DB (aynı D1)
 ```
 
-Tek Worker, tek deploy. Server component'ler ve sitemap'ler D1'i **doğrudan** (HTTP hop'suz)
-sorgular; tarayıcıya bakan uçlar **same-origin** route handler olur.
+Trafiği tek Next.js Worker karşılar; server component'ler ve sitemap'ler D1'i **doğrudan**
+(HTTP hop'suz) sorgular, tarayıcıya bakan uçlar **same-origin** route handler olur. Veri güncelleme
+ayrı, küçük bir **scheduled ingestion Worker**'ında yaşar (trafik sunmaz, cron ile çalışır, aynı D1
+binding'ini paylaşır). İki Worker da scale-to-zero, sıfır host/operasyon — "tek platform" bozulmaz.
 
 ### Reddedilen alternatifler
 - **Option B — ayrı API Worker + D1.** Go API'nin birebir TS Worker karşılığı; frontend eskisi gibi
@@ -68,11 +71,14 @@ kritik** (aşağıda Riskler).
 - İndeksli tahmini boyut **~300–400 MB** — D1'in **10 GB/DB** limitinin çok altında.
 - Büyüme: ayda ~79k satır (~5 MB). Yıllarca headroom.
 
-### İlk yükleme (seed)
-6.2M satır tek `wrangler d1 import` işlemine sığmaz. Strateji: **period başına ayrı SQL dosyası**
-(~79k satır/dosya) üretip sırayla `wrangler d1 execute --remote --file=...` ile yükle. Bir kerelik.
-Dimension tabloları (years/brands/models/junctions) küçük, tek dosyada. Yükleme sonrası satır
-sayıları Postgres'e karşı doğrulanır (Cutover'a bak).
+### İlk yükleme (seed) — mevcut migration'lardan, bir kerelik
+Geçmiş 75 ayın verisi `tramerli-backend/migrations/*_data_*.up.sql` içinde **zaten üretilmiş ve
+doğru**. İlk seed bu dosyaları yeniden kullanır: bir kerelik dönüştürme script'i (`COPY ... FROM
+stdin` → çok-satırlı `INSERT`) her period için bir D1 dosyası üretir, sırayla `wrangler d1 execute
+--remote --file=...` ile yüklenir (~79k satır/dosya, D1 batch limitleri içinde). Bu **atılabilir bir
+adım** — kalıcı olarak hiçbir yerde yaşamaz; xlsx yeniden parse edilmez. Sonuç: TS xlsx-parser'ın
+sorumluluğu yalnızca **ileriye dönük ayda bir yeni dosya**; geçmiş, kanıtlanmış veriden gelir.
+Yükleme sonrası satır sayıları Postgres'e karşı doğrulanır (Cutover'a bak).
 
 ## Bölüm 2 — API katmanı (Next.js içinde)
 
@@ -116,18 +122,33 @@ Frontend artık başka origin'e gitmediği için şunlar kalkar: `NEXT_PUBLIC_AP
 skaları ile reel değişim; SQLite'ta ifade edilebilir. `price_*` sıralaması düz. CPI window mantığı
 (`latestCommonPeriod`, `CPIIndex`) `lib/db.ts`'e taşınır.
 
-## Bölüm 3 — Pipeline & veri güncelleme (Go, CI'da kalır)
+## Bölüm 3 — Veri güncelleme (Cloudflare Cron Trigger Worker, TS)
 
-- Go pipeline'a **SQLite renderer** eklenir (`internal/pipeline`): mevcut `RenderSelfContained`
-  mantığının SQLite dialekti. `COPY ... FROM stdin` → çok-satırlı `INSERT`; `ON CONFLICT DO NOTHING`
-  SQLite'ta da var. Period başına **idempotent `DELETE period + INSERT`** korunur — bugünkü
-  re-migration modeli (`period=YYYYMM` re-migration anahtarı) aynen sürer.
-- Günlük CI:
-  - `data-update.yml`: yeni/revize ay tespiti (mevcut `cmd/fetchbuild` mantığı, değişmez) → yeni
-    ay SQL'i `wrangler d1 execute --remote --file=...` ile D1'e yüklenir.
-  - `cpi-update.yml`: yeni CPI period → aynı şekilde D1'e.
-- Şema değişiklikleri için `wrangler d1 migrations`. Go tarafındaki `cmd/migrate`, `internal/migrate`,
-  `schema_migrations` executor'ı **emekli** (D1 kendi migration mekanizmasını kullanır).
+Günlük GitHub Actions + Go pipeline yerine, **scheduled bir ingestion Worker** gelir. Frontend
+repo'sunda ayrı bir alt-dizin (`workers/ingest/`), kendi `wrangler.jsonc`'si, aynı D1 DB'sine
+binding, ve `[triggers] crons` ile günlük cron. Sorumlulukları (Go `cmd/fetchbuild` + `cmd/fetchcpi`
+karşılığı):
+
+- **TSB aylık veri:** arşiv endpoint'inden yeni/revize ayı tespit et. Ay→sorgu eşlemesi
+  (`?Year=Y&MonthId=M`, **`MonthId = dataMonth + 1`**, Aralık takvim yılını devreder) `internal/
+  dataupdate`'ten birebir taşınır. "Bu revizyon zaten yüklü mü?" kontrolü artık `migrations/` yerine
+  **D1 `source_files` tablosundan** okunur (year/month/revision zaten orada) — daha temiz.
+- **xlsx parse (TS):** yeni ayın `.xlsx`'i indirilir ve SheetJS (`xlsx` npm) ile parse edilir
+  (`internal/excel/reader.go` + `filename.go` / `SelectLatestRevisions` karşılığı: en yüksek
+  revizyonu seç). Bir ay = bir dosya (~4 MB, ~79k satır).
+- **D1 yazımı — idempotent, period başına:** `DELETE FROM insurance_prices WHERE period=?` → chunk'lı
+  `INSERT` (D1 bound-parametre limitleri için batch'leme; `db.batch()`), yeni dimension/junction'lar
+  `INSERT ... ON CONFLICT DO NOTHING`, `source_files` upsert. Bugünkü `period=YYYYMM` re-migration
+  modeli birebir korunur (bir ayı yeniden yüklemek güvenli).
+- **CPI (EVDS):** TCMB EVDS serisi `TP.GENENDEKS.T1` fetch edilir (`cmd/fetchcpi` karşılığı, saf
+  HTTP GET + JSON), yeni period varsa `cpi_index`'e upsert. `EVDS_API_KEY` bir Worker secret
+  (`wrangler secret put EVDS_API_KEY`).
+- **Şema:** `wrangler d1 migrations` ile yönetilir (Go `cmd/migrate` / `internal/migrate` /
+  `schema_migrations` emekli).
+
+Cron zamanlaması bugünküyle aynı ruhta (günlük); veri aylık değiştiği için cron son ~3 ayı kontrol
+eder ve yalnız yeni/revize period bulursa yazar (mevcut `-months 3` davranışı). Worker CPU/bellek
+limitleri için Riskler'e bak.
 
 ## Bölüm 4 — Yerel geliştirme (değişiyor)
 
@@ -139,9 +160,10 @@ D1 binding) Alpine/musl'da çalışmıyor. Karar: **yerel dev host'a (mac/glibc)
 - Yerel dev: host'ta `next dev` + OpenNext dev binding'leri (`initOpenNextCloudflareForDev()`,
   `SKIP_CLOUDFLARE_DEV` kaldırılır) + **yerel D1** (miniflare SQLite), bir dump'tan seed'lenir.
 - Yerel D1 seed script'i: prod D1'den (veya bir sabit örnek dump'tan) küçük bir alt küme yükler.
-- `Makefile` hedefleri güncellenir: `db-up`/`migrate`/`verify` Postgres yerine yerel D1'e karşı
-  çalışır ya da emekli edilir; `migrate-build` (raw xlsx → veri) Go tool olarak kalır.
-- Her iki repo'nun `CLAUDE.md`'si + kök `CLAUDE.md` yeni dev akışıyla güncellenir.
+- Kök `Makefile` + `docker-compose.yml` **emekli** (Postgres/backend/`migrate`/`migrate-build`
+  hedefleri artık yok; raw xlsx yerel akışı backend'le birlikte arşivlenir). Kök `tramerli/`
+  klasörü pratikte yalnız frontend repo'yu + statik mockup'ları tutar.
+- Frontend `CLAUDE.md` + kök `CLAUDE.md` yeni (tek repo, tek platform) akışıyla güncellenir.
 
 ## Bölüm 5 — Brand-hub CPU düzeltmesi (bu spec'e dahil)
 
@@ -152,15 +174,18 @@ sayfaları elden geçirdiği için aynı anda:
   böylece tek istekte render edilen satır sayısı Worker CPU bütçesinde kalır.
 - Referans: `memory/tramerli-worker-cpu-bounded-lists` (leaf düzeltildi, brand hub latent).
 
-## Bölüm 6 — Backend repo'nun akıbeti
+## Bölüm 6 — Backend repo'nun akıbeti: komple arşiv
 
-`tramerli-backend` **pipeline-only** repo'ya döner:
-- **Kalır:** `cmd/pipeline`, `cmd/fetchbuild`, `cmd/fetchcpi`, `internal/excel`, `internal/pipeline`
-  (+ yeni SQLite renderer), `internal/dataupdate`, `internal/domain` (Slugify Go tarafında da
-  kalabilir; pipeline referansı için).
-- **Emekli:** `cmd/api`, `cmd/migrate`, `internal/api`, `internal/db`, `internal/migrate`,
-  `Dockerfile` (API image), `docker-compose` backend servisi.
-- Backend `CLAUDE.md` yeni rolü yansıtacak şekilde güncellenir.
+`tramerli-backend` **tamamen arşivlenir** (GitHub'da read-only archive; silinmez — geçmiş/referans
+için durur). Yeni sistemde hiçbir parçası çalışmaz:
+- API sunucusu (`cmd/api`, `internal/api`, `internal/db`), migrate executor (`cmd/migrate`,
+  `internal/migrate`), Dockerfile, CI workflow'ları (`data-update.yml`, `cpi-update.yml`, `ci.yml`)
+  — hepsi emekli.
+- Pipeline mantığı (`internal/dataupdate` ay↔sorgu eşlemesi, `internal/excel` xlsx/revizyon
+  kuralları, `cmd/fetchcpi` EVDS) **TS'e taşınır** (Bölüm 3, ingestion Worker). Go kodu referans
+  kaynağı olarak arşivde kalır ama artık çalıştırılmaz.
+- Geçmiş verinin kendisi (`migrations/*_data_*.up.sql`) ilk seed için bir kez kullanılır (Bölüm 1),
+  sonra D1 tek doğruluk kaynağıdır.
 
 ## Bölüm 7 — Cutover planı
 
@@ -171,15 +196,27 @@ Trafik düşük / lansman öncesi (monetizasyon yok), big-bang uygun ve düşük
    karşılığı bir D1 doğrulama script'i.
 3. Frontend'i D1'e çevir (route handler + server-component D1 katmanı), staging'de doğrula
    (`npm run preview` / wrangler).
-4. Deploy; smoke test (ana sayfa, bir hesapla-leaf, bir bul-preset, sitemap).
-5. Go API + Postgres host'larını kapat. Backend repo'yu pipeline-only'ye indir.
+4. Ingestion Worker'ı deploy et; bir cron çalıştırmasını manuel tetikleyip (`wrangler` scheduled
+   test) yeni ayı D1'e yazdığını ve idempotent olduğunu doğrula.
+5. Frontend'i deploy et; smoke test (ana sayfa, bir hesapla-leaf, bir bul-preset, sitemap).
+6. Go API + Postgres host'larını kapat. `tramerli-backend` repo'sunu **arşivle**.
 
 ## Bölüm 8 — Riskler ve önlemler
 
 - **D1 satır-okuma faturası/gecikme.** En riskli sorgu `/bul` araması: en güncel period'un ~79k
   satırını sort için tarar. Önlem: preset (filtresiz) sonuçları ve yıl özetlerini **cache'le**
   (Cache API / KV; bugün Go'da 24h in-memory cache zaten var, davranış korunur). İndeksler şart.
-- **İlk seed batch'leme.** 6.2M satır tek işlemde gitmez → period başına dosya (yukarıda). Bir kerelik.
+- **xlsx parse Worker'da (en dikkat edilecek yeni risk).** Bir xlsx'i Worker içinde SheetJS ile
+  parse etmek bellek (128 MB) ve CPU (paid scheduled Worker'da `limits.cpu_ms` ile 5 dk'ya kadar)
+  yer. ~4 MB dosya / ~79k satır sınırda ama olası. **Risk azaltıcı:** geçmiş 75 ay xlsx'ten değil,
+  hazır migration'lardan seed'lenir (Bölüm 1) → parser yalnız ayda bir yeni dosyayla test edilir; bir
+  ay patlarsa tek ay etkilenir. **Fallback:** parser Worker limitine takılırsa aynı TS ingestion kodu
+  bir Node scheduled job (küçük CF Container ya da geçici olarak GitHub Action) olarak koşabilir —
+  Go'ya dönmeden.
+- **D1 toplu yazım limitleri.** ~79k satırlık aylık ekleme tek statement'a sığmaz (SQLite bound-param
+  ve D1 batch limitleri) → chunk'lı `db.batch()`. Bir kerelik seed de period başına dosyayla batch'li.
+- **İlk seed hacmi.** 6.2M satır tek `wrangler d1 import`'a sığmaz → period başına dosya, sırayla
+  (yukarıda). Bir kerelik, atılabilir script.
 - **D1 olgunluğu.** Görece genç ürün; limitler (per-query response boyutu, row-read) izlenir.
   Sorgular LIMIT'li ve indeksli tutulur; büyük tam-tablo taramasından kaçınılır.
 - **Cutover sırasında iki veri kaynağı.** Kısa süreli Postgres+D1 paralel; parite doğrulamasıyla
@@ -200,8 +237,11 @@ Trafik düşük / lansman öncesi (monetizasyon yok), big-bang uygun ve düşük
 
 ## Kilitlenen kararlar
 
-- Mimari: **Option A** (tek Next.js Worker + D1).
-- Pipeline: **Go, CI'da kalır** (SQLite renderer eklenir).
-- Yerel dev: **host'a taşınır**; compose Postgres/backend emekli.
+- Mimari: **Option A** (Next.js Worker trafiği karşılar + D1).
+- Veri güncelleme: **Cloudflare Cron Trigger Worker (TS)** — `workers/ingest/`, ayrı Worker,
+  aynı D1. GitHub Actions + Go pipeline emekli.
+- Backend repo: **komple arşiv** (pipeline-only değil). Pipeline mantığı TS'e taşınır.
+- İlk seed: mevcut `migrations/*_data_*.up.sql`'ten bir kerelik dönüştürme (xlsx yeniden parse yok).
+- Yerel dev: **host'a taşınır**; compose + kök Makefile emekli.
 - Brand-hub CPU düzeltmesi: **bu spec'e dahil**.
 - Cutover: **big-bang** (düşük trafik).
