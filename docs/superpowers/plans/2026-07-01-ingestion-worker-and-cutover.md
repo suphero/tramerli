@@ -824,6 +824,13 @@ git commit -m "feat(ingest): scheduled orchestration (TSB + CPI → D1)"
 
 > **Confirmation gate:** This task creates/loads the production D1, deploys both Workers, and takes the app live on D1. Confirm with the user before starting. Keep the Go backend + Postgres running until Step 6 so rollback is trivial (revert the frontend deploy).
 
+> **⚠️ Harden the loader BEFORE the first `--remote` run (Plan 1 final-review carry-overs).** `seed-load.mjs`/`verify-d1.mjs` were only exercised `--local` in Plan 1. Remote D1 is rate-limited and a connection can drop mid-load, so before Step 1:
+> - **Make `seed-load.mjs` idempotent/resumable** — it currently has no `ON CONFLICT`, so a re-run after a partial remote load fails with `UNIQUE constraint failed`. Add per-period `DELETE FROM insurance_prices WHERE period=?` before insert (matches the ingestion pattern in Bölüm 3) + `INSERT OR IGNORE` for dimensions, or skip any period file whose remote row-count already matches the manifest, or reset-then-load.
+> - **Add an empty-results guard + a one-line diagnostic** in `verify-d1.mjs` (`JSON.parse(out)[0].results[0]` throws cryptically on an empty/malformed remote response; M6/M7).
+> - **Widen `verify-d1.mjs` beyond counts**: add a `cpi_index` value check and a `source_files` business-key (year,month,revision) spot check — the latest-period count|sum aggregate never touches those two tables.
+> - Then **smoke-test one small period file** end-to-end with `--remote` (load + `verify-d1.mjs --remote`) before loading all 82 — this also surfaces the row-read billing of a 6M-row remote `COUNT(*)` once.
+> - Note: seeded `source_files.id`/`imported_at` are regenerated (spec-sanctioned); don't treat seeded `imported_at` as a real import time.
+
 - [ ] **Step 1: Seed the remote D1** — with Postgres still up and migrated (Plan 1 Task 3 Step 1) and the seed built (`node scripts/seed-build.mjs`), load remote and verify:
 
 ```bash
