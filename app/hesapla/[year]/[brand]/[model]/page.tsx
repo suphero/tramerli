@@ -87,35 +87,36 @@ export default async function Page({ params }: { params: Params }) {
       </header>
 
       {v.years && v.years.length > 1 && (
-        <nav aria-label="Bu modelin diğer yılları" className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Diğer yıllar</h2>
-          <ul className="flex flex-wrap gap-2">
-            {v.years
-              .slice()
-              .sort((a, b) => b - a)
-              .map((y) =>
-                y === v.year ? (
-                  <li key={y}>
-                    <span
-                      aria-current="page"
-                      className="inline-block rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-semibold text-primary"
-                    >
-                      {y}
-                    </span>
-                  </li>
-                ) : (
-                  <li key={y}>
-                    <Link
-                      href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
-                      prefetch={false}
-                      className="inline-block rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
-                    >
-                      {y}
-                    </Link>
-                  </li>
-                ),
-              )}
-          </ul>
+        <nav
+          aria-label="Bu modelin diğer yılları"
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5"
+        >
+          <span className="mr-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Diğer yıllar
+          </span>
+          {v.years
+            .slice()
+            .sort((a, b) => b - a)
+            .map((y) =>
+              y === v.year ? (
+                <span
+                  key={y}
+                  aria-current="page"
+                  className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+                >
+                  {y}
+                </span>
+              ) : (
+                <Link
+                  key={y}
+                  href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+                  prefetch={false}
+                  className="inline-block rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+                >
+                  {y}
+                </Link>
+              ),
+            )}
         </nav>
       )}
 
