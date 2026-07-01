@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getCatalogBrands, getBrandSummary } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HubModelList } from "@/components/HubModelList";
+import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
@@ -78,6 +79,12 @@ export default async function Page({ params }: { params: Params }) {
           Model seçerek güncel piyasa değerini ve tramer etkisini hesaplayın.
         </p>
       </header>
+
+      <YearSwitcher
+        years={summary.years}
+        current={Number(year)}
+        hrefForYear={(y) => `/hesapla/${y}/${brand}`}
+      />
 
       <div className="rounded-xl border border-border bg-card p-4">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

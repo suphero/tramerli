@@ -106,7 +106,12 @@ export type YearSummary = {
   valid_to: string;
 };
 export type BrandModel = { code: number; name: string; slug: string; price: number };
-export type BrandSummary = { models: BrandModel[]; valid_from: string; valid_to: string };
+export type BrandSummary = {
+  models: BrandModel[];
+  valid_from: string;
+  valid_to: string;
+  years: number[];
+};
 
 export async function getYearSummary(year: number): Promise<YearSummary | null> {
   return get<YearSummary>(`/catalog/${year}/summary`);

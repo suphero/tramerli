@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getVehicle, getCatalogModels, getPriceHistory } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
@@ -86,39 +87,11 @@ export default async function Page({ params }: { params: Params }) {
         </h1>
       </header>
 
-      {v.years && v.years.length > 1 && (
-        <nav
-          aria-label="Bu modelin diğer yılları"
-          className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5"
-        >
-          <span className="mr-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Diğer yıllar
-          </span>
-          {v.years
-            .slice()
-            .sort((a, b) => b - a)
-            .map((y) =>
-              y === v.year ? (
-                <span
-                  key={y}
-                  aria-current="page"
-                  className="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
-                >
-                  {y}
-                </span>
-              ) : (
-                <Link
-                  key={y}
-                  href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
-                  prefetch={false}
-                  className="inline-block rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  {y}
-                </Link>
-              ),
-            )}
-        </nav>
-      )}
+      <YearSwitcher
+        years={v.years}
+        current={v.year}
+        hrefForYear={(y) => `/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+      />
 
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
