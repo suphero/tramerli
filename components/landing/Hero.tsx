@@ -9,7 +9,7 @@ export function Hero() {
             <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gold">
               Ücretsiz Araç Değerleme
             </span>
-            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-[#C7D2E0]">
+            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-navy-chip-foreground">
               Resmî TSB değerleriyle
             </span>
           </span>
@@ -18,7 +18,7 @@ export function Hero() {
             <br />
             <span className="text-gold">kaç para eder?</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-[#B9C6D8] lg:mx-0">
+          <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-navy-body-foreground lg:mx-0">
             Tramer kaydı aracınızın değerini ne kadar düşürdü? Aracınızı seçin, resmî TSB değerine
             dayalı güncel piyasa değerini saniyeler içinde, satış baskısı olmadan görün.
           </p>
