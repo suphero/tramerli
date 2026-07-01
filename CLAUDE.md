@@ -66,12 +66,13 @@ The Cloudflare deploy (`open-next.config.ts`) uses a **read-only static-assets i
 It can serve pages *prerendered at build* but **cannot store runtime output**, so there is **no ISR**
 here. Consequences, by route:
 
-- **Static (prerendered at build):** `/`, `/rehber`, and `/rehber/[slug]` (the latter via
+- **Static (prerendered at build):** `/rehber` and `/rehber/[slug]` (the latter via
   `generateStaticParams()` + `export const dynamicParams = false` — out-of-range slugs 404).
-- **`force-dynamic` (live from backend on every request):** all data-driven routes —
-  `/hesapla/[year]`, `/hesapla/[year]/[brand]`, `/hesapla/[year]/[brand]/[model]`, `/bul/[slug]`,
-  and the dynamic sitemaps. These carry `export const dynamic = "force-dynamic"`. Backend data
-  updates therefore appear immediately with no revalidation.
+- **`force-dynamic` (read live from D1 on every request):** all data-driven routes —
+  `/` (renders `BrowseByYear` from D1, so it must be dynamic — a static prerender has no request
+  context for the `DB` binding), `/hesapla/[year]`, `/hesapla/[year]/[brand]`,
+  `/hesapla/[year]/[brand]/[model]`, `/bul/[slug]`, and the dynamic sitemaps. These carry
+  `export const dynamic = "force-dynamic"`. Data updates therefore appear immediately with no revalidation.
 - **`/hesapla`** is a client component — a static shell that hydrates into the interactive calculator.
 
 `app/api/revalidate/route.ts` (`revalidateTag`) exists but is dormant; it becomes useful only after
