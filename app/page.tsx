@@ -5,6 +5,7 @@ import { WhyTramerli } from "@/components/landing/WhyTramerli";
 import { Faq } from "@/components/landing/Faq";
 import { ClosingCTA } from "@/components/landing/ClosingCTA";
 import { JsonLd } from "@/components/JsonLd";
+import { BrowseByYear } from "@/components/BrowseByYear";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { FAQ } from "@/lib/faq";
 
@@ -44,6 +45,7 @@ export default function Page() {
       <HowItWorks />
       <WhyTramerli />
       <Faq />
+      <BrowseByYear />
       <ClosingCTA />
     </main>
   );
