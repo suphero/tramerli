@@ -78,11 +78,14 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       const a = document.createElement("a");
       a.href = url; a.download = fileName;
       document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
-      trackShare("image", labels);
+      // Safari: indirme motoru blob'u okumadan revoke edilirse dosya boş iner —
+      // revoke'u bir sonraki tick'e ertele.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       setDownloadError(true);
+      return;
     }
+    trackShare("image", labels);
   }
 
   async function shareNative() {
