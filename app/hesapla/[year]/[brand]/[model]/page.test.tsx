@@ -14,7 +14,7 @@ vi.mock("@/lib/catalog", () => ({
 }));
 vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: () => <div data-testid="calc" /> }));
 
-import Page from "./page";
+import Page, { generateMetadata } from "./page";
 
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
@@ -50,4 +50,32 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   expect(siblingLinks.length).toBeLessThanOrEqual(24);
 
   expect(screen.getByRole("link", { name: /tüm modeller/i })).toHaveAttribute("href", "/hesapla/2020/bmw");
+});
+
+it("generateMetadata sets the dynamic og image for the vehicle", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({}),
+  });
+  const og = (md.openGraph?.images as { url: string }[])[0];
+  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
+});
+
+it("generateMetadata carries valid t params into the og image URL", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({ t: ["2024-01-15:50000", "junk"] }),
+  });
+  const og = (md.openGraph?.images as { url: string }[])[0];
+  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i&t=2024-01-15%3A50000");
 });

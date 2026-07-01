@@ -7,6 +7,7 @@ import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
+import { parseTramerParams, serializeTramerParams } from "@/lib/share";
 import Link from "next/link";
 
 // Rendered dynamically on every request — data is read live from the backend.
@@ -25,9 +26,13 @@ export const dynamic = "force-dynamic";
 const MAX_SIBLING_MODELS = 18;
 
 type Params = Promise<{ year: string; brand: string; model: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata(
+  { params, searchParams }: { params: Params; searchParams: SearchParams }
+): Promise<Metadata> {
   const { year, brand, model } = await params;
+  const sp = await searchParams;
   const v = await getVehicle(Number(year), brand, model);
   if (!v) {
     return {
@@ -35,12 +40,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     };
   }
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
+  const qs = serializeTramerParams(parseTramerParams(sp.t));
+  const ogUrl = `/api/og?year=${year}&brand=${v.brand.slug}&model=${v.model.slug}${qs ? `&${qs}` : ""}`;
   return {
     title: `${year} ${v.brand.name} ${v.model.name} Kaç Para Eder? Güncel Tramerli Değeri | ${SITE_NAME}`,
     description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko baz alınarak hesaplanan tramer etkili araç değeri.`,
     alternates: {
-      canonical: canonicalPath,
+      canonical: canonicalPath, // canonical TEMİZ kalır — t taşınmaz
     },
+    openGraph: { images: [{ url: ogUrl, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
 
