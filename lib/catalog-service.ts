@@ -144,18 +144,32 @@ export async function getBrandSummaryOut(d: D1Database, year: number, brandSlug:
 
 export async function searchSlugged(d: D1Database, f: db.SearchFilters): Promise<FinderRowOut[]> {
   const rows = await db.searchVehicles(d, f);
-  const brandSlugByYear = new Map<number, Map<number, string>>();
-  const modelSlugByYB = new Map<string, Map<number, string>>();
+
+  // Resolve slug maps for every distinct year and (year, brand) pair in
+  // parallel. The row loop used to await these lazily one by one, so a mixed
+  // 25-row page paid up to 1 + years + pairs SEQUENTIAL D1 round trips
+  // (~22-26 on the /bul presets); now they all fly at once.
+  const years = [...new Set(rows.map((r) => r.year))];
+  const pairKeys = [...new Set(rows.map((r) => `${r.year}:${r.brand.code}`))];
+  const [brandEntries, modelEntries] = await Promise.all([
+    Promise.all(
+      years.map(async (y) => [y, slugMaps(await db.listBrands(d, y)).slugByCode] as const)
+    ),
+    Promise.all(
+      pairKeys.map(async (k) => {
+        const [y, b] = k.split(":").map(Number);
+        return [k, slugMaps(await db.listModels(d, y, b)).slugByCode] as const;
+      })
+    ),
+  ]);
+  const brandSlugByYear = new Map(brandEntries);
+  const modelSlugByYB = new Map(modelEntries);
+
   const out: FinderRowOut[] = [];
   for (const row of rows) {
-    let bm = brandSlugByYear.get(row.year);
-    if (!bm) { bm = slugMaps(await db.listBrands(d, row.year)).slugByCode; brandSlugByYear.set(row.year, bm); }
-    const key = `${row.year}:${row.brand.code}`;
-    let mm = modelSlugByYB.get(key);
-    if (!mm) { mm = slugMaps(await db.listModels(d, row.year, row.brand.code)).slugByCode; modelSlugByYB.set(key, mm); }
-    const bSlug = bm.get(row.brand.code);
-    const mSlug = mm.get(row.model.code);
-    if (!bSlug || !mSlug) continue;
+    const bSlug = brandSlugByYear.get(row.year)?.get(row.brand.code);
+    const mSlug = modelSlugByYB.get(`${row.year}:${row.brand.code}`)?.get(row.model.code);
+    if (!bSlug || !mSlug) continue; // unresolvable slug (data drift) — drop the row
     out.push({
       year: row.year,
       brand: { code: row.brand.code, name: row.brand.name, slug: bSlug },
