@@ -1,10 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { getYears, getBrands, getModels, calculate } from "@/lib/api";
 
 describe("api client (year-first)", () => {
-  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_API_URL", "http://api.test"));
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -12,7 +10,7 @@ describe("api client (year-first)", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [2026, 2012] });
     vi.stubGlobal("fetch", fetchMock);
     const years = await getYears();
-    expect(fetchMock).toHaveBeenCalledWith("http://api.test/years");
+    expect(fetchMock).toHaveBeenCalledWith("/api/years");
     expect(years).toEqual([2026, 2012]);
   });
 
@@ -20,7 +18,7 @@ describe("api client (year-first)", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ code: 3, name: "ALFA" }] });
     vi.stubGlobal("fetch", fetchMock);
     const brands = await getBrands(2012);
-    expect(fetchMock).toHaveBeenCalledWith("http://api.test/years/2012/brands");
+    expect(fetchMock).toHaveBeenCalledWith("/api/years/2012/brands");
     expect(brands).toEqual([{ code: 3, name: "ALFA" }]);
   });
 
@@ -28,7 +26,7 @@ describe("api client (year-first)", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [{ code: 210, name: "147" }] });
     vi.stubGlobal("fetch", fetchMock);
     const models = await getModels(2012, 3);
-    expect(fetchMock).toHaveBeenCalledWith("http://api.test/years/2012/brands/3/models");
+    expect(fetchMock).toHaveBeenCalledWith("/api/years/2012/brands/3/models");
     expect(models).toEqual([{ code: 210, name: "147" }]);
   });
 
@@ -45,7 +43,7 @@ describe("api client (year-first)", () => {
     vi.stubGlobal("fetch", fetchMock);
     await calculate({ brand_code: 3, model_code: 1, year: 2012, tramers: [] });
     const [url, opts] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://api.test/calculate");
+    expect(url).toBe("/api/calculate");
     expect(opts.method).toBe("POST");
   });
 });

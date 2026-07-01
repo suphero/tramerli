@@ -21,9 +21,8 @@ export type CalcResult = {
 };
 
 function baseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_API_URL;
-  if (!url) throw new Error("NEXT_PUBLIC_API_URL is not set");
-  return url.replace(/\/$/, "");
+  // Same-origin Next.js route handlers now back the browser client.
+  return "/api";
 }
 
 async function getJSON<T>(path: string): Promise<T> {
