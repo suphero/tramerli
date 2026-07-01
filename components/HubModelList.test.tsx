@@ -15,4 +15,17 @@ describe("HubModelList", () => {
     expect(link).toHaveAttribute("href", "/hesapla/2020/toyota/corolla");
     expect(screen.getByText(/1\.290\.000/)).toBeInTheDocument();
   });
+
+  it("renders only the first 50 rows initially when the list is large", () => {
+    const models = Array.from({ length: 120 }, (_, i) => ({
+      code: i + 1,
+      name: `M${i + 1}`,
+      slug: `m-${i + 1}`,
+      price: 1000 + i,
+    }));
+    render(<HubModelList year={2020} brandSlug="ford" models={models} />);
+    const links = screen.getAllByRole("link");
+    expect(links.length).toBe(50);
+    expect(screen.getByRole("button", { name: /tümünü göster/i })).toBeInTheDocument();
+  });
 });
