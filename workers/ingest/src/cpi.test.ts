@@ -22,10 +22,14 @@ describe("upsertCpi", () => {
   const schema = readFileSync(path.resolve(__dirname, "../../../d1/migrations/0001_init.sql"), "utf8");
   let D1: ReturnType<typeof makeTestD1>;
   beforeEach(() => { D1 = makeTestD1(schema); });
-  it("inserts then updates the same period", async () => {
+  it("inserts new periods but never overwrites an existing one", async () => {
     await upsertCpi(D1 as never, [{ period: 202601, idx: 3683.83 }]);
-    await upsertCpi(D1 as never, [{ period: 202601, idx: 3700 }]);
+    // second run: same period with a different idx (must be IGNORED) + a genuinely new period (must be ADDED)
+    await upsertCpi(D1 as never, [{ period: 202601, idx: 3700 }, { period: 202602, idx: 3750 }]);
     const s = (D1 as never as { _sqlite: import("better-sqlite3").Database })._sqlite;
-    expect(s.prepare("SELECT idx FROM cpi_index WHERE period=202601").get()).toEqual({ idx: 3700 });
+    expect(s.prepare("SELECT period, idx FROM cpi_index ORDER BY period").all()).toEqual([
+      { period: 202601, idx: 3683.83 }, // preserved, not overwritten
+      { period: 202602, idx: 3750 },    // new period added
+    ]);
   });
 });

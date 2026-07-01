@@ -32,10 +32,14 @@ export async function fetchCpi(key: string, startDate: string, endDate: string):
   return parseEVDS(await res.text(), EVDS_FIELD);
 }
 
+// Append-only: a settled month's genel-TÜFE is final, so existing periods are
+// NEVER overwritten (DO NOTHING) — only genuinely new months are inserted. This
+// protects already-ingested inflation data from being clobbered by the daily
+// refetch window (or a transient bad EVDS response).
 export async function upsertCpi(db: D1Database, rows: CpiRow[]): Promise<void> {
   if (rows.length === 0) return;
   const stmts = rows.map((r) =>
-    db.prepare("INSERT INTO cpi_index (period, idx) VALUES (?, ?) ON CONFLICT (period) DO UPDATE SET idx=excluded.idx")
+    db.prepare("INSERT INTO cpi_index (period, idx) VALUES (?, ?) ON CONFLICT (period) DO NOTHING")
       .bind(r.period, r.idx)
   );
   await db.batch(stmts);
