@@ -1,6 +1,14 @@
 import "server-only";
 // Server-only D1 query layer. Ports tramerli-backend/internal/db/store.go.
 // Every function takes the D1 binding explicitly (injected in tests).
+//
+// The hottest lookups (latestPricePeriod, listBrands, listModels) are wrapped
+// in React cache(): within one RSC render they run at most once per argument
+// tuple — slug resolution re-fetches them for every service call otherwise.
+// Outside a render (route handlers, vitest) cache() is a passthrough, so
+// behavior is identical there. Memoization keys include the `db` reference;
+// getDb() returns the same binding object within a request, so keys are stable.
+import { cache } from "react";
 import type { D1Database } from "@cloudflare/workers-types";
 
 export type Brand = { code: number; name: string };
@@ -28,10 +36,10 @@ async function scalarInt(db: D1Database, sql: string, ...args: unknown[]): Promi
   return Number(row?.v ?? 0);
 }
 
-export async function latestPricePeriod(db: D1Database): Promise<number | null> {
+export const latestPricePeriod = cache(async (db: D1Database): Promise<number | null> => {
   const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM insurance_prices");
   return p > 0 ? p : null;
-}
+});
 
 export async function latestCommonPeriod(db: D1Database): Promise<number | null> {
   const p = await scalarInt(
@@ -51,7 +59,7 @@ export async function listYears(db: D1Database): Promise<number[]> {
   return results.map((r) => r.year);
 }
 
-export async function listBrands(db: D1Database, year: number): Promise<Brand[]> {
+export const listBrands = cache(async (db: D1Database, year: number): Promise<Brand[]> => {
   const period = await latestPricePeriod(db);
   if (period === null) return [];
   const { results } = await db
@@ -60,16 +68,16 @@ export async function listBrands(db: D1Database, year: number): Promise<Brand[]>
               WHERE ip.year = ? AND ip.period = ? ORDER BY b.name`)
     .bind(year, period).all<Brand>();
   return results;
-}
+});
 
-export async function listModels(db: D1Database, year: number, brandCode: number): Promise<Model[]> {
+export const listModels = cache(async (db: D1Database, year: number, brandCode: number): Promise<Model[]> => {
   const { results } = await db
     .prepare(`SELECT m.code, m.name FROM models m
               JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code
               WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name`)
     .bind(year, brandCode).all<Model>();
   return results;
-}
+});
 
 export async function priceAt(
   db: D1Database, brand: number, model: number, year: number, date: string

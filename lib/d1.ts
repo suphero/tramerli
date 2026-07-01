@@ -3,6 +3,9 @@ import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database } from "@cloudflare/workers-types";
 
+// NOTE: lib/db.ts memoizes hot queries per request with React cache(), keyed
+// partly on the binding object returned here — keep this returning the raw,
+// reference-stable `env.DB` (no per-call wrappers), or memoization breaks.
 export function getDb(): D1Database {
   const { env } = getCloudflareContext();
   const dbBinding = (env as { DB?: D1Database }).DB;

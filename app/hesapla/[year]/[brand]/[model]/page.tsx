@@ -57,8 +57,10 @@ export default async function Page({ params }: { params: Params }) {
     permanentRedirect(`/hesapla/${year}/${v.brand.slug}/${v.model.slug}`);
   }
 
-  const catalogModels = await getCatalogModels(v.year, v.brand.slug);
-  const priceHistory = await getPriceHistory(v.year, v.brand.slug, v.model.slug);
+  const [catalogModels, priceHistory] = await Promise.all([
+    getCatalogModels(v.year, v.brand.slug),
+    getPriceHistory(v.year, v.brand.slug, v.model.slug),
+  ]);
 
   const siblingModels = catalogModels.filter((m) => m.slug !== v.model.slug);
   const shownSiblings = siblingModels.slice(0, MAX_SIBLING_MODELS);

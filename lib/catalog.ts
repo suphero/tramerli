@@ -1,4 +1,11 @@
 import "server-only";
+// Page-facing reads are wrapped in React cache(): generateMetadata and the
+// page component call the same functions in one render (e.g. getVehicle on
+// the leaf page), and per-request memoization dedupes that to a single run.
+// Keys are the primitive arguments. Distinct from `cached()` (Workers Cache
+// API), which persists across requests with a TTL — cache() lives for one
+// render only and is a passthrough outside RSC (route handlers, tests).
+import { cache } from "react";
 import type { MonthPrice } from "@/lib/api";
 import { getDb } from "@/lib/d1";
 import * as svc from "@/lib/catalog-service";
@@ -21,27 +28,31 @@ export type UrlPair = { brand_slug: string; model_slug: string };
 // (e.g. 2005) and pick up a new model year automatically — no yearly code bump.
 // Defensive: dedupe, drop non-integers and sort ascending so the output is
 // stable regardless of D1 ordering.
-export async function getCatalogYears(): Promise<number[]> {
+export const getCatalogYears = cache(async (): Promise<number[]> => {
   return cached("catalog-years", CATALOG_TTL_SECONDS, async () => {
     const years = await svc.getYearsList(getDb());
     return [...new Set(years)].filter((y) => Number.isInteger(y)).sort((a, b) => a - b);
   });
-}
-export async function getCatalogBrands(year: number): Promise<CatalogItem[]> {
+});
+export const getCatalogBrands = cache(async (year: number): Promise<CatalogItem[]> => {
   return cached(`catalog-brands-${year}`, CATALOG_TTL_SECONDS, () => svc.getBrandsSlugged(getDb(), year));
-}
-export async function getCatalogModels(year: number, brandSlug: string): Promise<CatalogItem[]> {
+});
+export const getCatalogModels = cache(async (year: number, brandSlug: string): Promise<CatalogItem[]> => {
   return (await svc.getModelsSlugged(getDb(), year, brandSlug)) ?? [];
-}
-export async function getVehicle(year: number, brandSlug: string, modelSlug: string): Promise<Vehicle | null> {
-  return svc.getVehicleDetail(getDb(), year, brandSlug, modelSlug);
-}
+});
+export const getVehicle = cache(
+  async (year: number, brandSlug: string, modelSlug: string): Promise<Vehicle | null> => {
+    return svc.getVehicleDetail(getDb(), year, brandSlug, modelSlug);
+  }
+);
 export async function getYearUrls(year: number): Promise<UrlPair[]> {
   return svc.getYearUrlPairs(getDb(), year);
 }
-export async function getPriceHistory(year: number, brandSlug: string, modelSlug: string): Promise<MonthPrice[]> {
-  return (await svc.getPriceHistoryBySlug(getDb(), year, brandSlug, modelSlug)) ?? [];
-}
+export const getPriceHistory = cache(
+  async (year: number, brandSlug: string, modelSlug: string): Promise<MonthPrice[]> => {
+    return (await svc.getPriceHistoryBySlug(getDb(), year, brandSlug, modelSlug)) ?? [];
+  }
+);
 
 export type FinderRow = {
   year: number; brand: CatalogItem; model: CatalogItem; current_price: number;
@@ -72,11 +83,11 @@ export type YearSummary = {
 export type BrandModel = { code: number; name: string; slug: string; price: number };
 export type BrandSummary = { models: BrandModel[]; valid_from: string; valid_to: string; years: number[] };
 
-export async function getYearSummary(year: number): Promise<YearSummary | null> {
+export const getYearSummary = cache(async (year: number): Promise<YearSummary | null> => {
   return cached(`year-summary-${year}`, CATALOG_TTL_SECONDS, () => svc.getYearSummaryOut(getDb(), year));
-}
-export async function getBrandSummary(year: number, brandSlug: string): Promise<BrandSummary | null> {
+});
+export const getBrandSummary = cache(async (year: number, brandSlug: string): Promise<BrandSummary | null> => {
   return cached(`brand-summary-${year}-${brandSlug}`, CATALOG_TTL_SECONDS, () =>
     svc.getBrandSummaryOut(getDb(), year, brandSlug)
   );
-}
+});
