@@ -4,15 +4,13 @@ import Page from "@/app/hesapla/page";
 
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012]),
+  getBrands: vi.fn(async () => [{ code: 3, name: "ALFA" }]),
+  getModels: vi.fn(async () => [{ code: 210, name: "147" }]),
   calculate: vi.fn(async () => ({
     current_price: 513536, total_ratio: 0.2562, current_tramer: 131598,
     value_with_tramer: 381938, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
   })),
   getPriceHistory: vi.fn(async () => []),
-}));
-vi.mock("@/lib/catalog", () => ({
-  getCatalogBrands: vi.fn(async () => [{ code: 3, name: "ALFA", slug: "alfa" }]),
-  getCatalogModels: vi.fn(async () => [{ code: 210, name: "147", slug: "147" }]),
 }));
 
 async function selectFullVehicle() {

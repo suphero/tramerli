@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getYears } from "@/lib/api";
-import { getCatalogBrands, getCatalogModels, type CatalogItem } from "@/lib/catalog";
+import { getYears, getBrands, getModels } from "@/lib/api";
+import type { CatalogItem } from "@/lib/catalog";
+import { slugMaps } from "@/lib/slug";
 import { NativeSelect } from "@/components/NativeSelect";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
@@ -61,7 +62,9 @@ export function VehicleSelect({
     if (y !== null) {
       const reqId = ++yearReqId.current;
       try {
-        const result = await getCatalogBrands(y);
+        const raw = await getBrands(y);
+        const { slugByCode } = slugMaps(raw);
+        const result: CatalogItem[] = raw.map((b) => ({ code: b.code, name: b.name, slug: slugByCode.get(b.code)! }));
         if (reqId === yearReqId.current) setBrands(result);
       } catch {
         if (reqId === yearReqId.current) {
@@ -84,7 +87,9 @@ export function VehicleSelect({
       if (brand) {
         const reqId = ++brandReqId.current;
         try {
-          const result = await getCatalogModels(year, brand.slug);
+          const raw = await getModels(year, brand.code);
+          const { slugByCode } = slugMaps(raw);
+          const result: CatalogItem[] = raw.map((m) => ({ code: m.code, name: m.name, slug: slugByCode.get(m.code)! }));
           if (reqId === brandReqId.current) setModels(result);
         } catch {
           if (reqId === brandReqId.current) {

@@ -1,3 +1,4 @@
+import "server-only";
 // Server-only D1 query layer. Ports tramerli-backend/internal/db/store.go.
 // Every function takes the D1 binding explicitly (injected in tests).
 import type { D1Database } from "@cloudflare/workers-types";

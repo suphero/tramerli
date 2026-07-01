@@ -1,3 +1,4 @@
+import "server-only";
 // Server-only assembly layer. Ports internal/api/{catalog,summary,search,handlers}.go:
 // slug resolution, calculate orchestration, search + slug mapping.
 import type { D1Database } from "@cloudflare/workers-types";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { searchVehicles, type FinderRow } from "@/lib/catalog";
+import { searchVehicles, type FinderRow } from "@/lib/api";
 import { FinderResultList } from "@/components/FinderResultList";
 import type { FinderSort } from "@/lib/presets";
 

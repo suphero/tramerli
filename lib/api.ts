@@ -60,3 +60,15 @@ export function getPriceHistory(
 ): Promise<MonthPrice[]> {
   return getJSON<MonthPrice[]>(`/catalog/${year}/${brandSlug}/${modelSlug}/prices`);
 }
+
+export type CatalogSlugItem = { code: number; name: string; slug: string };
+export type FinderRow = {
+  year: number; brand: CatalogSlugItem; model: CatalogSlugItem; current_price: number;
+  nominal_change: number; real_change: number; start_price: number; end_period: number; start_period: number;
+};
+
+export function searchVehicles(params: Record<string, string | number>): Promise<FinderRow[]> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+  return getJSON<FinderRow[]>(`/search?${qs.toString()}`);
+}

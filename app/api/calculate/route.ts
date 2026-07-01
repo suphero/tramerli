@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   }
 
   const tramers = body.tramers ?? [];
-  if (!Array.isArray(tramers) || !tramers.every(t => typeof t.date === "string" && Number.isFinite(t.amount))) {
+  if (!Array.isArray(tramers) || !tramers.every(t => t && typeof t === "object" && typeof t.date === "string" && Number.isFinite(t.amount))) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 

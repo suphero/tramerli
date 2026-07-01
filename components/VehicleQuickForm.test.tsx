@@ -8,10 +8,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012, 2011]),
-}));
-vi.mock("@/lib/catalog", () => ({
-  getCatalogBrands: vi.fn(async () => [{ code: 3, name: "ALFA", slug: "alfa" }]),
-  getCatalogModels: vi.fn(async () => [{ code: 210, name: "147", slug: "147" }]),
+  getBrands: vi.fn(async () => [{ code: 3, name: "ALFA" }]),
+  getModels: vi.fn(async () => [{ code: 210, name: "147" }]),
 }));
 
 describe("VehicleQuickForm", () => {

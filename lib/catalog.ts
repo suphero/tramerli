@@ -1,3 +1,4 @@
+import "server-only";
 import type { MonthPrice } from "@/lib/api";
 import { getDb } from "@/lib/d1";
 import * as svc from "@/lib/catalog-service";
