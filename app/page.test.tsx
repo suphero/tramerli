@@ -10,6 +10,13 @@ vi.mock("@/lib/catalog", () => ({
   getCatalogBrands: vi.fn(async () => []),
   getCatalogModels: vi.fn(async () => []),
 }));
+// BrowseByYear is an async Server Component — jsdom cannot execute async
+// server components. Mock it out so the landing-page tests stay focused on
+// Hero / TrustBand / FAQ / JSON-LD (BrowseByYear has its own test file).
+vi.mock("@/components/BrowseByYear", () => ({
+  BrowseByYear: () => null,
+  BrandChips: () => null,
+}));
 
 describe("Landing page", () => {
   it("renders the hero and a CTA to /hesapla", () => {

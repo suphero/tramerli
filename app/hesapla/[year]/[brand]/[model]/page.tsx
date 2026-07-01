@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getVehicle, getCatalogModels, getPriceHistory } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
@@ -86,28 +87,13 @@ export default async function Page({ params }: { params: Params }) {
         </h1>
       </header>
 
-      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
+      <YearSwitcher
+        years={v.years}
+        current={v.year}
+        hrefForYear={(y) => `/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
+      />
 
-      {v.years && v.years.length > 1 && (
-        <section aria-label="Diğer model yılları" className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Diğer model yılları</h2>
-          <ul className="flex flex-wrap gap-2">
-            {v.years
-              .filter((y) => y !== v.year)
-              .map((y) => (
-                <li key={y}>
-                  <Link
-                    href={`/hesapla/${y}/${v.brand.slug}/${v.model.slug}`}
-                    prefetch={false}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    {y}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+      <VehicleCalculator year={v.year} brand={v.brand} model={v.model} priceHistory={priceHistory} />
 
       {catalogModels && catalogModels.length > 1 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">
