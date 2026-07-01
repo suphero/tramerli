@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getPreset } from "@/lib/presets";
 import { searchVehicles } from "@/lib/catalog";
 import { FinderResults } from "@/components/FinderResults";
@@ -82,9 +83,9 @@ export default async function Page({ params }: { params: Params }) {
       <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} />
 
       <p className="text-sm">
-        <a href="/bul" className="font-semibold text-gold-deep hover:underline">
+        <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
           ‹ Tüm listeler (Araç Bulucu)
-        </a>
+        </Link>
       </p>
     </main>
   );

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
-import { getCatalogBrands, getBrandSummary } from "@/lib/catalog";
+import { getBrandSummary } from "@/lib/catalog";
 
 vi.mock("@/lib/catalog", () => ({
   getCatalogBrands: vi.fn().mockResolvedValue([{ code: 3, name: "BMW", slug: "bmw" }]),
@@ -97,6 +97,7 @@ it("redirects to /hesapla/{year} when summary.models is empty", async () => {
     models: [],
     valid_from: "2026-06-01",
     valid_to: "2026-07-01",
+    years: [],
   });
   await expect(
     Page({ params: Promise.resolve({ year: "2020", brand: "bmw" }) })

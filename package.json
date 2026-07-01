@@ -8,9 +8,11 @@
     "build:next": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test",
     "preview": "npm run build && opennextjs-cloudflare preview",
-    "deploy": "npm run build && opennextjs-cloudflare deploy"
+    "deploy": "npm run check && npm run build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.9",
