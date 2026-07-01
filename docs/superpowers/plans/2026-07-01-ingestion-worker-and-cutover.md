@@ -858,10 +858,16 @@ Expected: logs `ingest: N month(s), M CPI row(s)`. Re-run once more; months shou
 Run (from frontend root): `npm run deploy`
 Expected: OpenNext build + deploy of Worker `tramerli` succeeds.
 
-- [ ] **Step 5: Production smoke test**
+- [ ] **Step 5: Production smoke test — server pages AND client interactions**
 
-Against the live domain verify (browser/curl): `/`, a real `/hesapla/<year>/<brand>`, a real `/hesapla/<year>/<brand>/<model>`, `GET /api/years`, a `POST /api/calculate`, `/bul/en-yuksek-degerli-araclar`, and `/sitemap.xml`.
-Expected: all succeed, reading from D1. Confirm (via Cloudflare logs / network) no requests hit the old Go backend.
+**5a. Server-rendered / API (curl or browser):** `/`, a real `/hesapla/<year>/<brand>`, a real `/hesapla/<year>/<brand>/<model>`, `GET /api/years`, `GET /api/search?sort=price_desc&limit=25`, a `POST /api/calculate`, `/bul/en-yuksek-degerli-araclar`, and `/sitemap.xml`. Expected: all 200, reading from D1.
+
+**5b. ⚠️ MANDATORY manual browser-interaction smoke (a real browser, not curl).** The Plan 2 review caught a Critical that a curl-only smoke MISSED — client components calling server-only D1 code throw only when the user *interacts*. So a human must, in a real browser:
+- On the **landing `/` Hero form** AND on **`/hesapla`**: pick a **year → brand → model** in the selector and hit **compute** → a result must appear (this exercises `VehicleSelect` → `/api/years/…/brands`/`…/models` + `/api/calculate`). If the brand/model dropdown stays empty or errors, the client/server seam regressed.
+- On **`/bul/<preset>`**: click **"Daha fazla göster"** → more rows must append (exercises `FinderResults` → `/api/search`).
+- Open the browser devtools **Network** tab during the above → confirm the XHRs go to same-origin `/api/*` and return 200 (no calls to the old backend origin, no 500s).
+
+Expected: both server pages and client interactions work, all reading from D1. Confirm (Cloudflare logs / Network tab) **no requests hit the old Go backend**.
 
 - [ ] **Step 6: Decommission the Go backend + Postgres** — after the smoke passes and you're satisfied:
   - Stop/scale down the Go API host and its managed Postgres.
