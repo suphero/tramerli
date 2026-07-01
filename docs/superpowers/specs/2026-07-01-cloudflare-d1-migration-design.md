@@ -73,12 +73,16 @@ kritik** (aşağıda Riskler).
 
 ### İlk yükleme (seed) — mevcut migration'lardan, bir kerelik
 Geçmiş 75 ayın verisi `tramerli-backend/migrations/*_data_*.up.sql` içinde **zaten üretilmiş ve
-doğru**. İlk seed bu dosyaları yeniden kullanır: bir kerelik dönüştürme script'i (`COPY ... FROM
-stdin` → çok-satırlı `INSERT`) her period için bir D1 dosyası üretir, sırayla `wrangler d1 execute
---remote --file=...` ile yüklenir (~79k satır/dosya, D1 batch limitleri içinde). Bu **atılabilir bir
-adım** — kalıcı olarak hiçbir yerde yaşamaz; xlsx yeniden parse edilmez. Sonuç: TS xlsx-parser'ın
-sorumluluğu yalnızca **ileriye dönük ayda bir yeni dosya**; geçmiş, kanıtlanmış veriden gelir.
-Yükleme sonrası satır sayıları Postgres'e karşı doğrulanır (Cutover'a bak).
+doğru**. İlk seed bunları yeniden kullanır ama migration dosyalarını elle parse etmek yerine (iki
+dialekt, temp-table, `ON CONFLICT` — kırılgan) **kanıtlanmış migrate yolunu** kullanır: migration'lar
+son bir kez atılabilir compose Postgres'e uygulanır (`make migrate`, bugün çalışıyor), sonra her tablo
+tab-ayrımlı metin olarak dışa aktarılır (`psql \copy <tablo> TO STDOUT` — migration'lardaki COPY ile
+aynı format, `\N`=NULL) ve saf bir dönüştürücü ile çok-satırlı `INSERT`'e çevrilir. `insurance_prices`
+period başına dosyaya bölünür (~79k satır/dosya), sırayla `wrangler d1 execute --file=...` ile
+yüklenir (D1 batch limitleri içinde). Bu **atılabilir bir adım** — kalıcı yaşamaz; xlsx yeniden parse
+edilmez. Postgres bu aşamada hâlâ ayakta olduğundan satır sayıları ve örnek sorgular **birebir
+Postgres'e karşı** doğrulanır (Cutover'a bak). Sonuç: TS xlsx-parser'ın sorumluluğu yalnızca
+**ileriye dönük ayda bir yeni dosya**; geçmiş, kanıtlanmış veriden gelir.
 
 ## Bölüm 2 — API katmanı (Next.js içinde)
 
