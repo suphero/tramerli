@@ -110,7 +110,7 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 
-- [ ] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA gövde)
+- [x] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA gövde)
       → `--gold`/`--navy` token mantığıyla tokenize.
 
 ---
