@@ -96,3 +96,21 @@ export async function searchVehicles(
   }
   return (await get<FinderRow[]>(`/catalog/search?${qs.toString()}`)) ?? [];
 }
+
+export type YearSummary = {
+  min_price: number;
+  max_price: number;
+  brand_count: number;
+  model_count: number;
+  valid_from: string;
+  valid_to: string;
+};
+export type BrandModel = { code: number; name: string; slug: string; price: number };
+export type BrandSummary = { models: BrandModel[]; valid_from: string; valid_to: string };
+
+export async function getYearSummary(year: number): Promise<YearSummary | null> {
+  return get<YearSummary>(`/catalog/${year}/summary`);
+}
+export async function getBrandSummary(year: number, brandSlug: string): Promise<BrandSummary | null> {
+  return get<BrandSummary>(`/catalog/${year}/${brandSlug}/summary`);
+}
