@@ -1,0 +1,26 @@
+{
+  // TEMPORARY staging config — deploys the SAME build to a SEPARATE worker
+  // "tramerli-preview" (own workers.dev URL, same remote D1) so the full app
+  // (incl. static /rehber/* served from the asset bundle) can be validated as a
+  // real deploy WITHOUT touching production "tramerli". Name + self-reference are
+  // both "tramerli-preview" so the WORKER_SELF_REFERENCE binding stays valid.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "tramerli-preview",
+  "compatibility_date": "2026-06-29",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tramerli-preview" }
+  ],
+  "images": { "binding": "IMAGES" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tramerli",
+      "database_id": "cde13755-7a60-4f22-9c2a-0e1d44d6ec9d",
+      "migrations_dir": "d1/migrations"
+    }
+  ]
+}
