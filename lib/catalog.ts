@@ -3,6 +3,11 @@ import type { MonthPrice } from "@/lib/api";
 import { getDb } from "@/lib/d1";
 import * as svc from "@/lib/catalog-service";
 import type { SearchFilters } from "@/lib/db";
+import { cached } from "@/lib/cache";
+
+// Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
+// staleness on these hot full-latest-period-scan reads is invisible to users.
+const CATALOG_TTL_SECONDS = 21600;
 
 export type CatalogItem = { code: number; name: string; slug: string };
 export type Vehicle = {
@@ -17,11 +22,13 @@ export type UrlPair = { brand_slug: string; model_slug: string };
 // Defensive: dedupe, drop non-integers and sort ascending so the output is
 // stable regardless of D1 ordering.
 export async function getCatalogYears(): Promise<number[]> {
-  const years = await svc.getYearsList(getDb());
-  return [...new Set(years)].filter((y) => Number.isInteger(y)).sort((a, b) => a - b);
+  return cached("catalog-years", CATALOG_TTL_SECONDS, async () => {
+    const years = await svc.getYearsList(getDb());
+    return [...new Set(years)].filter((y) => Number.isInteger(y)).sort((a, b) => a - b);
+  });
 }
 export async function getCatalogBrands(year: number): Promise<CatalogItem[]> {
-  return svc.getBrandsSlugged(getDb(), year);
+  return cached(`catalog-brands-${year}`, CATALOG_TTL_SECONDS, () => svc.getBrandsSlugged(getDb(), year));
 }
 export async function getCatalogModels(year: number, brandSlug: string): Promise<CatalogItem[]> {
   return (await svc.getModelsSlugged(getDb(), year, brandSlug)) ?? [];
@@ -49,7 +56,13 @@ export async function searchVehicles(params: Record<string, string | number>): P
     priceMin: num("price_min"), priceMax: num("price_max"),
     limit: num("limit") ?? 50, offset: num("offset") ?? 0,
   };
-  return svc.searchSlugged(getDb(), f);
+  // Only the filterless `/bul` presets (no year/price range) are cacheable —
+  // they're the hot, full-latest-period-scan queries. Filtered/interactive
+  // finder queries stay live.
+  const isFilterless = f.yearMin == null && f.yearMax == null && f.priceMin == null && f.priceMax == null;
+  if (!isFilterless) return svc.searchSlugged(getDb(), f);
+  const key = `search-${f.sort ?? "price_desc"}-${f.limit ?? ""}-${f.offset ?? ""}`;
+  return cached(key, CATALOG_TTL_SECONDS, () => svc.searchSlugged(getDb(), f));
 }
 
 export type YearSummary = {
@@ -60,8 +73,10 @@ export type BrandModel = { code: number; name: string; slug: string; price: numb
 export type BrandSummary = { models: BrandModel[]; valid_from: string; valid_to: string; years: number[] };
 
 export async function getYearSummary(year: number): Promise<YearSummary | null> {
-  return svc.getYearSummaryOut(getDb(), year);
+  return cached(`year-summary-${year}`, CATALOG_TTL_SECONDS, () => svc.getYearSummaryOut(getDb(), year));
 }
 export async function getBrandSummary(year: number, brandSlug: string): Promise<BrandSummary | null> {
-  return svc.getBrandSummaryOut(getDb(), year, brandSlug);
+  return cached(`brand-summary-${year}-${brandSlug}`, CATALOG_TTL_SECONDS, () =>
+    svc.getBrandSummaryOut(getDb(), year, brandSlug)
+  );
 }
