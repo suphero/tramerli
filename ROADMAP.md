@@ -30,6 +30,10 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ## ✅ Son tamamlananlar (bağlam)
 
+- **Paylaş / Kaydet Faz A (2026-07-02).** `/hesapla` sonucunda üç eylem (linki kopyala, PNG
+  indir, native paylaş) + kişiselleştirilmiş og:image (`t=tarih:değer` paramıyla) — Satori/
+  `ImageResponse` Worker'da (gerçek wasm) render ediliyor; link açılan sayfa aynı state'e
+  hidratlanır.
 - **Faz 2-C — Hub zenginleştirme (2026-07-02 denetimiyle doğrulandı).** Yıl + marka hub'larında
   stat kutuları (min–max TSB aralığı, marka/model sayısı, dönem damgası), giriş metni, fiyatlı
   model listesi (`HubModelList`), `/bul` çapraz linkleri, marka hub'ında ItemList JSON-LD ve
@@ -58,14 +62,10 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 Her biri kendi spec → plan → uygulama döngüsünü alır.
 
-### 🟢 Yüksek öncelik
-
-- [ ] **Paylaş / Kaydet (PNG + link).** Hem `/hesapla` sonucunun hem Araç Bulucu listelerinin
-      (örn. "değerini en iyi koruyan 10 araç") **kaynak-etiketli paylaşılabilir görseli** +
-      kopyalanır link. Satıcı ilanda kullanır → viralite + geri-link + geri-dönüş. **Strictly
-      cevaptan sonra**, bariyer değil. Backlink/marka motoru; OG image + (ör.) Satori/SVG→PNG.
-
 ### 🟡 Değer var, orta efor
+
+- [ ] **Paylaş/Kaydet Faz B — Araç Bulucu liste görseli.** Og rotasına preset modu +
+      `/bul/[slug]`'a `ShareActions` varyantı; Faz A altyapısı hazır.
 
 - [ ] **TÜİK / ODMD istatistik sayfaları (yeni).** Bağımsız, kaynak-gösterilebilir veri sayfaları:
       aylık 2.el **devir** + yeni **kayıt** hacmi (TÜİK Veri Portalı), ODMD pazar özeti. Ulusal/
