@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tramerli — Hub Zenginleştirme (Faz 2-C) önizleme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --background:#F4F6FA; --foreground:#0F2138; --card:#FFFFFF;
+    --primary:#102A47; --secondary:#E7ECF3; --secondary-foreground:#102A47;
+    --muted:#EEF1F6; --muted-foreground:#52617A;
+    --accent:#F7EFDD; --accent-foreground:#A2761F;
+    --border:#E3E8F0; --gold:#C2912F; --gold-deep:#A2761F; --gain:#1F7A54;
+    --radius:12px;
+    --font:'IBM Plex Sans',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+  .pvbar{background:var(--primary);color:#cfd9e6;font-size:12px;letter-spacing:.04em;
+    text-transform:uppercase;padding:8px 0}
+  .pvbar .wrap{display:flex;justify-content:space-between;align-items:center}
+  .pvtag{background:rgba(255,255,255,.12);padding:3px 8px;border-radius:999px;font-weight:600;color:#fff}
+  .pvlabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:30px 0 8px}
+  header.site{background:var(--primary)}
+  header.site .row{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 16px}
+  .logo{font-weight:700;font-size:18px;color:#fff}
+  .logo b{color:var(--gold)}
+  .nav{display:flex;align-items:center;gap:12px;font-size:14px;color:rgba(255,255,255,.8);font-weight:500}
+  .nav .divider{width:1px;height:16px;background:rgba(255,255,255,.25)}
+  .nav .btn{background:var(--gold);color:#21160A;font-weight:600;padding:8px 14px;border-radius:9px;margin-left:4px}
+  .crumbs{font-size:12.5px;color:var(--muted-foreground);padding:16px 0 0}
+  .crumbs a:hover{color:var(--primary)}
+  .crumbs span{color:var(--border);margin:0 6px}
+  .phead{padding:14px 0 4px}
+  h1{font-size:27px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 6px;font-weight:700}
+  .sub{color:var(--muted-foreground);font-size:15px;margin:0 0 16px}
+
+  /* NEW vs current: stat box */
+  .statbox{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin:0 0 16px}
+  .statbox .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-foreground)}
+  .statbox .range{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+  .statbox .range .dash{color:var(--muted-foreground);font-weight:500;margin:0 6px}
+  .statbox .meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:var(--secondary-foreground)}
+  .statbox .meta b{font-weight:600}
+  .stamp{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-foreground)}
+  .stamp .dot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+
+  .intro{font-size:14.5px;color:var(--foreground);opacity:.85;margin:0 0 18px}
+
+  /* NEW: section heading */
+  .sec-h{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-foreground);margin:0 0 10px}
+
+  /* brand grid (year hub) */
+  .grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .chip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 13px;font-size:14px;font-weight:500;color:var(--primary);transition:.12s}
+  .chip:hover{border-color:var(--primary);background:var(--accent);color:var(--accent-foreground)}
+
+  /* model list with values (brand hub) — the key enrichment */
+  .mlist{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .mrow{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);transition:.12s}
+  .mrow:last-child{border-bottom:none}
+  .mrow:hover{background:var(--muted)}
+  .mname{flex:1;font-weight:500;font-size:15px}
+  .mval{font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
+  .mrow .chev{color:var(--muted-foreground);font-size:18px;width:12px;text-align:center}
+
+  /* cross-links to /bul */
+  .siblings{margin:24px 0 8px}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{font-size:13px;font-weight:500;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--secondary-foreground)}
+  .pill:hover{border-color:var(--primary)}
+  .pill .tag{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--gain);margin-right:6px}
+
+  .about{margin:22px 0 0;border-top:1px solid var(--border);padding-top:16px;color:var(--muted-foreground)}
+  .about p{font-size:14px;line-height:1.6;margin:0 0 6px}
+  .about .src{font-size:12px}
+  .secdiv{margin:44px 0 0;border-top:1px dashed var(--border)}
+  footer{padding:30px 0;color:var(--muted-foreground);font-size:12px;text-align:center}
+  .newtag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gain);background:#E6F1EB;padding:1px 6px;border-radius:5px;margin-left:8px;vertical-align:middle}
+  @media(max-width:560px){ h1{font-size:22px} .statbox .range{font-size:21px} }
+</style>
+</head>
+<body>
+
+<div class="pvbar"><div class="wrap"><span>Faz 2-C · Hub zenginleştirme önizleme</span><span class="pvtag">3 görünüm — kaydır</span></div></div>
+
+<header class="site"><div class="row">
+  <div class="logo">tramer<b>li</b></div>
+  <nav class="nav"><a>Araç Bulucu</a><span class="divider"></span><a>Rehber</a><a class="btn">Ücretsiz Hesapla</a></nav>
+</div></header>
+
+<main class="wrap">
+
+  <!-- ===================== GİRİŞ: ANA SAYFA "YILA GÖZ AT" BLOĞU ===================== -->
+  <div class="pvlabel">Giriş noktası — Ana sayfa "Yıla göz at" bloğu <span class="newtag">yeni</span></div>
+  <div class="statbox" style="background:var(--muted)">
+    <div class="sec-h" style="margin-bottom:8px">Yıla göz at</div>
+    <div class="grid" style="margin-bottom:14px">
+      <a class="chip">2026</a><a class="chip">2025</a><a class="chip">2024</a><a class="chip">2023</a>
+      <a class="chip">2022</a><a class="chip">2021</a><a class="chip">2020</a><a class="chip">2019</a>
+      <a class="chip" style="color:var(--gold-deep)">tüm yıllar →</a>
+    </div>
+    <div class="sec-h" style="margin-bottom:8px">Markalar <span style="font-weight:400;text-transform:none;color:var(--muted-foreground)">— en güncel yıl</span></div>
+    <div class="grid" style="margin-bottom:0">
+      <a class="chip">Toyota</a><a class="chip">Volkswagen</a><a class="chip">Renault</a>
+      <a class="chip">Fiat</a><a class="chip">Ford</a><a class="chip">Hyundai</a>
+      <a class="chip">Honda</a><a class="chip">Opel</a><a class="chip">Mercedes-Benz</a>
+      <a class="chip">BMW</a><a class="chip">Audi</a><a class="chip">Peugeot</a>
+      <span id="morebrands" style="display:none">
+        <a class="chip">Dacia</a><a class="chip">Skoda</a><a class="chip">Nissan</a>
+        <a class="chip">Citroën</a><a class="chip">Kia</a><a class="chip">Seat</a>
+        <a class="chip">Volvo</a><a class="chip">Mazda</a><a class="chip">Suzuki</a>
+        <a class="chip">Mitsubishi</a><a class="chip">Land Rover</a><a class="chip">Jeep</a>
+        <a class="chip">Chery</a><a class="chip">MG</a><a class="chip">Togg</a>
+      </span>
+      <a class="chip" style="color:var(--gold-deep)" href="#" onclick="var m=document.getElementById('morebrands');m.style.display='contents';this.style.display='none';return false;">Tümünü gör (46) →</a>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:-8px">Ana sayfanın altına eklenir → yüksek-otoriteli ana sayfadan hub ağacına hem kullanıcı girişi hem iç-link (authority) akıtır. Yıl → yıl hub'ı, marka → marka hub'ı.</p>
+
+  <!-- ===================== SAYFA 1: YIL HUB'I /hesapla/2020 ===================== -->
+  <div class="pvlabel">Sayfa 1 / 2 — /hesapla/2020 (yıl hub'ı)</div>
+  <div class="crumbs"><a>Ana sayfa</a><span>›</span>2020</div>
+  <div class="phead">
+    <h1>2020 Model Araçların Güncel Piyasa Değeri</h1>
+    <p class="sub">Marka seçerek modelleri ve güncel piyasa değerlerini görüntüleyin.</p>
+  </div>
+
+  <!-- NEW -->
+  <div class="statbox">
+    <div class="lbl">2020 model · TSB kasko değer aralığı <span class="newtag">yeni</span></div>
+    <div class="range">282.000 ₺<span class="dash">—</span>8.450.000 ₺</div>
+    <div class="meta"><span><b>46</b> marka</span>·<span><b>612</b> model</span>
+      <span class="stamp"><span class="dot"></span>Haziran 2026 dönemi</span></div>
+  </div>
+
+  <!-- NEW -->
+  <p class="intro">2020 model araçların güncel <b>TSB kasko referans değerlerini</b> marka bazında
+  inceleyin. Bir marka seçin; modelleri ve tramer etkili güncel değerlerini saniyeler içinde görün —
+  ücretsiz, kayıt yok, satış baskısı yok.</p>
+
+  <div class="sec-h">Markalar</div>
+  <div class="grid">
+    <a class="chip">Toyota</a><a class="chip">Volkswagen</a><a class="chip">Renault</a>
+    <a class="chip">Fiat</a><a class="chip">Ford</a><a class="chip">Hyundai</a>
+    <a class="chip">Honda</a><a class="chip">Opel</a><a class="chip">Mercedes-Benz</a>
+    <a class="chip">BMW</a><a class="chip">Audi</a><a class="chip">Peugeot</a>
+    <a class="chip">Dacia</a><a class="chip">Skoda</a><a class="chip">Nissan</a>
+    <a class="chip">Citroën</a><a class="chip">Kia</a><a class="chip">Seat</a>
+    <a class="chip" style="color:var(--gold-deep)">+ 28 marka daha</a>
+  </div>
+
+  <!-- NEW: cross-links to /bul -->
+  <div class="siblings">
+    <div class="sec-h">Değere göre keşfet</div>
+    <div class="pills">
+      <a class="pill"><span class="tag">reel</span>Değerini en iyi koruyan araçlar</a>
+      <a class="pill">En yüksek değerli araçlar</a>
+      <a class="pill">En düşük değerli araçlar</a>
+    </div>
+  </div>
+
+  <!-- NEW: about + source -->
+  <div class="about">
+    <p>2020 model bir aracın değeri markaya, modele, motora ve tramer geçmişine göre değişir. Tramerli,
+    resmî <b>TSB Kasko Değer Listesi</b>'ni temel alır; tramer kaydını girdiğinizde bu referans değerden
+    tramer etkisini düşerek güncel piyasa değerini gösterir.</p>
+    <p class="src">Kaynak: TSB Kasko Değer Listesi · Haziran 2026 dönemi · aylık güncellenir</p>
+  </div>
+
+  <!-- ===================== SAYFA 2: MARKA HUB'I /hesapla/2020/toyota ===================== -->
+  <div class="secdiv"></div>
+  <div class="pvlabel">Sayfa 2 / 2 — /hesapla/2020/toyota (marka hub'ı)</div>
+  <div class="crumbs"><a>Ana sayfa</a><span>›</span><a>2020</a><span>›</span>Toyota</div>
+  <div class="phead">
+    <h1>2020 Toyota Modelleri ve Güncel Piyasa Değerleri</h1>
+    <p class="sub">Model seçerek güncel piyasa değerini ve tramer etkisini hesaplayın.</p>
+  </div>
+
+  <!-- NEW -->
+  <div class="statbox">
+    <div class="lbl">2020 Toyota · TSB kasko değer aralığı <span class="newtag">yeni</span></div>
+    <div class="range">850.000 ₺<span class="dash">—</span>5.800.000 ₺</div>
+    <div class="meta"><span><b>7</b> model</span>·<span>en uygun: <b>Yaris</b></span>·<span>en yüksek: <b>Land Cruiser</b></span>
+      <span class="stamp"><span class="dot"></span>Haz 2026</span></div>
+  </div>
+
+  <!-- NEW -->
+  <p class="intro">2020 model <b>Toyota</b> araçlarının güncel TSB kasko değerleri aşağıda. Bir model
+  seçip tramer kaydınızı girerek tramer etkili güncel piyasa değerini ve değerin aylara göre seyrini
+  görebilirsiniz.</p>
+
+  <!-- NEW: model list now shows values (was bare chips) -->
+  <div class="sec-h">Modeller — güncel değer</div>
+  <div class="mlist">
+    <a class="mrow"><span class="mname">Toyota Land Cruiser</span><span class="mval">5.800.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota RAV4</span><span class="mval">2.100.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota Hilux</span><span class="mval">1.950.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota C-HR</span><span class="mval">1.450.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota Corolla</span><span class="mval">1.290.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota Auris</span><span class="mval">1.050.000 ₺</span><span class="chev">›</span></a>
+    <a class="mrow"><span class="mname">Toyota Yaris</span><span class="mval">850.000 ₺</span><span class="chev">›</span></a>
+  </div>
+
+  <div class="siblings">
+    <div class="sec-h">Değere göre keşfet</div>
+    <div class="pills">
+      <a class="pill"><span class="tag">reel</span>Değerini en iyi koruyan araçlar</a>
+      <a class="pill">En yüksek değerli araçlar</a>
+    </div>
+  </div>
+
+  <div class="about">
+    <p>Aynı yıl Toyota modelleri arasında değer; gövde tipi, motor ve donanıma göre ciddi farklılaşır.
+    Tramerli her model için resmî TSB referans değerini gösterir; tramer kaydı girildiğinde tramer
+    etkisi düşülerek güncel piyasa değeri hesaplanır.</p>
+    <p class="src">Kaynak: TSB Kasko Değer Listesi · Haziran 2026 dönemi · aylık güncellenir</p>
+  </div>
+
+  <footer>Önizleme — gerçek veri değil. "yeni" etiketli bloklar Faz 2-C ile eklenecek. Token'lar tramerli kimliğinden.</footer>
+</main>
+
+</body>
+</html>
