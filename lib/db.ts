@@ -303,3 +303,77 @@ export async function brandPricesByYear(db: D1Database, brandCode: number): Prom
     .bind(brandCode, period).all<YearPriceRow>();
   return results;
 }
+
+export type AgeModelRow = {
+  brand: Brand; model: Model;
+  toYear: number; fromYear: number;
+  price: number;                 // fiyat(Y)
+  dropAmount: number;            // fiyat(Y−N) − fiyat(Y)  (negatif = kayıp)
+  dropRatio: number;             // dropAmount / fiyat(Y)
+};
+export type AgeSort = "age_drop_min" | "age_drop_max";
+export type AgeMetric = "oran" | "tutar";
+
+// Yalnız whitelist'ten string SQL'e eklenir — kullanıcı girdisi hiçbir zaman doğrudan interpolate edilmez.
+const AGE_METRIC_COLUMN: Record<AgeMetric, "dropRatio" | "dropAmount"> = { oran: "dropRatio", tutar: "dropAmount" };
+const AGE_SORT_DIR: Record<AgeSort, "DESC" | "ASC"> = { age_drop_min: "DESC", age_drop_max: "ASC" };
+
+type AgePairSqlRow = {
+  bcode: number; bname: string; mcode: number; mname: string;
+  toYear: number; fromYear: number; price: number; dropAmount: number; dropRatio: number;
+};
+
+function toAgeModelRow(r: AgePairSqlRow): AgeModelRow {
+  return {
+    brand: { code: r.bcode, name: r.bname }, model: { code: r.mcode, name: r.mname },
+    toYear: r.toYear, fromYear: r.fromYear, price: r.price,
+    dropAmount: r.dropAmount, dropRatio: r.dropRatio,
+  };
+}
+
+// Model başına EN YENİ (year, year−n) çifti (ROW_NUMBER + rn = 1). searchAgeModels ve
+// allAgePairs bu çekirdeği paylaşır; biri sıralama/limit ekler, diğeri limitsiz döner.
+const AGE_PAIRS_CORE_SQL = `
+WITH pairs AS (
+  SELECT e.brand_code, e.model_code, e.year AS toYear, (e.year - ?) AS fromYear,
+         e.price AS price, (p.price - e.price) AS dropAmount,
+         (p.price - e.price) * 1.0 / e.price AS dropRatio,
+         ROW_NUMBER() OVER (PARTITION BY e.brand_code, e.model_code ORDER BY e.year DESC) AS rn
+  FROM insurance_prices e
+  JOIN insurance_prices p
+    ON p.brand_code = e.brand_code AND p.model_code = e.model_code
+   AND p.year = e.year - ? AND p.period = e.period
+  WHERE e.period = ? AND e.price > 0
+)
+SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
+       toYear, fromYear, price, dropAmount, dropRatio
+FROM pairs
+JOIN brands b ON b.code = pairs.brand_code
+JOIN models m ON m.brand_code = pairs.brand_code AND m.code = pairs.model_code
+WHERE rn = 1`;
+
+export async function searchAgeModels(
+  db: D1Database,
+  f: { n: number; sort: AgeSort; metric: AgeMetric; limit: number; offset: number }
+): Promise<AgeModelRow[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const column = AGE_METRIC_COLUMN[f.metric];
+  const dir = AGE_SORT_DIR[f.sort];
+  const { results } = await db
+    .prepare(`${AGE_PAIRS_CORE_SQL} ORDER BY ${column} ${dir}, b.name, m.name LIMIT ? OFFSET ?`)
+    .bind(f.n, f.n, period, f.limit, f.offset)
+    .all<AgePairSqlRow>();
+  return results.map(toAgeModelRow);
+}
+
+/** Limitsiz — marka bazlı agregasyon için ham çiftler. */
+export async function allAgePairs(db: D1Database, n: number): Promise<AgeModelRow[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare(AGE_PAIRS_CORE_SQL)
+    .bind(n, n, period)
+    .all<AgePairSqlRow>();
+  return results.map(toAgeModelRow);
+}

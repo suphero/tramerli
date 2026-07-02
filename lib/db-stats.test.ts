@@ -16,12 +16,21 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('yeni_kayit','otomobil',202605,90000),
       ('yeni_kayit','motosiklet',202605,50000),
       ('devir','toplam',202605,752150);
+    INSERT INTO brands (code, name) VALUES (3, 'Ford');
+    INSERT INTO models (brand_code, code, name) VALUES (3, 143, 'Focus'), (3, 200, 'Fiesta');
     INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
       (3, 143, 2024, 202605, '2026-05-01', '2026-06-01', 600000),
       (3, 143, 2025, 202605, '2026-05-01', '2026-06-01', 800000),
       (3, 143, 2026, 202605, '2026-05-01', '2026-06-01', 1000000),
       (3, 200, 2025, 202605, '2026-05-01', '2026-06-01', 400000),
       (3, 143, 2025, 202604, '2026-04-01', '2026-05-01', 790000);
+    INSERT INTO brands (code, name) VALUES (7, 'ZETA');
+    INSERT INTO models (brand_code, code, name) VALUES (7, 700, 'Z1'), (3, 150, 'K1');
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (7, 700, 2025, 202605, '2026-05-01', '2026-06-01', 400000),
+      (7, 700, 2026, 202605, '2026-05-01', '2026-06-01', 500000),   -- Z1: 1y drop −100k / −%20
+      (3, 150, 2023, 202605, '2026-05-01', '2026-06-01', 900000),
+      (3, 150, 2024, 202605, '2026-05-01', '2026-06-01', 950000);   -- K1: en yeni çift 2024 (2023→2024), −50k/−%5,26...
   `);
 }
 
@@ -61,5 +70,36 @@ describe("yaş kesiti sorguları", () => {
     expect(rows).toContainEqual({ year: 2025, price: 800000 });
     expect(rows).toContainEqual({ year: 2025, price: 400000 });
     expect(rows).not.toContainEqual({ year: 2025, price: 790000 }); // eski dönem dışarıda
+  });
+});
+
+describe("yaş çift sorguları", () => {
+  it("searchAgeModels: model başına EN YENİ çift, oran sıralı (min→DESC)", async () => {
+    const rows = await db.searchAgeModels(D1 as never, { n: 1, sort: "age_drop_min", metric: "oran", limit: 10, offset: 0 });
+    // K1 −%5,26 en az kayıp → ilk; 143 ve Z1 −%20 (isim sırası: GIULIA? seed'de 143 'Focus') → ada göre
+    expect(rows[0].model.code).toBe(150);
+    expect(rows[0].toYear).toBe(2024);
+    expect(rows[0].dropAmount).toBe(-50000);
+    const codes = rows.map((r) => r.model.code);
+    expect(codes).toContain(143);
+    expect(codes).toContain(700);
+    // 143 için en yeni çift 2026 olmalı (2025 çifti elenir):
+    const r143 = rows.find((r) => r.model.code === 143)!;
+    expect(r143.toYear).toBe(2026);
+    expect(r143.dropAmount).toBe(-200000);
+  });
+  it("age_drop_max ters sıralar; tutar metriği miktara göre sıralar", async () => {
+    const byAmount = await db.searchAgeModels(D1 as never, { n: 1, sort: "age_drop_max", metric: "tutar", limit: 10, offset: 0 });
+    expect(byAmount[0].dropAmount).toBe(-200000); // en büyük mutlak kayıp
+  });
+  it("n=2 çifti ve eşleşmeyen modeller doğal elenir", async () => {
+    const rows = await db.searchAgeModels(D1 as never, { n: 2, sort: "age_drop_min", metric: "oran", limit: 10, offset: 0 });
+    // yalnız 143 (2024→2026: −400k/−%40); Z1 ve K1'de 2 yıl arayla çift yok
+    expect(rows.map((r) => r.model.code)).toEqual([143]);
+    expect(rows[0].dropAmount).toBe(-400000);
+  });
+  it("allAgePairs limitsiz aynı satırları döner", async () => {
+    const all = await db.allAgePairs(D1 as never, 1);
+    expect(all.length).toBe(3);
   });
 });
