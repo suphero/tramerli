@@ -50,9 +50,9 @@ describe("AgeFinderResults", () => {
     expect(screen.getByRole("button", { name: "Oran" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tutar" })).toBeInTheDocument();
     for (const y of [1, 2, 3, 4, 5]) {
-      expect(screen.getByRole("button", { name: `${y}y` })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: `${y} yıl` })).toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: "1y" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "1 yıl" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Oran" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -60,7 +60,7 @@ describe("AgeFinderResults", () => {
     searchAgeMock.mockResolvedValue([row(99)]);
     render(<AgeFinderResults preset={preset} initialRows={rowsOf(25)} initialN={1} initialMetric="oran" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "3y" }));
+    await userEvent.click(screen.getByRole("button", { name: "3 yıl" }));
 
     await waitFor(() => {
       expect(searchAgeMock).toHaveBeenCalledWith(

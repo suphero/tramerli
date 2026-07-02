@@ -123,13 +123,13 @@ export function AgeFinderResults({
               disabled={loading}
               onClick={() => reload(opt, metric)}
             >
-              {opt}y
+              {opt} yıl
             </button>
           ))}
         </div>
       </div>
 
-      <AgeResultList rows={rows as AgeModelRow[] | AgeBrandRow[]} level={level} />
+      <AgeResultList rows={rows as AgeModelRow[] | AgeBrandRow[]} level={level} metric={metric} />
 
       {!done && (
         <button

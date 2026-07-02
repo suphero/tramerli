@@ -2,9 +2,19 @@ import Link from "next/link";
 import type { AgeModelRow, AgeBrandRow } from "@/lib/api";
 import { formatCurrency, formatSignedPercent } from "@/lib/format";
 
-// Shared right-hand column: a small year label on top, the signed drop
-// (oran · tutar, per spec ilke #3) below — negative red, positive green.
-function DropCell({ yearLabel, ratio, amount }: { yearLabel: string; ratio: number; amount: number }) {
+// Shared right-hand column: a small year label on top, the signed drop below —
+// yalnız SEÇİLİ metrik gösterilir (oran ya da tutar); negative red, positive green.
+function DropCell({
+  yearLabel,
+  ratio,
+  amount,
+  metric,
+}: {
+  yearLabel: string;
+  ratio: number;
+  amount: number;
+  metric: "oran" | "tutar";
+}) {
   const negative = amount < 0;
   return (
     <span className="w-32 shrink-0 text-right tabular-nums leading-tight">
@@ -12,8 +22,9 @@ function DropCell({ yearLabel, ratio, amount }: { yearLabel: string; ratio: numb
       <span
         className={"block text-sm font-semibold " + (negative ? "text-destructive" : "text-[#1F7A54]")}
       >
-        {formatSignedPercent(ratio)} · {negative ? "−" : "+"}
-        {formatCurrency(Math.abs(amount))}
+        {metric === "oran"
+          ? formatSignedPercent(ratio)
+          : `${negative ? "−" : "+"}${formatCurrency(Math.abs(amount))}`}
       </span>
     </span>
   );
@@ -31,9 +42,11 @@ const EMPTY_STATE = (
 export function AgeResultList({
   rows,
   level,
+  metric,
 }: {
   rows: AgeModelRow[] | AgeBrandRow[];
   level: "model" | "marka";
+  metric: "oran" | "tutar";
 }) {
   if (rows.length === 0) return EMPTY_STATE;
 
@@ -64,6 +77,7 @@ export function AgeResultList({
                   yearLabel={`${r.from_year} → ${r.to_year}`}
                   ratio={r.drop_ratio}
                   amount={r.drop_amount}
+                  metric={metric}
                 />
               </Link>
             </li>
@@ -98,7 +112,7 @@ export function AgeResultList({
                   {r.model_count} model
                 </span>
               </span>
-              <DropCell yearLabel={`${r.max_to_year}`} ratio={r.drop_ratio} amount={r.drop_amount} />
+              <DropCell yearLabel={`${r.max_to_year}`} ratio={r.drop_ratio} amount={r.drop_amount} metric={metric} />
             </Link>
           </li>
         ))}

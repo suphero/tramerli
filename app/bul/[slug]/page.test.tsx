@@ -93,7 +93,7 @@ describe("bul preset page yas render", () => {
     const { container } = render(ui);
 
     expect(screen.getByRole("button", { name: "Oran" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "1y" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "1 yıl" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/1 yıl farkı · güncel dönem kesiti/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /linki kopyala/i })).toBeInTheDocument();
 

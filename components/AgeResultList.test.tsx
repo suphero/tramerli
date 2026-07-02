@@ -31,34 +31,45 @@ const brandRow: AgeBrandRow = {
 
 describe("AgeResultList", () => {
   it("renders a model row linking to the leaf page with the year pair + signed drop", () => {
-    render(<AgeResultList rows={[modelRow]} level="model" />);
+    render(<AgeResultList rows={[modelRow]} level="model" metric="oran" />);
     const link = screen.getByRole("link", { name: /Toyota Corolla/ });
     expect(link).toHaveAttribute("href", "/hesapla/2024/toyota/corolla");
     expect(screen.getByText(/2024 Toyota Corolla/)).toBeInTheDocument();
     expect(screen.getByText("2022 → 2024")).toBeInTheDocument();
-    const drop = screen.getByText("−%20 · −₺200.000");
+    const drop = screen.getByText("−%20");
     expect(drop).toBeInTheDocument();
     expect(drop.className).toContain("text-destructive");
   });
 
   it("colors a positive (value-gaining) drop green", () => {
-    render(<AgeResultList rows={[gainerRow]} level="model" />);
-    const drop = screen.getByText("+%5 · +₺50.000");
+    render(<AgeResultList rows={[gainerRow]} level="model" metric="oran" />);
+    const drop = screen.getByText("+%5");
     expect(drop.className).toContain("text-[#1F7A54]");
   });
 
   it("renders a brand row linking to the brand hub with a model-count badge (median values)", () => {
-    render(<AgeResultList rows={[brandRow]} level="marka" />);
+    render(<AgeResultList rows={[brandRow]} level="marka" metric="oran" />);
     const link = screen.getByRole("link", { name: /Toyota/ });
     expect(link).toHaveAttribute("href", "/hesapla/2024/toyota");
     expect(screen.getByText("3 model")).toBeInTheDocument();
-    expect(screen.getByText("−%15 · −₺150.000")).toBeInTheDocument();
+    expect(screen.getByText("−%15")).toBeInTheDocument();
   });
 
   it("shows the same empty state as FinderResultList when there are no rows", () => {
-    render(<AgeResultList rows={[]} level="model" />);
+    render(<AgeResultList rows={[]} level="model" metric="oran" />);
     expect(
       screen.getByText("Şu an gösterilecek sonuç yok. Lütfen daha sonra tekrar deneyin.")
     ).toBeInTheDocument();
   });
+});
+
+it("tutar seçiliyken yalnız tutar görünür, oran görünmez", () => {
+  render(<AgeResultList rows={[modelRow]} level="model" metric="tutar" />);
+  expect(screen.getByText("−₺200.000")).toBeInTheDocument();
+  expect(screen.queryByText(/−%20/)).toBeNull();
+});
+
+it("oran seçiliyken tutar görünmez", () => {
+  render(<AgeResultList rows={[modelRow]} level="model" metric="oran" />);
+  expect(screen.queryByText(/₺200\.000/)).toBeNull();
 });
