@@ -121,7 +121,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Değer kaybı en düşük markalar",
     menuDesc: "Yaş farkından en az etkilenen markalar (medyan).",
     intro:
-      "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.",
+      "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markaların modelleri yaş farkından en az etkilenenler. En az 3 modeli karşılaştırılabilen markalar listelenir.",
   },
   {
     slug: "yasa-gore-deger-kaybi-en-yuksek-markalar",
@@ -135,7 +135,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Değer kaybı en yüksek markalar",
     menuDesc: "Yaş farkıyla en hızlı değer kaybeden markalar (medyan).",
     intro:
-      "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.",
+      "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markalarda yaş farkı değeri en hızlı eritiyor. En az 3 modeli karşılaştırılabilen markalar listelenir.",
   },
 ];
 

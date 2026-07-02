@@ -56,6 +56,15 @@ describe("finder presets", () => {
     }
   });
 
+  it("marka intro'ları yöne göre farklılaşır (spec 3c69db5)", () => {
+    expect(getPreset("yasa-gore-deger-kaybi-en-dusuk-markalar")?.intro).toContain(
+      "Aşağıdaki markaların modelleri yaş farkından en az etkilenenler."
+    );
+    expect(getPreset("yasa-gore-deger-kaybi-en-yuksek-markalar")?.intro).toContain(
+      "Aşağıdaki markalarda yaş farkı değeri en hızlı eritiyor."
+    );
+  });
+
   it("cross-links the reel presets to the yas family from their intro", () => {
     expect(getPreset("reel-degerini-koruyan-araclar")?.intro).toContain(
       "Yaşa göre değer kaybı listelerine bakın"
