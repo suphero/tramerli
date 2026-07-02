@@ -5,6 +5,7 @@ import { ShareActions } from "@/components/ShareActions";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const props = {
@@ -59,6 +60,9 @@ it("download fetches the og image with t params", async () => {
   const origRevokeObjectURL = URL.revokeObjectURL;
   URL.createObjectURL = vi.fn(() => "blob:x");
   URL.revokeObjectURL = vi.fn();
+  // jsdom doesn't implement real navigation — a real a.click() on a blob-href
+  // anchor logs "Not implemented: navigation to another Document" noise.
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   try {
     render(<ShareActions {...props} />);
     await userEvent.click(screen.getByRole("button", { name: /görseli indir/i }));
