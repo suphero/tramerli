@@ -7,6 +7,7 @@ import {
   isPriceStale,
   formatSignedPercent,
   formatPeriod,
+  formatNumber,
 } from "@/lib/format";
 
 // Intl can emit narrow/non-breaking spaces; normalize before asserting.
@@ -75,5 +76,13 @@ describe("formatSignedPercent", () => {
 describe("formatPeriod", () => {
   it("renders a YYYYMM as Turkish month-year", () => {
     expect(formatPeriod(202505)).toBe("Mayıs 2025");
+  });
+});
+
+describe("formatNumber", () => {
+  it("formats counts with tr-TR grouping", () => {
+    expect(formatNumber(159623)).toBe("159.623");
+    expect(formatNumber(0)).toBe("0");
+    expect(formatNumber(1024)).toBe("1.024");
   });
 });

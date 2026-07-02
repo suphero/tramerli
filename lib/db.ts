@@ -251,3 +251,29 @@ export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<
     price: r.price, nominalChange: 0, realChange: 0, startPrice: 0, endPeriod: pEnd, startPeriod: 0,
   }));
 }
+
+export type VehicleStatPoint = { period: number; value: number };
+
+export async function vehicleStatsSeries(
+  db: D1Database, metric: string, vehicleType: string
+): Promise<VehicleStatPoint[]> {
+  const { results } = await db
+    .prepare("SELECT period, value FROM vehicle_stats WHERE metric = ? AND vehicle_type = ? ORDER BY period ASC")
+    .bind(metric, vehicleType).all<VehicleStatPoint>();
+  return results;
+}
+
+export async function vehicleStatsLatestPeriod(db: D1Database, metric: string): Promise<number | null> {
+  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM vehicle_stats WHERE metric = ?", metric);
+  return p > 0 ? p : null;
+}
+
+export async function vehicleStatsBreakdown(
+  db: D1Database, metric: string, period: number
+): Promise<{ vehicleType: string; value: number }[]> {
+  const { results } = await db
+    .prepare(`SELECT vehicle_type AS vehicleType, value FROM vehicle_stats
+              WHERE metric = ? AND period = ? ORDER BY value DESC`)
+    .bind(metric, period).all<{ vehicleType: string; value: number }>();
+  return results;
+}

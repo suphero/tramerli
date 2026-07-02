@@ -101,3 +101,10 @@ export function formatPeriod(period: number): string {
   const m = period % 100;
   return monthYear.format(new Date(y, m - 1, 1));
 }
+
+const plainNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
+
+/** Adet/sayı biçimi, örn. 159623 -> "159.623" (₺'siz — TÜİK istatistik sayıları). */
+export function formatNumber(value: number): string {
+  return plainNumber.format(value);
+}
