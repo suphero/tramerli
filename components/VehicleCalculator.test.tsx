@@ -56,4 +56,6 @@ it("initialTramers seed the tramer rows and the share URL", () => {
   render(<VehicleCalculator year={2020} brand={brand} model={model} priceHistory={[]}
     initialTramers={[{ date: "2024-01-01", amount: 50000 }]} />);
   expect(screen.getByLabelText("Tutar")).toHaveValue(50000);
+  // replaceState effect runs synchronously with render() (RTL wraps in act()).
+  expect(window.location.search).toContain("t=2024-01-01%3A50000");
 });

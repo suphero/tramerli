@@ -40,6 +40,19 @@ describe("Hesapla page", () => {
     await waitFor(() => screen.getByText(/381\.938/));
   });
 
+  it("adding a tramer row syncs the t param into the URL", async () => {
+    render(<Page />);
+    await selectFullVehicle();
+    await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2012/alfa/147"));
+
+    fireEvent.click(screen.getByRole("button", { name: /tramer ekle/i }));
+    fireEvent.change(screen.getByLabelText("Ay"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2024" } });
+    fireEvent.change(screen.getByLabelText("Tutar"), { target: { value: "50000" } });
+
+    await waitFor(() => expect(window.location.search).toContain("t=2024-01-01%3A50000"));
+  });
+
   it("collapses the dropdowns to a compact vehicle name after selection, reopening with 'değiştir'", async () => {
     render(<Page />);
     await selectFullVehicle();
