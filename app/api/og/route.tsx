@@ -58,7 +58,7 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
 
   const stampLabel =
     preset.axis === "reel"
-      ? `Kaynak: TSB kasko + genel TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
+      ? `Kaynak: TSB kasko + TÜİK TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
       : `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(rows[0].end_period)}`;
 
   const res = new ImageResponse(

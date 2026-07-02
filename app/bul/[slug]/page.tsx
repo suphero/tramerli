@@ -80,12 +80,12 @@ export default async function Page({ params }: { params: Params }) {
         {window && (
           <p className="text-xs text-muted-foreground">
             <span className="font-semibold text-secondary-foreground">{window}</span> · 12 aylık reel
-            değişim · kaynak: TSB kasko + genel TÜFE
+            değişim · kaynak: TSB kasko + TÜİK genel TÜFE
           </p>
         )}
         {preset.axis === "reel" && (
           <p className="text-xs italic text-muted-foreground">
-            Reel değer = TSB kasko referans değerinin genel TÜFE ile düzeltilmiş hâli; piyasa satış
+            Reel değer = TSB kasko referans değerinin TÜİK genel TÜFE ile düzeltilmiş hâli; piyasa satış
             fiyatı değildir. Tutarlar en güncel TÜFE ayının parasıyla.
           </p>
         )}

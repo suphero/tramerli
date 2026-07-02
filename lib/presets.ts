@@ -21,7 +21,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     title: "Reel Değerini En İyi Koruyan Araçlar | Tramerli",
     h1: "Reel değerini en iyi koruyan araçlar",
     description:
-      "Enflasyona (genel TÜFE) göre düzeltilmiş TSB kasko değerine göre son 12 ayda en az değer kaybeden araçlar. Ücretsiz, resmî veriyle.",
+      "Enflasyona (TÜİK genel TÜFE) göre düzeltilmiş TSB kasko değerine göre son 12 ayda en az değer kaybeden araçlar. Ücretsiz, resmî veriyle.",
     menuTitle: "Reel değerini koruyan araçlar",
     menuDesc: "Enflasyona (TÜFE) göre en az değer kaybeden modeller.",
     intro:
@@ -34,7 +34,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     title: "Reel Değer Kaybeden Araçlar | Tramerli",
     h1: "Reel değer kaybeden araçlar",
     description:
-      "Enflasyona göre alım gücü olarak en çok gerileyen araçlar; TSB kasko değeri + genel TÜFE ile hesaplanır.",
+      "Enflasyona göre alım gücü olarak en çok gerileyen araçlar; TSB kasko değeri + TÜİK genel TÜFE ile hesaplanır.",
     menuTitle: "Reel değer kaybeden araçlar",
     menuDesc: "Alım gücü olarak en çok gerileyen modeller.",
     intro:

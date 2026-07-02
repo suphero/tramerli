@@ -1,5 +1,5 @@
 const ITEMS = [
-  { ic: "⛨", t: "Resmî kaynak", d: "TSB kasko değer listesi" },
+  { ic: "⛨", t: "Resmî kaynak", d: "TSB kasko değer listesi · TÜİK verisi" },
   { ic: "↻", t: "Güncel", d: "TSB dönemine göre" },
   { ic: "○", t: "Üyelik yok", d: "Kayıt ve veri istemez" },
   { ic: "✕", t: "Satış baskısı yok", d: "Sadece rakam, reklam değil" },

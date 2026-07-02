@@ -5,14 +5,9 @@ export function Hero() {
     <section className="bg-primary text-primary-foreground">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 sm:pb-14 sm:pt-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <div className="text-center lg:text-left">
-          <span className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-gold">
-              Ücretsiz Araç Değerleme
-            </span>
-            <span className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-navy-chip-foreground">
-              Resmî TSB değerleriyle
-            </span>
-          </span>
+          <p className="mb-5 text-[11px] font-medium uppercase tracking-wide text-navy-chip-foreground">
+            Resmî TSB ve TÜİK verileriyle
+          </p>
           <h1 className="text-4xl font-bold leading-[1.07] tracking-tight sm:text-5xl lg:text-[3.25rem]">
             Aracınız bugün
             <br />

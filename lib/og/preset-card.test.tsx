@@ -12,11 +12,11 @@ const rows: PresetCardRow[] = Array.from({ length: 10 }, (_, i) => ({
 describe("buildPresetCard", () => {
   it("renders tr-TR uppercased title, brand chrome and the stamp", () => {
     const html = renderToStaticMarkup(
-      buildPresetCard({ title: "Reel değerini en iyi koruyan araçlar", axis: "reel", rows, stampLabel: "Kaynak: TSB kasko + genel TÜFE · Mayıs 2025 → Mayıs 2026" })
+      buildPresetCard({ title: "Reel değerini en iyi koruyan araçlar", axis: "reel", rows, stampLabel: "Kaynak: TSB kasko + TÜİK TÜFE · Mayıs 2025 → Mayıs 2026" })
     );
     expect(html).toContain("REEL DEĞERİNİ EN İYİ KORUYAN ARAÇLAR"); // dotted İ
     expect(html).toContain("tramerli.com");
-    expect(html).toContain("Kaynak: TSB kasko + genel TÜFE · Mayıs 2025 → Mayıs 2026");
+    expect(html).toContain("Kaynak: TSB kasko + TÜİK TÜFE · Mayıs 2025 → Mayıs 2026");
   });
   it("reel axis shows signed real % per row; fiyat axis shows currency", () => {
     const reel = renderToStaticMarkup(buildPresetCard({ title: "x", axis: "reel", rows, stampLabel: "s" }));
