@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCatalogBrands, getBrandSummary } from "@/lib/catalog";
+import { getCatalogBrands, getBrandSummary, getBrandYearMedians } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HubModelList } from "@/components/HubModelList";
 import { YearSwitcher } from "@/components/YearSwitcher";
+import { DepreciationChart } from "@/components/DepreciationChart";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
@@ -41,6 +42,8 @@ export default async function Page({ params }: { params: Params }) {
   if (!brandItem || !summary || summary.models.length === 0) {
     redirect(`/hesapla/${year}`);
   }
+
+  const yearMedians = await getBrandYearMedians(brandItem.code);
 
   const prices = summary.models.map((m) => m.price);
   const min = Math.min(...prices);
@@ -102,6 +105,12 @@ export default async function Page({ params }: { params: Params }) {
           <span className="font-medium text-secondary-foreground">{formatMonthYear(summary.valid_from)} dönemi</span>
         </p>
       </div>
+
+      <DepreciationChart
+        series={yearMedians}
+        label="Markanın yıllara göre medyan değeri"
+        note="Model karması yıldan yıla değişir; medyan gösterge niteliğindedir."
+      />
 
       <p className="text-[15px] leading-relaxed text-muted-foreground">
         {year} model {brandItem.name} araçlarının güncel TSB kasko değerleri aşağıda. Bir model seçip
