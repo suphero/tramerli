@@ -203,7 +203,7 @@ export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<
       .prepare(`SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
                        e.year, e.price, st.price AS startPrice
                 FROM insurance_prices e
-                JOIN insurance_prices st INDEXED BY idx_ip_period_covering
+                JOIN insurance_prices st INDEXED BY idx_ip_period_covering -- 0004 index'i şart; hata 'no such index' ise index düşmüş demektir (bilinçli fail-loud)
                   ON st.brand_code = e.brand_code AND st.model_code = e.model_code
                   AND st.year = e.year AND st.period = ?
                 JOIN brands b ON b.code = e.brand_code
@@ -365,7 +365,7 @@ WITH pairs AS (
          (p.price - e.price) * 1.0 / e.price AS dropRatio,
          ROW_NUMBER() OVER (PARTITION BY e.brand_code, e.model_code ORDER BY e.year DESC) AS rn
   FROM insurance_prices e
-  JOIN insurance_prices p INDEXED BY idx_ip_period_covering
+  JOIN insurance_prices p INDEXED BY idx_ip_period_covering -- 0004 index'i şart; hata 'no such index' ise index düşmüş demektir (bilinçli fail-loud)
     ON p.brand_code = e.brand_code AND p.model_code = e.model_code
    AND p.year = e.year - ? AND p.period = e.period
   WHERE e.period = ? AND e.price > 0
