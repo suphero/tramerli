@@ -132,6 +132,11 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - `/api/search`: `n` (1-5), `m` (`oran|tutar`), `l` (`model|marka`) paramları — `l` sayfadan
   preset konfigürasyonuyla gelir (kullanıcı switch'i değil). Yalnız age sort'larında anlamlı,
   geçersizse 400, age-dışında yok sayılır.
+- **Sayfalama:** diğer Piyasa listeleriyle AYNI — 25'lik sayfalar, offset'li "Daha fazla
+  göster" (mevcut `FinderResults` akışı; age fetch'i `n/m` paramlarını loadMore'da da taşır).
+  **Toplam tavan 500 satır:** `offset + limit > 500` → route boş sayfa döner (guard),
+  `FinderResults` 500'e ulaşınca ya da kısa sayfada `done` olur. Marka seviyesinde doğal
+  tavan zaten marka sayısı (~80).
 - **Cache:** age listelerinde kombinasyon uzayı SONLU (2 yön × 2 metrik × 2 seviye × 5 N =
   40 anahtar) → filtresiz TÜM kombinasyonlar `cached()` 6s (yalnız-n=1 kısıtı kalktı).
 
@@ -197,9 +202,9 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
   karşılaştırılır ve rapora yazılır; covering index beklenen kazancı vermezse migration
   geri çekilip gerekçesiyle not edilir (kör index eklenmez).
 - **Cache matrisi (tamamı 6s `cached()`):**
-  - Age listeleri: SONLU 40 kombinasyon (yön 2 × seviye 2 × metrik 2 × N 5) — hepsi
-    cache'lenir; kullanıcı-serbest parametre yok, anahtar uzayı büyüyemez. Sayfalama
-    (offset>0) canlı kalır (ilk sayfa cache'li; "daha fazla" nadir ve hafif).
+  - Age listeleri: SONLU kombinasyon uzayı — 40 kombo × en çok 20 sayfa (500/25) = ≤800
+    anahtar; mevcut preset deseniyle AYNI şekilde sayfa bazında cache'lenir (anahtar
+    sort+level+metric+n+limit+offset). Kullanıcı-serbest parametre yok, uzay büyüyemez.
   - Marka medyan grafiği: marka başına 1 anahtar (`brand-year-medians-{code}`).
   - Model yaş eğrisi: React `cache()` (istek-içi; leaf zaten araç başına canlı).
   - Og preset kartları: mevcut Workers Cache (kanonik URL anahtarı) age preset'lerini
