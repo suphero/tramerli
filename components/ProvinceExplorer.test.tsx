@@ -11,7 +11,6 @@ const rows: ProvinceRow[] = [
   { code: "TR212", name: "Edirne", slug: "edirne", value: null, mom: null },
   { code: "TR100", name: "İstanbul", slug: "istanbul", value: 15000, mom: 0.0714 },
   { code: "TR310", name: "İzmir", slug: "izmir", value: 8000, mom: -0.0244 },
-  { code: "TR221", name: "Çanakkale", slug: "canakkale", value: 5100, mom: 0.01 },
 ];
 
 function renderExplorer() {
@@ -102,10 +101,12 @@ describe("ProvinceExplorer", () => {
   });
 });
 
-it("arama ASCII yazımla da bulur (canakkale → Çanakkale)", async () => {
-  const user = userEvent.setup();
+it("arama ASCII yazımla da bulur (izmir → İzmir, istanbul → İstanbul)", () => {
   renderExplorer();
-  await user.type(screen.getByPlaceholderText(/il ara/i), "canakkale");
-  expect(screen.getByRole("link", { name: /Çanakkale/ })).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: /İzmir/ })).toBeNull();
+  const input = screen.getByRole("searchbox", { name: "İl ara" });
+  fireEvent.change(input, { target: { value: "izmir" } });
+  expect(screen.getByRole("link", { name: /İzmir/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Ankara/ })).toBeNull();
+  fireEvent.change(input, { target: { value: "istanbul" } });
+  expect(screen.getByRole("link", { name: /İstanbul/ })).toBeInTheDocument();
 });
