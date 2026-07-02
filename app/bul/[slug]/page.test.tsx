@@ -139,3 +139,26 @@ describe("bul preset page yas render", () => {
     expect(getAgeRows).toHaveBeenCalledWith("model", "age_drop_min", 3, "tutar", 25, 0);
   });
 });
+
+it("yas sayfası reel listesine crossRef linki verir", async () => {
+  const ui = await Page({
+    params: Promise.resolve({ slug: "yasa-gore-deger-kaybi-en-dusuk-araclar" }),
+    searchParams: Promise.resolve({}),
+  });
+  render(ui);
+  expect(screen.getByRole("link", { name: "Reel değerini koruyan araçlar" })).toHaveAttribute(
+    "href",
+    "/bul/reel-degerini-koruyan-araclar"
+  );
+});
+
+it("reel sayfası yas listesine crossRef linki verir", async () => {
+  const ui = await Page({
+    params: Promise.resolve({ slug: "reel-degerini-koruyan-araclar" }),
+    searchParams: Promise.resolve({}),
+  });
+  render(ui);
+  expect(
+    screen.getByRole("link", { name: "Yaşa göre değer kaybı en düşük araçlar" })
+  ).toHaveAttribute("href", "/bul/yasa-gore-deger-kaybi-en-dusuk-araclar");
+});

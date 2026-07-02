@@ -15,6 +15,68 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    slug: "arac-deger-kaybi",
+    title: "Araç Değer Kaybı: Tazminat mı, Piyasa Değeri mi? | Tramerli",
+    h1: "Araç değer kaybı: tazminat mı, piyasa değeri mi?",
+    description:
+      "'Araç değer kaybı' iki farklı şeyi anlatır: kaza sonrası sigortadan istenen değer kaybı tazminatı ve aracın piyasadaki değer düşüşü. Farkı ve hangi durumda ne yapacağınızı açıklıyoruz.",
+    intro:
+      "'Değer kaybı' arayanların bir kısmı kaza sonrası sigortadan alınabilecek tazminatı, bir kısmı aracının piyasa değerindeki düşüşü merak eder. Bunlar farklı kavramlardır ve farklı yollara çıkar — bu rehber ikisini ayırır.",
+    sections: [
+      {
+        heading: "İki farklı 'değer kaybı' var",
+        body: [
+          "Değer kaybı tazminatı: Kazadan sonra aracınız kusursuz onarılsa bile ikinci el piyasasında 'hasar kayıtlı' hâle gelir ve değeri düşer. Kusursuz ya da az kusurlu tarafsanız, bu düşüşü karşı tarafın zorunlu trafik sigortasından tazminat olarak talep edebilirsiniz. Bu hukuki bir süreçtir.",
+          "Piyasa değer kaybı: Aracın yaşlanması, kilometresi ve piyasa koşulları nedeniyle zaman içinde yaşadığı doğal değer düşüşüdür. Kimseden talep edilmez; alım-satım kararlarında bilinmesi gereken bir veridir. Tramerli'nin gösterdiği budur.",
+        ],
+      },
+      {
+        heading: "Değer kaybı tazminatı nasıl işler?",
+        body: [
+          "Talep, kazada kusurlu tarafın zorunlu trafik sigortası şirketine yapılır. Tutar, Karayolları Motorlu Araçlar Zorunlu Mali Sorumluluk Sigortası Genel Şartları'ndaki yönteme göre ve sigorta eksperi raporuyla belirlenir; aracın piyasa değeri, hasarın niteliği ve kusur oranı hesabı etkiler.",
+          "Sigorta şirketiyle anlaşamazsanız Sigorta Tahkim Komisyonu'na başvurabilirsiniz. Süreler ve şartlar mevzuat değişikliklerine tabidir (genel kural iki yıllık zamanaşımıdır); güncel durumu başvurudan önce doğrulayın.",
+          "Önemli: Tam kusurlu taraf kendi aracı için değer kaybı tazminatı alamaz. Kesin tutar tespiti için eksper raporu gerekir — internetteki hiçbir hesaplayıcı (Tramerli dahil) bu raporun yerine geçmez.",
+        ],
+      },
+      {
+        heading: "Tramerli hangi tarafı gösterir?",
+        body: [
+          "Tramerli, tazminat hesaplamaz. Aracınızın Türkiye Sigorta Birliği (TSB) aylık kasko değer listesine dayalı güncel referans değerini, tramer kaydının bu değere etkisini ve değerin aylara göre seyrini gösterir.",
+          "Piyasa tarafını iki eksende görebilirsiniz: aynı aracın zaman içindeki reel (enflasyon-düzeltmeli) değişimi ve aynı modelin farklı model yılları arasındaki yaşa göre değer farkı. Piyasa sayfasındaki listeler bu iki eksene göre en iyi/en kötü modelleri ve markaları sıralar.",
+          "Tazminat sürecine girecekseniz bile aracınızın güncel piyasa değerini bilmek işinize yarar: eksper raporundaki değer tespitini anlamlandırmanın en hızlı yolu resmî referans değeri görmektir.",
+        ],
+      },
+    ],
+    cta: {
+      lead:
+        "Aracınızın güncel TSB referans değerini ve tramer etkisini ücretsiz görün — tazminat değil, piyasa değeri: karar vermeden önce elinizdeki gerçek rakamı bilin.",
+    },
+    faq: [
+      {
+        question: "Değer kaybı tazminatını kim talep edebilir?",
+        answer:
+          "Kazada kusursuz ya da az kusurlu olan taraf, karşı tarafın zorunlu trafik sigortasından talep edebilir. Tam kusurlu taraf talep edemez.",
+      },
+      {
+        question: "Tramer kaydı ile değer kaybı tazminatı aynı şey mi?",
+        answer:
+          "Hayır. Tramer, hasarın sigortaya yansımış kaydıdır; tazminat ise o hasarın araçta yarattığı kalıcı değer düşüşünün hukuken karşılanmasıdır. Tramer kaydı, tazminat sürecinde delil olarak kullanılır.",
+      },
+      {
+        question: "Tramerli değer kaybı tazminatı hesaplar mı?",
+        answer:
+          "Hayır. Tramerli aracın piyasa/referans değerini gösterir. Tazminat tutarı yalnızca sigorta eksperi raporuyla ve Genel Şartlar'daki yönteme göre belirlenir.",
+      },
+      {
+        question: "Aracım kaza yapmadı ama değer kaybediyor; tazminat alabilir miyim?",
+        answer:
+          "Hayır. Yaşlanma ve piyasa koşullarından kaynaklanan doğal değer düşüşü tazminata konu olmaz; bu piyasa değer kaybıdır ve Tramerli'de takip edebilirsiniz.",
+      },
+    ],
+    related: ["tramer-nedir", "tramer-deger-dusurur-mu", "kasko-deger-listesi"],
+    updated: "2026-07-02",
+  },
+  {
     slug: "tramer-nedir",
     title: "Tramer Nedir? Tramer Kaydı Ne Demek? | Tramerli",
     h1: "Tramer nedir? Tramer kaydı ne demek?",
