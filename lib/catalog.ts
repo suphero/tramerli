@@ -143,3 +143,13 @@ export const getBrandYearMedians = cache(async (brandCode: number): Promise<Year
 export const getModelYearPrices = cache(async (brandCode: number, modelCode: number): Promise<YearPrice[]> =>
   svcDb.modelPricesByYear(getDb(), brandCode, modelCode)
 );
+
+export type { ProvinceStatRow } from "@/lib/db";
+
+export const getProvinceSeries = cache(async (code: string): Promise<StatPoint[]> => {
+  return cached(`province-series-${code}`, CATALOG_TTL_SECONDS, () => svcDb.provinceSeries(getDb(), code));
+});
+
+export const getProvinceSnapshot = cache(async (): Promise<svcDb.ProvinceStatRow[]> => {
+  return cached("province-snapshot", CATALOG_TTL_SECONDS, () => svcDb.provinceSnapshot(getDb()));
+});
