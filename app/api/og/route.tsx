@@ -39,6 +39,9 @@ async function cachePut(u: URL, res: Response): Promise<void> {
 async function presetImage(u: URL, slug: string): Promise<Response> {
   const preset = getPreset(slug);
   if (!preset) return NextResponse.json({ error: "unknown preset" }, { status: 404 });
+  // "yas" preset og kartı henüz yok (default kombinasyon görseli ayrı iş) —
+  // yarım/yanlış kart üretmek yerine 404.
+  if (preset.axis === "yas") return NextResponse.json({ error: "unsupported axis" }, { status: 404 });
 
   // Cache anahtarı yalnız slug'dan kurulur — preset dalı başka param okumaz,
   // junk paramlar cache'i parçalayıp bedava render yaptırmasın (en çok 4 giriş).

@@ -41,6 +41,10 @@ export default async function Page({ params }: { params: Params }) {
   const { slug } = await params;
   const preset = getPreset(slug);
   if (!preset) notFound();
+  // "yas" (yaşa göre değer kaybı) presets render via AgeFinderResults — not yet
+  // wired into this page (tracked separately); avoid rendering with the wrong
+  // data shape in the meantime.
+  if (preset.axis === "yas") notFound();
 
   const rows = await searchVehicles({ sort: preset.sort, limit: 25, offset: 0 });
 
