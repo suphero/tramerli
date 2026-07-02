@@ -22,6 +22,10 @@ vi.mock("next/navigation", () => ({
 import Page, { generateMetadata } from "./page";
 import { getStatsSeries, getStatsBreakdown } from "@/lib/catalog";
 
+function ldScripts(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((s) => s.innerHTML);
+}
+
 describe("istatistik sayfası", () => {
   it("renders h1, latest value, changes, source stamp and cross-link", async () => {
     const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
@@ -31,6 +35,16 @@ describe("istatistik sayfası", () => {
     expect(screen.getAllByText(/önceki aya göre/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Kaynak: TÜİK, Motorlu Kara Taşıtları · Mayıs 2026/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /aracınız kaç para eder/i })).toHaveAttribute("href", "/hesapla");
+  });
+
+  it("Dataset JSON-LD: isAccessibleForFree true, no license claim", async () => {
+    const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
+    const { container } = render(ui);
+    const datasetJson = ldScripts(container).find((s) => s.includes('"@type":"Dataset"'));
+    expect(datasetJson).toBeDefined();
+    const dataset = JSON.parse(datasetJson as string) as Record<string, unknown>;
+    expect(dataset.isAccessibleForFree).toBe(true);
+    expect(dataset.license).toBeUndefined();
   });
 
   it("unknown slug → notFound", async () => {
