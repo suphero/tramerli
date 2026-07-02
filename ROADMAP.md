@@ -62,6 +62,10 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 Her biri kendi spec → plan → uygulama döngüsünü alır.
 
+### 🟢 Yüksek öncelik
+
+*(şu an boş — sıradaki yüksek öncelik buraya)*
+
 ### 🟡 Değer var, orta efor
 
 - [ ] **Paylaş/Kaydet Faz B — Araç Bulucu liste görseli.** Og rotasına preset modu +
