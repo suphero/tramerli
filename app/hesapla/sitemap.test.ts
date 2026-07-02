@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../../d1/migrations/", f), "utf8"))
   .join("\n");
 function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {

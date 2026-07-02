@@ -30,6 +30,7 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ## ✅ Son tamamlananlar (bağlam)
 
+- **İl bazlı devir istatistikleri** — 81 il sayfası (/istatistikler/ikinci-el-devir/[il]) + hub'da iki modlu choropleth Türkiye haritası ([Devir sayısı | Aylık değişim], tık=seç kartı, arama + sıralanabilir tablo); veri: TÜİK REF_AREA il serileri (2010→bugün, aylık cron); sitemap +81 URL.
 - **Yaşa göre değer kaybı** — model leaf'inde grafik switch'i (Araç değer değişimi / Yaşa göre değer), marka hub'ında medyan eğrisi, ikon paylaşım butonları; Piyasa'da 4 yeni liste (araçlar/markalar × en düşük/en yüksek, [Oran|Tutar]+[1y-5y] switch'li, 500/25 sayfalama) + og kartları + covering index (0004, ~%18).
 - **TÜİK istatistik sayfaları (2026-07-02).** TÜİK SDMX ingest (`vehicle_stats` — aylık yeni
   kayıt + devir, taşıt türü kırılımıyla) + `/istatistikler/[slug]` sayfaları (headline, MoM/YoY,

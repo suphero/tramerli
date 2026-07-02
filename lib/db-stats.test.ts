@@ -4,7 +4,7 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
   .join("\n");
 
@@ -33,6 +33,10 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       (3, 150, 2024, 202605, '2026-05-01', '2026-06-01', 950000),
       (7, 990, 2025, 202605, '2026-05-01', '2026-06-01', 0),
       (7, 990, 2026, 202605, '2026-05-01', '2026-06-01', 500000);   -- K1: en yeni çift 2024 (2023→2024), −50k/−%5,26...
+    INSERT INTO province_stats (metric, province_code, period, value) VALUES
+      ('devir', 'TR100', 202603, 1000), ('devir', 'TR100', 202604, 1100), ('devir', 'TR100', 202605, 1200),
+      ('devir', 'TR510', 202603, 500),  ('devir', 'TR510', 202604, 550),  ('devir', 'TR510', 202605, 600),
+      ('devir', 'TR310', 202603, 300),  ('devir', 'TR310', 202604, 330),  ('devir', 'TR310', 202605, 360);
   `);
 }
 
@@ -122,5 +126,69 @@ describe("yaş çift sorguları", () => {
   it("allAgePairs limitsiz aynı satırları döner", async () => {
     const all = await db.allAgePairs(D1 as never, 1);
     expect(all.length).toBe(3);
+  });
+});
+
+describe("province_stats sorguları", () => {
+  it("provinceSeries: metric='devir' serisi period ASC", async () => {
+    const rows = await db.provinceSeries(D1 as never, "TR100");
+    expect(rows).toEqual([
+      { period: 202603, value: 1000 },
+      { period: 202604, value: 1100 },
+      { period: 202605, value: 1200 },
+    ]);
+  });
+  it("provinceSeries: eşleşmeyen il kodu → []", async () => {
+    expect(await db.provinceSeries(D1 as never, "TR999")).toEqual([]);
+  });
+  it("provinceLatestPeriod: son dönem", async () => {
+    expect(await db.provinceLatestPeriod(D1 as never)).toBe(202605);
+  });
+  it("provinceSnapshot: son İKİ dönemin tüm satırları, period DESC + province_code ASC", async () => {
+    const rows = await db.provinceSnapshot(D1 as never);
+    expect(rows).toEqual([
+      { code: "TR100", period: 202605, value: 1200 },
+      { code: "TR310", period: 202605, value: 360 },
+      { code: "TR510", period: 202605, value: 600 },
+      { code: "TR100", period: 202604, value: 1100 },
+      { code: "TR310", period: 202604, value: 330 },
+      { code: "TR510", period: 202604, value: 550 },
+    ]);
+  });
+
+  describe("tek dönem varken", () => {
+    let single: ReturnType<typeof makeTestD1>;
+    beforeEach(() => {
+      single = makeTestD1(schema, (s: ReturnType<typeof makeTestD1>["_sqlite"]) => {
+        s.exec(`
+          INSERT INTO province_stats (metric, province_code, period, value) VALUES
+            ('devir', 'TR100', 202605, 100),
+            ('devir', 'TR510', 202605, 50),
+            ('devir', 'TR310', 202605, 30);
+        `);
+      });
+    });
+    it("provinceSnapshot: yalnız o dönemin satırları döner", async () => {
+      const rows = await db.provinceSnapshot(single as never);
+      expect(rows).toEqual([
+        { code: "TR100", period: 202605, value: 100 },
+        { code: "TR310", period: 202605, value: 30 },
+        { code: "TR510", period: 202605, value: 50 },
+      ]);
+    });
+  });
+
+  describe("boş province_stats tablosu", () => {
+    let empty: ReturnType<typeof makeTestD1>;
+    beforeEach(() => { empty = makeTestD1(schema); });
+    it("provinceSeries → []", async () => {
+      expect(await db.provinceSeries(empty as never, "TR100")).toEqual([]);
+    });
+    it("provinceSnapshot → []", async () => {
+      expect(await db.provinceSnapshot(empty as never)).toEqual([]);
+    });
+    it("provinceLatestPeriod → null", async () => {
+      expect(await db.provinceLatestPeriod(empty as never)).toBeNull();
+    });
   });
 });
