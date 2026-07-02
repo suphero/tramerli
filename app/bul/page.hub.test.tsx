@@ -1,0 +1,46 @@
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/catalog", () => ({
+  getStatsSeries: vi.fn().mockResolvedValue([
+    { period: 202604, value: 182034 },
+    { period: 202605, value: 159623 },
+  ]),
+}));
+
+import Page from "./page";
+import { getStatsSeries } from "@/lib/catalog";
+import { FINDER_PRESETS } from "@/lib/presets";
+
+describe("bul çatı hub'ı", () => {
+  it("renders both sections: Araç Bulucu listeleri + Türkiye oto istatistikleri", async () => {
+    const ui = await Page();
+    render(ui);
+    expect(screen.getByRole("heading", { level: 1, name: /araç piyasası/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /araç bulucu listeleri/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /türkiye oto istatistikleri/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /yeni kayıt/i })).toHaveAttribute("href", "/istatistikler/yeni-kayit");
+    expect(screen.getByRole("link", { name: /ikinci el.*devir/i })).toHaveAttribute("href", "/istatistikler/ikinci-el-devir");
+    expect(screen.getAllByText("159.623").length).toBeGreaterThan(0);
+  });
+
+  it("stats section hidden when there is no data", async () => {
+    // İki `mockResolvedValueOnce` — döngü STAT_PAGES (2 metrik) için iki kez
+    // çağırıyor; kalıcı `mockResolvedValue` diğer testlere sızardı.
+    vi.mocked(getStatsSeries).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    const ui = await Page();
+    render(ui);
+    expect(screen.queryByRole("heading", { name: /türkiye oto istatistikleri/i })).toBeNull();
+  });
+
+  it("renders every finder preset as a link to its list", async () => {
+    const ui = await Page();
+    render(ui);
+    for (const p of FINDER_PRESETS) {
+      expect(screen.getByRole("link", { name: new RegExp(p.menuTitle, "i") })).toHaveAttribute(
+        "href",
+        `/bul/${p.slug}`
+      );
+    }
+  });
+});

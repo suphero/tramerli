@@ -30,6 +30,11 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ## ✅ Son tamamlananlar (bağlam)
 
+- **TÜİK istatistik sayfaları (2026-07-02).** TÜİK SDMX ingest (`vehicle_stats` — aylık yeni
+  kayıt + devir, taşıt türü kırılımıyla) + `/istatistikler/[slug]` sayfaları (headline, MoM/YoY,
+  36 aylık sütun grafik, kırılım tablosu, Dataset JSON-LD) + `/bul` "Piyasa" çatısı (Araç Bulucu
+  preset'leri + istatistik kartları); sitemap'e eklendi. ODMD pazar özeti ertelendi — koşullu
+  listede kalıyor.
 - **Paylaş / Kaydet Faz B (2026-07-02).** Araç Bulucu'nun 4 preset'ine top-10 liste og görseli
   + paylaşım eylemleri (`/bul/[slug]`); `/api/og` preset dalı — Faz A altyapısı üzerine.
 - **Paylaş / Kaydet Faz A (2026-07-02).** `/hesapla` sonucunda üç eylem (linki kopyala, PNG
@@ -69,11 +74,6 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 *(şu an boş — sıradaki yüksek öncelik buraya)*
 
 ### 🟡 Değer var, orta efor
-
-- [ ] **TÜİK / ODMD istatistik sayfaları (yeni).** Bağımsız, kaynak-gösterilebilir veri sayfaları:
-      aylık 2.el **devir** + yeni **kayıt** hacmi (TÜİK Veri Portalı), ODMD pazar özeti. Ulusal/
-      tip düzeyinde (per-model değil) → finder'a girmez, ayrı "Türkiye oto istatistikleri" sayfaları
-      olarak yaşar. Gazeteci/forum backlink mıknatısı; ücretsiz resmî veri, çıpa-içi.
 
 - [ ] **Köprü rehberi `deger-kaybi-vs-piyasa-degeri`.** Tek kalan köprü rehberi; "hukuki/tazminat"
       guardrail'ine değdiği için ertelenmişti. Katı niyet-ayrımı çerçevesi gerekir: **piyasa değeri

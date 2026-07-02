@@ -10,6 +10,7 @@ import type { MonthPrice } from "@/lib/api";
 import { getDb } from "@/lib/d1";
 import * as svc from "@/lib/catalog-service";
 import type { SearchFilters } from "@/lib/db";
+import * as svcDb from "@/lib/db";
 import { cached } from "@/lib/cache";
 
 // Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
@@ -90,4 +91,21 @@ export const getBrandSummary = cache(async (year: number, brandSlug: string): Pr
   return cached(`brand-summary-${year}-${brandSlug}`, CATALOG_TTL_SECONDS, () =>
     svc.getBrandSummaryOut(getDb(), year, brandSlug)
   );
+});
+
+export type StatPoint = { period: number; value: number };
+export type StatBreakdown = { period: number; rows: { vehicleType: string; value: number }[] };
+
+export const getStatsSeries = cache(async (metric: string, vehicleType: string = "toplam"): Promise<StatPoint[]> => {
+  return cached(`stats-series-${metric}-${vehicleType}`, CATALOG_TTL_SECONDS, () =>
+    svcDb.vehicleStatsSeries(getDb(), metric, vehicleType)
+  );
+});
+
+export const getStatsBreakdown = cache(async (metric: string): Promise<StatBreakdown | null> => {
+  return cached(`stats-breakdown-${metric}`, CATALOG_TTL_SECONDS, async () => {
+    const period = await svcDb.vehicleStatsLatestPeriod(getDb(), metric);
+    if (period === null) return null;
+    return { period, rows: await svcDb.vehicleStatsBreakdown(getDb(), metric, period) };
+  });
 });

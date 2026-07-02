@@ -29,7 +29,7 @@ export function SiteHeader() {
               href="/bul"
               className="hidden text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground sm:inline"
             >
-              Araç Bulucu
+              Piyasa
             </Link>
             <span aria-hidden="true" className="hidden h-4 w-px bg-primary-foreground/25 sm:inline-block" />
             <Link
@@ -53,7 +53,7 @@ export function SiteHeader() {
             href="/bul"
             className="font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
           >
-            Araç Bulucu
+            Piyasa
           </Link>
           <span aria-hidden="true" className="h-3.5 w-px bg-primary-foreground/25" />
           <Link
