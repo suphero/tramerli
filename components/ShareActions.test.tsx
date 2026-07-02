@@ -24,6 +24,28 @@ it("copies the share link (with t params) to the clipboard", async () => {
   expect(await screen.findByText(/kopyalandı/i)).toBeInTheDocument();
 });
 
+it("falls back to prompt when execCommand('copy') fails without throwing", async () => {
+  // Clipboard API absent → navigator.clipboard.writeText throws, driving the
+  // legacy execCommand fallback; execCommand itself returns false on failure
+  // instead of throwing, so the code must check its return value.
+  Object.assign(navigator, { clipboard: undefined });
+  const originalExecCommand = document.execCommand;
+  document.execCommand = vi.fn().mockReturnValue(false);
+  const promptSpy = vi.spyOn(window, "prompt").mockReturnValue(null);
+  try {
+    render(<ShareActions {...props} />);
+    await userEvent.click(screen.getByRole("button", { name: /linki kopyala/i }));
+    expect(document.execCommand).toHaveBeenCalledWith("copy");
+    expect(promptSpy).toHaveBeenCalledWith(
+      "Bağlantıyı kopyalayın:",
+      expect.stringContaining("/hesapla/2020/alfa-romeo/giulia-2-0?t=2024-01-15%3A50000")
+    );
+  } finally {
+    document.execCommand = originalExecCommand;
+    promptSpy.mockRestore();
+  }
+});
+
 it("download fetches the og image with t params", async () => {
   const blob = new Blob(["png"], { type: "image/png" });
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });

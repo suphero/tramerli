@@ -57,7 +57,13 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       try {
         const ta = document.createElement("textarea");
         ta.value = url; document.body.appendChild(ta); ta.select();
-        document.execCommand("copy"); document.body.removeChild(ta);
+        try {
+          // execCommand döner değeri false olabilir — throw ETMEZ, o yüzden
+          // kontrol etmezsek başarısız kopyalama sessizce "başarılı" sayılırdı.
+          if (!document.execCommand("copy")) throw new Error("execCommand copy failed");
+        } finally {
+          document.body.removeChild(ta);
+        }
       } catch {
         window.prompt("Bağlantıyı kopyalayın:", url);
       }
