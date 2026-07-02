@@ -7,6 +7,7 @@ export type StatPage = {
   h1: string;
   description: string;
   intro: string;
+  shortLabel: string;
 };
 
 export const STAT_PAGES: StatPage[] = [
@@ -19,6 +20,7 @@ export const STAT_PAGES: StatPage[] = [
       "Türkiye'de her ay trafiğe ilk kez kaydolan araç sayıları — TÜİK Motorlu Kara Taşıtları verisiyle, taşıt türü kırılımıyla. Otomobil, motosiklet ve toplam yeni kayıt trendi.",
     intro:
       "Yeni kayıt, o ay trafiğe ilk kez çıkan taşıt sayısıdır. Rakamlar TÜİK'in Motorlu Kara Taşıtları bülteninden gelir; her ayın verisi bir sonraki ayın ortasında yayımlanır ve burada otomatik güncellenir.",
+    shortLabel: "Yeni kayıt",
   },
   {
     slug: "ikinci-el-devir",
@@ -29,6 +31,8 @@ export const STAT_PAGES: StatPage[] = [
       "Türkiye'de her ay el değiştiren (devri yapılan) araç sayıları — TÜİK Motorlu Kara Taşıtları verisiyle, taşıt türü kırılımıyla. İkinci el araç pazarının aylık nabzı.",
     intro:
       "Devir, o ay noter üzerinden el değiştiren (devri yapılan) taşıt sayısıdır — ikinci el pazarının en doğrudan hacim göstergesi. Rakamlar TÜİK'in Motorlu Kara Taşıtları bülteninden gelir ve aylık güncellenir.",
+    // LOWERCASE i intentionally — CSS uppercase + lang=tr renders İ correctly; do NOT change to İ.
+    shortLabel: "ikinci el devir",
   },
 ];
 

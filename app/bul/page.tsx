@@ -20,11 +20,11 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   // Her metrik için son durum (veri yoksa bölüm gizlenir).
-  const stats: { slug: string; summary: StatSummary }[] = [];
+  const stats: { slug: string; shortLabel: string; summary: StatSummary }[] = [];
   for (const p of STAT_PAGES) {
     const series = await getStatsSeries(p.metric).catch(() => []);
     const summary = summarizeStats(series);
-    if (summary.latest) stats.push({ slug: p.slug, summary });
+    if (summary.latest) stats.push({ slug: p.slug, shortLabel: p.shortLabel, summary });
   }
 
   return (
@@ -88,14 +88,14 @@ export default async function Page() {
         <section aria-label="Türkiye oto istatistikleri" className="space-y-2">
           <h2 className="text-sm font-semibold text-foreground">Türkiye oto istatistikleri</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {stats.map(({ slug, summary }) => (
+            {stats.map(({ slug, shortLabel, summary }) => (
               <Link
                 key={slug}
                 href={`/istatistikler/${slug}`}
                 className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {slug === "yeni-kayit" ? "Yeni kayıt" : "ikinci el devir"} · {formatPeriod(summary.latest!.period)}
+                  {shortLabel} · {formatPeriod(summary.latest!.period)}
                 </p>
                 <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">
                   {formatNumber(summary.latest!.value)}

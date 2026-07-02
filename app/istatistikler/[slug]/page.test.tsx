@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Page, { generateMetadata } from "./page";
-import { getStatsSeries } from "@/lib/catalog";
+import { getStatsSeries, getStatsBreakdown } from "@/lib/catalog";
 
 describe("istatistik sayfası", () => {
   it("renders h1, latest value, changes, source stamp and cross-link", async () => {
@@ -40,6 +40,14 @@ describe("istatistik sayfası", () => {
   it("empty series → 'Veri hazırlanıyor' state (no crash)", async () => {
     vi.mocked(getStatsSeries).mockResolvedValueOnce([]);
     const ui = await Page({ params: Promise.resolve({ slug: "ikinci-el-devir" }) });
+    render(ui);
+    expect(screen.getByText(/veri hazırlanıyor/i)).toBeInTheDocument();
+  });
+
+  it("D1 hatası → 'Veri hazırlanıyor' durumu (sayfa 500 vermez)", async () => {
+    vi.mocked(getStatsSeries).mockRejectedValueOnce(new Error("d1 down"));
+    vi.mocked(getStatsBreakdown).mockRejectedValueOnce(new Error("d1 down"));
+    const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
     render(ui);
     expect(screen.getByText(/veri hazırlanıyor/i)).toBeInTheDocument();
   });

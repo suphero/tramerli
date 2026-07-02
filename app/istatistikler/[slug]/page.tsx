@@ -43,9 +43,10 @@ export default async function Page({ params }: { params: Params }) {
   const page = getStatPage(slug);
   if (!page) notFound();
 
+  // D1 hatası boş-veri durumuna düşer — sayfa 500 vermez (spec).
   const [series, breakdown] = await Promise.all([
-    getStatsSeries(page.metric),
-    getStatsBreakdown(page.metric),
+    getStatsSeries(page.metric).catch(() => []),
+    getStatsBreakdown(page.metric).catch(() => null),
   ]);
   const { latest, mom, yoy } = summarizeStats(series);
 

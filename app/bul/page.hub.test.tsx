@@ -25,7 +25,9 @@ describe("bul çatı hub'ı", () => {
   });
 
   it("stats section hidden when there is no data", async () => {
-    vi.mocked(getStatsSeries).mockResolvedValue([]);
+    // İki `mockResolvedValueOnce` — döngü STAT_PAGES (2 metrik) için iki kez
+    // çağırıyor; kalıcı `mockResolvedValue` diğer testlere sızardı.
+    vi.mocked(getStatsSeries).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     const ui = await Page();
     render(ui);
     expect(screen.queryByRole("heading", { name: /türkiye oto istatistikleri/i })).toBeNull();
