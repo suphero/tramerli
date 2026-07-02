@@ -116,3 +116,7 @@ export const getBrandYearMedians = cache(async (brandCode: number): Promise<Year
     medianByYear(await svcDb.brandPricesByYear(getDb(), brandCode))
   );
 });
+
+export const getModelYearPrices = cache(async (brandCode: number, modelCode: number): Promise<YearPrice[]> =>
+  svcDb.modelPricesByYear(getDb(), brandCode, modelCode)
+);

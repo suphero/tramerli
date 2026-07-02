@@ -1,6 +1,6 @@
 import { redirect, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getVehicle, getCatalogModels, getPriceHistory } from "@/lib/catalog";
+import { getVehicle, getCatalogModels, getPriceHistory, getModelYearPrices } from "@/lib/catalog";
 import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { YearSwitcher } from "@/components/YearSwitcher";
@@ -79,9 +79,10 @@ export default async function Page({ params, searchParams }: { params: Params; s
     permanentRedirect(`/hesapla/${year}/${v.brand.slug}/${v.model.slug}`);
   }
 
-  const [catalogModels, priceHistory] = await Promise.all([
+  const [catalogModels, priceHistory, yearPrices] = await Promise.all([
     getCatalogModels(v.year, v.brand.slug),
     getPriceHistory(v.year, v.brand.slug, v.model.slug),
+    getModelYearPrices(v.brand.code, v.model.code),
   ]);
 
   const siblingModels = catalogModels.filter((m) => m.slug !== v.model.slug);
@@ -132,7 +133,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
       />
 
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model}
-        priceHistory={priceHistory} initialTramers={initialTramers} />
+        priceHistory={priceHistory} initialTramers={initialTramers} yearPrices={yearPrices} />
 
       {siblingModels.length > 0 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">

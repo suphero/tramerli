@@ -47,6 +47,23 @@ describe("VehicleCalculator value chart", () => {
     expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
   });
+
+  it("renders the ChartSwitcher segmented buttons when yearPrices has 2+ points", () => {
+    render(
+      <VehicleCalculator
+        year={2024}
+        brand={{ code: 3, name: "ALFA", slug: "alfa" }}
+        model={{ code: 143, name: "147", slug: "147" }}
+        priceHistory={history}
+        yearPrices={[
+          { year: 2023, price: 950000 },
+          { year: 2024, price: 900000 },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /araç değer değişimi/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /yaşa göre değer/i })).toBeInTheDocument();
+  });
 });
 
 const brand = { code: 3, name: "ALFA", slug: "alfa-romeo" };
