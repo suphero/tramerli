@@ -9,10 +9,10 @@ vi.mock("next/og", () => ({
 }));
 vi.mock("@/lib/d1", () => ({ getDb: vi.fn(() => ({})) }));
 vi.mock("@/lib/og/fonts", () => ({ ogFonts: () => [] }));
-vi.mock("@/lib/catalog", () => ({ getVehicle: vi.fn() }));
+vi.mock("@/lib/catalog", () => ({ getVehicle: vi.fn(), searchVehicles: vi.fn() }));
 vi.mock("@/lib/catalog-service", () => ({ runCalculate: vi.fn() }));
 import { GET } from "./route";
-import { getVehicle } from "@/lib/catalog";
+import { getVehicle, searchVehicles } from "@/lib/catalog";
 import { runCalculate } from "@/lib/catalog-service";
 import { ImageResponse } from "next/og";
 
@@ -68,5 +68,42 @@ describe("og route", () => {
     const res = await get("?year=2020&brand=alfa-romeo&model=giulia-2-0&t=2015-06-01:50000");
     expect(res.status).toBe(200);
     expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tramers: [] }));
+  });
+});
+
+const FINDER_ROWS = Array.from({ length: 10 }, (_, i) => ({
+  year: 2020,
+  brand: { code: 3, name: "ALFA ROMEO", slug: "alfa-romeo" },
+  model: { code: 1000 + i, name: `MODEL ${i + 1}`, slug: `model-${i + 1}` },
+  current_price: 1_000_000 + i,
+  nominal_change: 0.4, real_change: 0.05, start_price: 900_000,
+  end_period: 202606, start_period: 202506,
+}));
+
+describe("og route preset branch", () => {
+  beforeEach(() => {
+    vi.mocked(searchVehicles).mockReset().mockResolvedValue(FINDER_ROWS);
+  });
+  it("404 for an unknown preset slug — no data fetch", async () => {
+    const res = await get("?preset=olmayan-liste");
+    expect(res.status).toBe(404);
+    expect(searchVehicles).not.toHaveBeenCalled();
+  });
+  it("404 when the preset has no rows", async () => {
+    vi.mocked(searchVehicles).mockResolvedValueOnce([]);
+    const res = await get("?preset=reel-degerini-koruyan-araclar");
+    expect(res.status).toBe(404);
+  });
+  it("200 image/png with the preset's sort passed through, top 10", async () => {
+    const res = await get("?preset=reel-degerini-koruyan-araclar");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(searchVehicles).toHaveBeenCalledWith({ sort: "retention_desc", limit: 10, offset: 0 });
+  });
+  it("preset param wins: vehicle params are ignored, getVehicle never called", async () => {
+    const res = await get("?preset=en-yuksek-degerli-araclar&year=2020&brand=x&model=y");
+    expect(res.status).toBe(200);
+    expect(getVehicle).not.toHaveBeenCalled();
+    expect(searchVehicles).toHaveBeenCalledWith({ sort: "price_desc", limit: 10, offset: 0 });
   });
 });

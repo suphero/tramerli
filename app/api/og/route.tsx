@@ -1,12 +1,14 @@
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
-import { getVehicle } from "@/lib/catalog";
+import { getVehicle, searchVehicles } from "@/lib/catalog";
 import { runCalculate } from "@/lib/catalog-service";
 import { getDb } from "@/lib/d1";
 import { parseTramerParams, clampTramersToVehicleYear } from "@/lib/share";
 import { buildShareCard } from "@/lib/og/card";
+import { buildPresetCard } from "@/lib/og/preset-card";
 import { ogFonts } from "@/lib/og/fonts";
-import { formatMonthYear, isPriceStale } from "@/lib/format";
+import { getPreset } from "@/lib/presets";
+import { formatMonthYear, formatPeriod, isPriceStale } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +21,62 @@ function getCache(): CacheLike | null {
   return c?.default ?? null;
 }
 
+// Best-effort Workers Cache (lib/cache.ts ilkesi): yok/hata → canlı üretim.
+async function cacheMatch(u: URL): Promise<Response | null> {
+  const cache = getCache();
+  if (!cache) return null;
+  try { return (await cache.match(new Request(u.toString()))) ?? null; } catch { return null; }
+}
+
+async function cachePut(u: URL, res: Response): Promise<void> {
+  const cache = getCache();
+  if (!cache) return;
+  try { await cache.put(new Request(u.toString()), res.clone()); } catch { /* best-effort */ }
+}
+
+// Preset dalı: /bul listelerinin ilk 10 satırından kaynak-damgalı liste kartı.
+// Bilinmeyen slug ve boş liste 404 — asla yarım kart üretilmez.
+async function presetImage(u: URL, slug: string): Promise<Response> {
+  const preset = getPreset(slug);
+  if (!preset) return NextResponse.json({ error: "unknown preset" }, { status: 404 });
+
+  const hit = await cacheMatch(u);
+  if (hit) return hit;
+
+  const rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
+  if (rows.length === 0) return NextResponse.json({ error: "no rows" }, { status: 404 });
+
+  const stampLabel =
+    preset.axis === "reel"
+      ? `Kaynak: TSB kasko + genel TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
+      : `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(rows[0].end_period)}`;
+
+  const res = new ImageResponse(
+    buildPresetCard({
+      title: preset.h1,
+      axis: preset.axis,
+      rows: rows.map((r, i) => ({
+        rank: i + 1,
+        label: `${r.year} ${r.brand.name} ${r.model.name}`,
+        price: r.current_price,
+        realChange: r.real_change,
+      })),
+      stampLabel,
+    }),
+    {
+      width: 1200, height: 630, fonts: ogFonts(),
+      headers: { "Cache-Control": `public, max-age=${OG_TTL_SECONDS}` },
+    }
+  );
+  await cachePut(u, res);
+  return res;
+}
+
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  const presetSlug = u.searchParams.get("preset");
+  if (presetSlug !== null) return presetImage(u, presetSlug);
+
   const yearParam = u.searchParams.get("year");
   // Number(null) === 0 and Number("") === 0 — an absent/empty `year` must not
   // masquerade as year 0 and burn a D1 lookup.
@@ -32,12 +88,8 @@ export async function GET(req: Request) {
   }
   const tramers = parseTramerParams(u.searchParams.getAll("t"));
 
-  // Best-effort Workers Cache (lib/cache.ts ilkesi): yok/hata → canlı üretim.
-  const cache = getCache();
-  const cacheKey = new Request(u.toString());
-  if (cache) {
-    try { const hit = await cache.match(cacheKey); if (hit) return hit; } catch { /* canlıya düş */ }
-  }
+  const hit = await cacheMatch(u);
+  if (hit) return hit;
 
   const v = await getVehicle(year, brand, model);
   if (!v) return NextResponse.json({ error: "unknown vehicle" }, { status: 404 });
@@ -63,8 +115,6 @@ export async function GET(req: Request) {
       headers: { "Cache-Control": `public, max-age=${OG_TTL_SECONDS}` },
     }
   );
-  if (cache) {
-    try { await cache.put(cacheKey, res.clone()); } catch { /* best-effort */ }
-  }
+  await cachePut(u, res);
   return res;
 }
