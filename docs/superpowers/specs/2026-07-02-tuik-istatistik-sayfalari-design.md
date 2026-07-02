@@ -70,6 +70,10 @@ D1'e otomatik akıt; `/istatistikler` hub'ı + iki metrik sayfasıyla yayınla.
 3. `INSERT OR REPLACE` (CPI'ın append-only'sinin aksine: TÜİK sayıları sonraki bültenlerde
    revize edilebilir; resmî revizyon yansımalı).
 4. UI v1: `toplam` + `otomobil` odaklı; taşıt türü mini tablosu tüm türleri gösterir.
+5. **Tek çatı (2026-07-02 revizyonu):** ayrı `/istatistikler` hub'ı YOK — `/bul` hub'ı
+   "Piyasa" çatısına dönüşür (bölüm 1: Araç Bulucu listeleri — mevcut 4 preset; bölüm 2:
+   Türkiye oto istatistikleri kartları). Header linki "Araç Bulucu" → **"Piyasa"**.
+   URL'ler değişmez (`/bul/*` SEO'su ve paylaşım linkleri korunur).
 
 ## Mimari
 
@@ -105,18 +109,26 @@ CREATE TABLE vehicle_stats (
 
 ### Plan 2 — Frontend (`tramerli`)
 
-- **Rotalar:** `/istatistikler` (hub), `/istatistikler/yeni-kayit`, `/istatistikler/ikinci-el-devir`.
-  Hepsi `force-dynamic`; sorgular `cached()` 6s TTL (mevcut desen).
+- **Rotalar:** `/istatistikler/yeni-kayit` ve `/istatistikler/ikinci-el-devir` (metrik
+  sayfaları; ayrı istatistik hub'ı YOK — çatı `/bul`). Hepsi `force-dynamic`; sorgular
+  `cached()` 6s TTL (mevcut desen).
 - **Sorgu katmanı:** `lib/db.ts`'e `vehicleStatsSeries(db, metric, vehicleType, fromPeriod)` ve
   `vehicleStatsLatestBreakdown(db, metric)`; `lib/catalog.ts`'e cached sarmalayıcılar.
 - **Metrik sayfası içeriği:** son ay büyük sayı + MoM/YoY değişim (formatSignedPercent);
   36 aylık seri grafiği (recharts, ValueChart deseninde yeni `StatsChart`); taşıt türü mini
   tablosu (son ay, tüm türler); "Kaynak: TÜİK, Motorlu Kara Taşıtları · {dönem}" damgası;
   kısa metodoloji notu; değerleme aracına cevap-sonrası çapraz link (`/hesapla`, `/bul`).
-- **Hub:** iki metrik kartı (son ay + değişim) + sayfa linkleri + kaynak/metodoloji.
+- **Çatı hub (`/bul` revizyonu):** sayfa "Piyasa" çatısı olur — title/H1 "Araç piyasası:
+  listeler ve istatistikler" ("Araç Bulucu" adı, listeler bölümünün başlığı olarak yaşar —
+  keyword korunur); mevcut 4 preset kartının altına "Türkiye oto istatistikleri" bölümü:
+  iki metrik kartı (son ay değeri + MoM değişim) → metrik sayfalarına link. Veri yoksa
+  bölüm gizlenir (hub kırılmaz).
+- **Breadcrumb:** metrik sayfaları mantıksal çatıya bağlanır: Ana sayfa → Piyasa (`/bul`) →
+  sayfa (BreadcrumbList JSON-LD gerçek URL'lerle).
 - **SEO:** her sayfada canonical + `Dataset` JSON-LD (TÜİK atıflı) + `sitemap-pages.xml`'e
   ekleme; başlıklar niyet-uyumlu ("Türkiye'de aylık ikinci el araç devir istatistikleri" vb.).
-- **Keşfedilebilirlik:** `SiteHeader`'a "İstatistikler" linki; ilgili rehberlerden çapraz link.
+- **Keşfedilebilirlik:** `SiteHeader`'daki "Araç Bulucu" linki **"Piyasa"** olur (`/bul`);
+  ilgili rehberlerden çapraz link.
 - **Boş veri durumu:** seri boşsa sayfa 404 değil, "veri hazırlanıyor" durumu gösterir (Plan 1
   prod'da koştuktan sonra pratikte oluşmaz; lokal dev için Plan 2'de fixture'dan türetilmiş
   lokal seed adımı bulunur).
@@ -127,7 +139,7 @@ CREATE TABLE vehicle_stats (
 [TÜİK SDMX API] ──(günlük cron, tramerli-ingest)──► D1 vehicle_stats
    token (300sn) → 2 dataflow GET → parseSdmxStats → INSERT OR REPLACE
 
-[/istatistikler*] ──(force-dynamic + cached 6s)──► lib/db.ts vehicle_stats sorguları
+[/bul çatı + /istatistikler/*] ──(force-dynamic + cached 6s)──► lib/db.ts vehicle_stats sorguları
    son ay + MoM/YoY + 36 ay seri + tür kırılımı → sayfa + Dataset JSON-LD
 ```
 
