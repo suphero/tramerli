@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // NOTE: mockImplementation needs a `function` (not an arrow fn) here — under
 // vitest 4.x an arrow-function implementation isn't constructible, so the
 // route's `new ImageResponse(...)` throws "is not a constructor".
@@ -106,4 +106,29 @@ describe("og route preset branch", () => {
     expect(getVehicle).not.toHaveBeenCalled();
     expect(searchVehicles).toHaveBeenCalledWith({ sort: "price_desc", limit: 10, offset: 0 });
   });
+  it("200 regardless of junk params tacked onto a preset URL — cache key is canonical", async () => {
+    const res1 = await get("?preset=en-yuksek-degerli-araclar&junk=1");
+    const res2 = await get("?preset=en-yuksek-degerli-araclar&junk=2");
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    expect(searchVehicles).toHaveBeenCalledTimes(2);
+  });
+  it("caches under the canonical preset URL, stripped of junk params", async () => {
+    const matchMock = vi.fn().mockResolvedValue(undefined);
+    const putMock = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("caches", { default: { match: matchMock, put: putMock } });
+    await get("?preset=en-yuksek-degerli-araclar&junk=1&r=42");
+    expect(matchMock).toHaveBeenCalledTimes(1);
+    const reqArg = matchMock.mock.calls[0][0] as Request;
+    expect(reqArg.url.endsWith("/api/og?preset=en-yuksek-degerli-araclar")).toBe(true);
+  });
+  it("D1 outage on the preset branch falls back to 404, not a crash", async () => {
+    vi.mocked(searchVehicles).mockRejectedValueOnce(new Error("d1 down"));
+    const res = await get("?preset=reel-degerini-koruyan-araclar");
+    expect(res.status).toBe(404);
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });

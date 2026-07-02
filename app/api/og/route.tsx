@@ -40,10 +40,20 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
   const preset = getPreset(slug);
   if (!preset) return NextResponse.json({ error: "unknown preset" }, { status: 404 });
 
-  const hit = await cacheMatch(u);
+  // Cache anahtarı yalnız slug'dan kurulur — preset dalı başka param okumaz,
+  // junk paramlar cache'i parçalayıp bedava render yaptırmasın (en çok 4 giriş).
+  const canonicalUrl = new URL(`/api/og?preset=${slug}`, u.origin);
+
+  const hit = await cacheMatch(canonicalUrl);
   if (hit) return hit;
 
-  const rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
+  let rows;
+  try {
+    rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
+  } catch {
+    // Spec: D1 kesintisi de 404 — yarım kart yerine görselsiz karta düş.
+    return NextResponse.json({ error: "no rows" }, { status: 404 });
+  }
   if (rows.length === 0) return NextResponse.json({ error: "no rows" }, { status: 404 });
 
   const stampLabel =
@@ -68,7 +78,7 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
       headers: { "Cache-Control": `public, max-age=${OG_TTL_SECONDS}` },
     }
   );
-  await cachePut(u, res);
+  await cachePut(canonicalUrl, res);
   return res;
 }
 
