@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { GUIDES, GUIDE_SLUGS, getGuide } from "@/lib/guides";
 
 describe("guides", () => {
-  it("has 7 guides with unique, non-empty slugs", () => {
-    expect(GUIDES.length).toBe(7);
+  it("has 8 guides with unique, non-empty slugs", () => {
+    expect(GUIDES.length).toBe(8);
     const slugs = GUIDES.map((g) => g.slug);
-    expect(new Set(slugs).size).toBe(7);
+    expect(new Set(slugs).size).toBe(8);
     slugs.forEach((s) => expect(s).toMatch(/^[a-z0-9-]+$/));
     expect(GUIDE_SLUGS).toEqual(slugs);
   });
@@ -44,4 +44,12 @@ describe("guides", () => {
   it("getGuide returns undefined for unknown slug", () => {
     expect(getGuide("yok-boyle-bir-sey")).toBeUndefined();
   });
+});
+
+it("köprü rehberi iki kavramı ayırır ve tazminat hesaplamadığımızı söyler", () => {
+  const g = GUIDES.find((x) => x.slug === "arac-deger-kaybi")!;
+  expect(g.h1).toBe("Araç değer kaybı: tazminat mı, piyasa değeri mi?");
+  expect(g.sections.some((sec) => sec.body.some((b) => b.includes("Tramerli, tazminat hesaplamaz")))).toBe(true);
+  expect(g.faq.some((f) => f.question.includes("tazminatı hesaplar mı"))).toBe(true);
+  expect(g.related).toContain("kasko-deger-listesi");
 });

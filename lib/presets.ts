@@ -19,16 +19,21 @@ export type FinderPreset = {
   menuTitle: string; // hub menu label
   menuDesc: string; // hub menu one-liner
   intro: string; // detail page intro paragraph
+  // Karşı liste ailesine tıklanabilir ayrım cümlesi (intro'nun altında ayrı satır).
+  crossRef?: { prefix: string; label: string; slug: string; suffix: string };
 };
 
 // Ayrım cümleleri (spec İlke #4): reel ve yaş aileleri birbirine karışmasın diye
 // her ailenin intro'su karşı aileye çapraz link veren tek cümleyle biter.
-const REEL_TO_YAS_NOTE =
-  " Bu liste aynı aracın zaman içindeki reel değişimini ölçer; model yılı (yaş) farkı için Yaşa göre değer kaybı listelerine bakın.";
-
 export const FINDER_PRESETS: FinderPreset[] = [
   {
     slug: "reel-degerini-koruyan-araclar",
+    crossRef: {
+      prefix: "Bu liste aynı aracın zaman içindeki reel değişimini ölçer; model yılı (yaş) farkı için ",
+      label: "Yaşa göre değer kaybı en düşük araçlar",
+      slug: "yasa-gore-deger-kaybi-en-dusuk-araclar",
+      suffix: " listesine bakın.",
+    },
     axis: "reel",
     sort: "retention_desc",
     title: "Reel Değerini En İyi Koruyan Araçlar | Tramerli",
@@ -38,11 +43,16 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Reel değerini koruyan araçlar",
     menuDesc: "Enflasyona (TÜFE) göre en az değer kaybeden modeller.",
     intro:
-      "Son 12 ayda nominal fiyatı artmış olsa bile çoğu araç enflasyon karşısında alım gücü kaybeder. Aşağıdaki modeller, reel (enflasyon-düzeltmeli) değerini en iyi koruyanlar." +
-      REEL_TO_YAS_NOTE,
+      "Son 12 ayda nominal fiyatı artmış olsa bile çoğu araç enflasyon karşısında alım gücü kaybeder. Aşağıdaki modeller, reel (enflasyon-düzeltmeli) değerini en iyi koruyanlar.",
   },
   {
     slug: "reel-deger-kaybeden-araclar",
+    crossRef: {
+      prefix: "Bu liste aynı aracın zaman içindeki reel değişimini ölçer; model yılı (yaş) farkı için ",
+      label: "Yaşa göre değer kaybı en yüksek araçlar",
+      slug: "yasa-gore-deger-kaybi-en-yuksek-araclar",
+      suffix: " listesine bakın.",
+    },
     axis: "reel",
     sort: "retention_asc",
     title: "Reel Değer Kaybeden Araçlar | Tramerli",
@@ -52,8 +62,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Reel değer kaybeden araçlar",
     menuDesc: "Alım gücü olarak en çok gerileyen modeller.",
     intro:
-      "Aşağıdaki modeller son 12 ayda reel (enflasyon-düzeltmeli) olarak en çok değer kaybedenler — nominal fiyatları artmış olsa bile alım gücü olarak gerilediler." +
-      REEL_TO_YAS_NOTE,
+      "Aşağıdaki modeller son 12 ayda reel (enflasyon-düzeltmeli) olarak en çok değer kaybedenler — nominal fiyatları artmış olsa bile alım gücü olarak gerilediler.",
   },
   {
     slug: "en-yuksek-degerli-araclar",
@@ -93,7 +102,13 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Yaşa göre değer kaybı en düşük araçlar",
     menuDesc: "Yaş farkına göre değerini en iyi koruyan modeller.",
     intro:
-      "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler. Bu liste model yılı farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli değişimi için Reel değerini koruyan araçlar listesine bakın.",
+      "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler.",
+    crossRef: {
+      prefix: "Bu liste model yılı farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli değişimi için ",
+      label: "Reel değerini koruyan araçlar",
+      slug: "reel-degerini-koruyan-araclar",
+      suffix: " listesine bakın.",
+    },
   },
   {
     slug: "yasa-gore-deger-kaybi-en-yuksek-araclar",
@@ -107,7 +122,13 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuTitle: "Yaşa göre değer kaybı en yüksek araçlar",
     menuDesc: "Yaş farkıyla en hızlı değer kaybeden modeller.",
     intro:
-      "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar. Bu liste model yılı farkını ölçer; zaman içindeki reel değişim için Reel değer kaybeden araçlar listesine bakın.",
+      "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar.",
+    crossRef: {
+      prefix: "Bu liste model yılı farkını ölçer; zaman içindeki reel değişim için ",
+      label: "Reel değer kaybeden araçlar",
+      slug: "reel-deger-kaybeden-araclar",
+      suffix: " listesine bakın.",
+    },
   },
   {
     slug: "yasa-gore-deger-kaybi-en-dusuk-markalar",

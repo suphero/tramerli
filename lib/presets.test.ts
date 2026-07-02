@@ -65,21 +65,21 @@ describe("finder presets", () => {
     );
   });
 
-  it("cross-links the reel presets to the yas family from their intro", () => {
-    expect(getPreset("reel-degerini-koruyan-araclar")?.intro).toContain(
-      "Yaşa göre değer kaybı listelerine bakın"
+  it("cross-links the reel presets to the yas family via crossRef", () => {
+    expect(getPreset("reel-degerini-koruyan-araclar")?.crossRef?.slug).toBe(
+      "yasa-gore-deger-kaybi-en-dusuk-araclar"
     );
-    expect(getPreset("reel-deger-kaybeden-araclar")?.intro).toContain(
-      "Yaşa göre değer kaybı listelerine bakın"
+    expect(getPreset("reel-deger-kaybeden-araclar")?.crossRef?.slug).toBe(
+      "yasa-gore-deger-kaybi-en-yuksek-araclar"
     );
   });
 
-  it("cross-links the age presets back to the reel family from their intro", () => {
-    expect(getPreset("yasa-gore-deger-kaybi-en-dusuk-araclar")?.intro).toContain(
-      "Reel değerini koruyan araçlar"
+  it("cross-links the age presets back to the reel family via crossRef", () => {
+    expect(getPreset("yasa-gore-deger-kaybi-en-dusuk-araclar")?.crossRef?.slug).toBe(
+      "reel-degerini-koruyan-araclar"
     );
-    expect(getPreset("yasa-gore-deger-kaybi-en-yuksek-araclar")?.intro).toContain(
-      "Reel değer kaybeden araçlar"
+    expect(getPreset("yasa-gore-deger-kaybi-en-yuksek-araclar")?.crossRef?.slug).toBe(
+      "reel-deger-kaybeden-araclar"
     );
   });
 });

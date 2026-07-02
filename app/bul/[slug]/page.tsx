@@ -95,6 +95,18 @@ export default async function Page({ params, searchParams }: { params: Params; s
           <h1 className="text-3xl font-bold tracking-tight text-foreground">{preset.h1}</h1>
           <p className="text-xs text-muted-foreground">{n} yıl farkı · güncel dönem kesiti</p>
           <p className="text-[15px] leading-relaxed text-muted-foreground">{preset.intro}</p>
+        {preset.crossRef && (
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
+            {preset.crossRef.prefix}
+            <Link
+              href={`/bul/${preset.crossRef.slug}`}
+              className="font-semibold text-gold-deep hover:underline"
+            >
+              {preset.crossRef.label}
+            </Link>
+            {preset.crossRef.suffix}
+          </p>
+        )}
         </header>
 
         <AgeFinderResults preset={preset} initialRows={rows} initialN={n} initialMetric={m} />
@@ -158,6 +170,18 @@ export default async function Page({ params, searchParams }: { params: Params; s
           </p>
         )}
         <p className="text-[15px] leading-relaxed text-muted-foreground">{preset.intro}</p>
+        {preset.crossRef && (
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
+            {preset.crossRef.prefix}
+            <Link
+              href={`/bul/${preset.crossRef.slug}`}
+              className="font-semibold text-gold-deep hover:underline"
+            >
+              {preset.crossRef.label}
+            </Link>
+            {preset.crossRef.suffix}
+          </p>
+        )}
       </header>
 
       <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} />
