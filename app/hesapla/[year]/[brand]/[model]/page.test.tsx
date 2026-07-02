@@ -75,6 +75,11 @@ it("generateMetadata sets the dynamic og image for the vehicle", async () => {
   });
   const og = (md.openGraph?.images as { url: string }[])[0];
   expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
+  // Next merges `openGraph` wholesale rather than deep-merging with the parent
+  // layout's — the leaf must carry these itself or the share card silently
+  // loses siteName/locale/type when a crawler reads it.
+  expect(md.openGraph?.siteName).toBe("Tramerli");
+  expect(md.openGraph?.locale).toBe("tr_TR");
 });
 
 it("generateMetadata carries valid t params into the og image URL", async () => {

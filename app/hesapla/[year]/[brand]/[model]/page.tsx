@@ -48,7 +48,15 @@ export async function generateMetadata(
     alternates: {
       canonical: canonicalPath, // canonical TEMİZ kalır — t taşınmaz
     },
-    openGraph: { images: [{ url: ogUrl, width: 1200, height: 630 }] },
+    // Next.js merges `openGraph` wholesale rather than deep-merging with the
+    // parent layout's — carry siteName/locale/type/url ourselves or they're lost.
+    openGraph: {
+      siteName: SITE_NAME,
+      locale: "tr_TR",
+      type: "website",
+      url: canonicalPath,
+      images: [{ url: ogUrl, width: 1200, height: 630 }],
+    },
     twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
