@@ -4,7 +4,9 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema = readFileSync(path.resolve(__dirname, "../d1/migrations/0001_init.sql"), "utf8");
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql"]
+  .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
+  .join("\n");
 
 // Seed: brand 3 "Ford"; models 143 "Focus", 200 "Fiesta"; year 2020;
 // prices at periods 202401 (older) and 202405 (latest). CPI at both.

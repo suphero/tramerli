@@ -203,7 +203,8 @@ export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<
       .prepare(`SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
                        e.year, e.price, st.price AS startPrice
                 FROM insurance_prices e
-                JOIN insurance_prices st ON st.brand_code = e.brand_code AND st.model_code = e.model_code
+                JOIN insurance_prices st INDEXED BY idx_ip_period_covering -- 0004 index'i şart; hata 'no such index' ise index düşmüş demektir (bilinçli fail-loud)
+                  ON st.brand_code = e.brand_code AND st.model_code = e.model_code
                   AND st.year = e.year AND st.period = ?
                 JOIN brands b ON b.code = e.brand_code
                 JOIN models m ON m.brand_code = e.brand_code AND m.code = e.model_code
@@ -278,6 +279,30 @@ export async function vehicleStatsBreakdown(
   return results;
 }
 
+/** Birden çok yılın marka listesi TEK sorguda (marka slug çözümü için).
+ *  Sıra yıl içinde listBrands ile AYNI (ORDER BY b.name) — slug çakışma
+ *  soneklerinin determinizmi buna dayanır. */
+export async function brandsForYears(db: D1Database, years: number[]): Promise<Map<number, Brand[]>> {
+  const uniq = [...new Set(years)];
+  const out = new Map<number, Brand[]>();
+  if (uniq.length === 0) return out;
+  const period = await latestPricePeriod(db);
+  if (period === null) return out;
+  const placeholders = uniq.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(`SELECT DISTINCT ip.year AS year, b.code, b.name
+              FROM insurance_prices ip JOIN brands b ON b.code = ip.brand_code
+              WHERE ip.period = ? AND ip.year IN (${placeholders})
+              ORDER BY b.name`)
+    .bind(period, ...uniq).all<{ year: number; code: number; name: string }>();
+  for (const r of results) {
+    const arr = out.get(r.year) ?? [];
+    arr.push({ code: r.code, name: r.name });
+    out.set(r.year, arr);
+  }
+  return out;
+}
+
 export type YearPriceRow = { year: number; price: number };
 
 /** En güncel dönemde bir modelin tüm model yıllarının fiyatı (yaş eğrisi). */
@@ -340,7 +365,7 @@ WITH pairs AS (
          (p.price - e.price) * 1.0 / e.price AS dropRatio,
          ROW_NUMBER() OVER (PARTITION BY e.brand_code, e.model_code ORDER BY e.year DESC) AS rn
   FROM insurance_prices e
-  JOIN insurance_prices p
+  JOIN insurance_prices p INDEXED BY idx_ip_period_covering -- 0004 index'i şart; hata 'no such index' ise index düşmüş demektir (bilinçli fail-loud)
     ON p.brand_code = e.brand_code AND p.model_code = e.model_code
    AND p.year = e.year - ? AND p.period = e.period
   WHERE e.period = ? AND e.price > 0

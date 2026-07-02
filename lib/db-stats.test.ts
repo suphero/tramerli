@@ -4,9 +4,9 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema =
-  readFileSync(path.resolve(__dirname, "../d1/migrations/0001_init.sql"), "utf8") +
-  readFileSync(path.resolve(__dirname, "../d1/migrations/0003_vehicle_stats.sql"), "utf8");
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql"]
+  .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
+  .join("\n");
 
 function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
   s.exec(`
@@ -70,6 +70,18 @@ describe("yaş kesiti sorguları", () => {
     expect(rows).toContainEqual({ year: 2025, price: 800000 });
     expect(rows).toContainEqual({ year: 2025, price: 400000 });
     expect(rows).not.toContainEqual({ year: 2025, price: 790000 }); // eski dönem dışarıda
+  });
+});
+
+describe("brandsForYears", () => {
+  it("tek çağrıda yıl→marka haritası, listBrands ile aynı sıra", async () => {
+    const map = await db.brandsForYears(D1 as never, [2025, 2026, 2025]);
+    expect([...map.keys()].sort()).toEqual([2025, 2026]);
+    expect(map.get(2025)).toEqual(await db.listBrands(D1 as never, 2025));
+    expect(map.get(2026)).toEqual(await db.listBrands(D1 as never, 2026));
+  });
+  it("boş yıl listesi → boş harita", async () => {
+    expect((await db.brandsForYears(D1 as never, [])).size).toBe(0);
   });
 });
 

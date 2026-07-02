@@ -245,16 +245,21 @@ export async function searchAgeBrandsSlugged(
   }
   const groups = [...byBrand.entries()].filter(([, g]) => g.pairs.length >= 3);
 
-  // Brand slugs resolve from listBrands(maxToYear) — one D1 round trip per
-  // qualifying brand's own max_to_year, in parallel.
-  const brandEntries = await Promise.all(
-    groups.map(async ([code, g]) => {
-      const maxToYear = Math.max(...g.pairs.map((p) => p.toYear));
-      const slug = slugMaps(await db.listBrands(d, maxToYear)).slugByCode.get(code);
-      return [code, { maxToYear, slug }] as const;
-    })
+  // Brand slugs: tüm max_to_year yılları TEK sorguda çözülür (route handler'da
+  // React cache() passthrough olduğundan marka başına listBrands ~100 sorgu
+  // demekti — brandsForYears bunu 1 sorguya indirir).
+  const maxYearByBrand = new Map<number, number>();
+  for (const [code, g] of groups) {
+    maxYearByBrand.set(code, Math.max(...g.pairs.map((p) => p.toYear)));
+  }
+  const brandsByYear = await db.brandsForYears(d, [...maxYearByBrand.values()]);
+  const slugMapByYear = new Map<number, Map<number, string>>();
+  for (const [year, brands] of brandsByYear) slugMapByYear.set(year, slugMaps(brands).slugByCode);
+  const infoByBrand = new Map(
+    [...maxYearByBrand.entries()].map(([code, maxToYear]) =>
+      [code, { maxToYear, slug: slugMapByYear.get(maxToYear)?.get(code) }] as const
+    )
   );
-  const infoByBrand = new Map(brandEntries);
 
   const out: AgeBrandRowOut[] = [];
   for (const [code, g] of groups) {
