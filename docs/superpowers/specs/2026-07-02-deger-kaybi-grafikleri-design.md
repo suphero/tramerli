@@ -19,7 +19,12 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
    karışım yaş etkisini enflasyonla bular).
 2. **2 model yılından itibaren göster.** Eşik yok; 2 nokta = tek yıllık düşüş, o da gösterilir.
 3. **Miktar + oran birlikte.** Her fark "−₺180.000 (−%12,4)" biçiminde (tooltip, özet, liste).
-4. **Kopya guardrail'i:** başlıklarda "değer kaybı tazminatı" çağrışımından uzak durulur —
+4. **Reel listelerle karışmaz (adlandırma ilkesi):** yeni aile her yerde **"yaşa göre"**
+   diliyle anılır ("yıllık" KULLANILMAZ — 12-ay/reel okumasına çekilir). İki ailenin farkı
+   her age sayfasının intro'sunda tek cümleyle verilir ve karşı aileye çapraz link konur:
+   *"Bu liste model yılı (yaş) farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli
+   değişimi için → Reel değerini koruyan araçlar."* (reel sayfalarına da simetrik not eklenir).
+5. **Kopya guardrail'i:** başlıklarda "değer kaybı tazminatı" çağrışımından uzak durulur —
    grafik başlıkları "Yıllara göre güncel değer" ailesinden; "değer kaybı" kelimesi
    veri-bağlamlı cümlelerde serbest (Piyasa liste adlarında kullanılır: niyet zaten piyasa).
 
@@ -145,28 +150,28 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - `lib/presets.ts`: DÖRT yeni preset, `axis: "yas"` + yeni `level: "model" | "marka"` alanı
   (yalnız yas ekseninde anlamlı), kopyalar AYNEN (guardrail: piyasa dili, "tazminat" geçmez).
   Model seviyesi:
-  - `yillik-deger-kaybi-en-dusuk` (sort `age_drop_min`):
-    title `Yıllık Değer Kaybı En Düşük Araçlar | Tramerli`;
-    h1 `Yıllık değer kaybı en düşük araçlar`;
+  - `yasa-gore-deger-kaybi-en-dusuk-araclar` (sort `age_drop_min`, level `model`):
+    title `Yaşa Göre Değer Kaybı En Düşük Araçlar | Tramerli`;
+    h1 `Yaşa göre değer kaybı en düşük araçlar`;
     description `Model yılı farkına göre değerini en iyi koruyan araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.`;
-    menuTitle `Yıllık değer kaybı en düşük`; menuDesc `Yaş farkına göre değerini en iyi koruyan modeller.`;
-    intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler.`
-  - `yillik-deger-kaybi-en-yuksek` (sort `age_drop_max`):
-    title `Yıllık Değer Kaybı En Yüksek Araçlar | Tramerli`;
-    h1 `Yıllık değer kaybı en yüksek araçlar`;
+    menuTitle `Yaşa göre değer kaybı en düşük`; menuDesc `Yaş farkına göre değerini en iyi koruyan modeller.`;
+    intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler. Bu liste model yılı farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli değişimi için Reel değerini koruyan araçlar listesine bakın.`
+  - `yasa-gore-deger-kaybi-en-yuksek-araclar` (sort `age_drop_max`, level `model`):
+    title `Yaşa Göre Değer Kaybı En Yüksek Araçlar | Tramerli`;
+    h1 `Yaşa göre değer kaybı en yüksek araçlar`;
     description `Model yılı farkına göre en hızlı değer kaybeden araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.`;
-    menuTitle `Yıllık değer kaybı en yüksek`; menuDesc `Yaş farkıyla en hızlı değer kaybeden modeller.`;
-    intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar.`
+    menuTitle `Yaşa göre değer kaybı en yüksek`; menuDesc `Yaş farkıyla en hızlı değer kaybeden modeller.`;
+    intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar. Bu liste model yılı farkını ölçer; zaman içindeki reel değişim için Reel değer kaybeden araçlar listesine bakın.`
   Marka seviyesi (medyan; ≥3 model çifti şartı intro'larda belirtilir):
-  - `yillik-deger-kaybi-en-dusuk-markalar` (sort `age_drop_min`, level `marka`):
-    title `Yıllık Değer Kaybı En Düşük Markalar | Tramerli`;
-    h1 `Yıllık değer kaybı en düşük markalar`;
+  - `yasa-gore-deger-kaybi-en-dusuk-markalar` (sort `age_drop_min`, level `marka`):
+    title `Yaşa Göre Değer Kaybı En Düşük Markalar | Tramerli`;
+    h1 `Yaşa göre değer kaybı en düşük markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre değerini en iyi koruyan markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
     menuTitle `Değer kaybı en düşük markalar`; menuDesc `Yaş farkından en az etkilenen markalar (medyan).`;
     intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
-  - `yillik-deger-kaybi-en-yuksek-markalar` (sort `age_drop_max`, level `marka`):
-    title `Yıllık Değer Kaybı En Yüksek Markalar | Tramerli`;
-    h1 `Yıllık değer kaybı en yüksek markalar`;
+  - `yasa-gore-deger-kaybi-en-yuksek-markalar` (sort `age_drop_max`, level `marka`):
+    title `Yaşa Göre Değer Kaybı En Yüksek Markalar | Tramerli`;
+    h1 `Yaşa göre değer kaybı en yüksek markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre en hızlı değer kaybeden markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
     menuTitle `Değer kaybı en yüksek markalar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden markalar (medyan).`;
     intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
@@ -184,8 +189,14 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - Og preset kartı (`buildPresetCard`): `axis: "yas"` → varsayılan kombinasyon görseli
   (oran+model+1y; og URL'i temiz preset — paramlar taşınmaz), sağ sütun `−%X`, damga
   `Kaynak: TSB Kasko Değer Listesi · {dönem} · 1 yıl farkı`.
-- Hub (Piyasa) menüsü: `FINDER_PRESETS` üzerinden otomatik (yeni preset'ler listeye girer);
-  sitemap `PRESET_SLUGS`'tan otomatik.
+- Hub (Piyasa) menüsü: liste bölümü ÜÇ alt gruba ayrılır (karışma önlemi):
+  **"Reel değer (son 12 ay, TÜFE düzeltmeli)"** [2 reel preset], **"Yaşa göre değer kaybı
+  (model yılı farkı)"** [4 yeni preset], **"Güncel değer"** [en yüksek/en düşük]. Grup
+  başlıkları tek satır açıklamalı; yeni eksen rozeti `yas` (mevcut reel/fiyat rozet deseni).
+  Sitemap `PRESET_SLUGS`'tan otomatik.
+- Reel preset intro'larına simetrik ayrım cümlesi eklenir (karşı aileye link): *"Bu liste
+  aynı aracın zaman içindeki reel değişimini ölçer; model yılı (yaş) farkı için Yaşa göre
+  değer kaybı listelerine bakın."*
 
 ### Performans: index + cache (şişme önlemi)
 
