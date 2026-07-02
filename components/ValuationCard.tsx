@@ -11,11 +11,9 @@ import { ResultCardBody } from "@/components/ResultCard";
 export function ValuationCard({
   vehicle,
   result,
-  actions,
 }: {
   vehicle: ReactNode;
   result: CalcResult | null;
-  actions?: ReactNode;
 }) {
   return (
     // overflow-visible: rozet bilgi balonları kartın dışına taşabilsin
@@ -24,7 +22,6 @@ export function ValuationCard({
       <CardContent className="space-y-4">
         {vehicle}
         {result && <ResultCardBody result={result} />}
-        {result && actions}
       </CardContent>
     </Card>
   );

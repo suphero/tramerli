@@ -90,18 +90,19 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
                   {year} {brand.name} {model.name}
                 </p>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/hesapla">değiştir</Link>
-              </Button>
+              <div className="flex items-center gap-1">
+                <ShareActions
+                  variant="icons"
+                  year={year} brandSlug={brand.slug} modelSlug={model.slug}
+                  brandName={brand.name} modelName={model.name} tramers={tramers}
+                />
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/hesapla">değiştir</Link>
+                </Button>
+              </div>
             </div>
           }
           result={result}
-          actions={
-            <ShareActions
-              year={year} brandSlug={brand.slug} modelSlug={model.slug}
-              brandName={brand.name} modelName={model.name} tramers={tramers}
-            />
-          }
         />
 
         {/* Sağ üst: tramer kayıtları */}

@@ -28,6 +28,12 @@ it("shows the fixed vehicle's name and a 'değiştir' link to the selection page
   expect(screen.getByRole("link", { name: /değiştir/i })).toHaveAttribute("href", "/hesapla");
 });
 
+it("shows icon-only share buttons next to the vehicle title, not the old labeled buttons", () => {
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
+  expect(screen.getByRole("button", { name: "Linki kopyala" })).toBeInTheDocument();
+  expect(screen.queryByText("Linki kopyala")).toBeNull();
+});
+
 const history = [
   { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
   { period: "2024-02-01", price: 900000, valid_from: "2024-02-01", valid_to: "2024-03-01" },

@@ -85,9 +85,18 @@ export default function Page() {
           {vehicle.year} {vehicle.brandName} {vehicle.modelName}
         </p>
       </div>
-      <Button variant="outline" size="sm" onClick={() => setVehicle(EMPTY_VEHICLE)}>
-        değiştir
-      </Button>
+      <div className="flex items-center gap-1">
+        {vehicle.brandSlug && vehicle.modelSlug && (
+          <ShareActions
+            variant="icons"
+            year={vehicle.year!} brandSlug={vehicle.brandSlug} modelSlug={vehicle.modelSlug}
+            brandName={vehicle.brandName} modelName={vehicle.modelName} tramers={tramers}
+          />
+        )}
+        <Button variant="outline" size="sm" onClick={() => setVehicle(EMPTY_VEHICLE)}>
+          değiştir
+        </Button>
+      </div>
     </div>
   ) : (
     <div className="space-y-2.5">
@@ -116,14 +125,6 @@ export default function Page() {
         <ValuationCard
           vehicle={vehicleHeader}
           result={result}
-          actions={
-            ready && vehicle.brandSlug && vehicle.modelSlug ? (
-              <ShareActions
-                year={vehicle.year!} brandSlug={vehicle.brandSlug} modelSlug={vehicle.modelSlug}
-                brandName={vehicle.brandName} modelName={vehicle.modelName} tramers={tramers}
-              />
-            ) : undefined
-          }
         />
 
         {/* Sağ üst: tramer kayıtları — yalnızca araç seçildikten sonra. */}
