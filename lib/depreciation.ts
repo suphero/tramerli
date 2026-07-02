@@ -19,6 +19,13 @@ export function medianByYear(rows: YearPrice[]): YearPrice[] {
     });
 }
 
+/** Sıralı kopya üzerinden orta değer (çift sayıda iki ortanın ortalaması). Boş dizi → çağıran boş vermez. */
+export function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 export type YearDrop = { newerYear: number; olderYear: number; amount: number; ratio: number };
 
 /** Ardışık model yılı çiftleri; boşluklu yıllar çift üretmez. */

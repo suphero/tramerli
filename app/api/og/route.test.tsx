@@ -9,11 +9,13 @@ vi.mock("next/og", () => ({
 }));
 vi.mock("@/lib/d1", () => ({ getDb: vi.fn(() => ({})) }));
 vi.mock("@/lib/og/fonts", () => ({ ogFonts: () => [] }));
-vi.mock("@/lib/catalog", () => ({ getVehicle: vi.fn(), searchVehicles: vi.fn() }));
+vi.mock("@/lib/catalog", () => ({ getVehicle: vi.fn(), searchVehicles: vi.fn(), getAgeRows: vi.fn() }));
 vi.mock("@/lib/catalog-service", () => ({ runCalculate: vi.fn() }));
+vi.mock("@/lib/db", () => ({ latestPricePeriod: vi.fn() }));
 import { GET } from "./route";
-import { getVehicle, searchVehicles } from "@/lib/catalog";
+import { getVehicle, searchVehicles, getAgeRows } from "@/lib/catalog";
 import { runCalculate } from "@/lib/catalog-service";
+import { latestPricePeriod } from "@/lib/db";
 import { ImageResponse } from "next/og";
 
 const VEHICLE = {
@@ -125,6 +127,58 @@ describe("og route preset branch", () => {
   it("D1 outage on the preset branch falls back to 404, not a crash", async () => {
     vi.mocked(searchVehicles).mockRejectedValueOnce(new Error("d1 down"));
     const res = await get("?preset=reel-degerini-koruyan-araclar");
+    expect(res.status).toBe(404);
+  });
+});
+
+const AGE_MODEL_ROWS = Array.from({ length: 10 }, (_, i) => ({
+  to_year: 2024, from_year: 2023,
+  brand: { code: 3, name: "ALFA ROMEO", slug: "alfa-romeo" },
+  model: { code: 1000 + i, name: `MODEL ${i + 1}`, slug: `model-${i + 1}` },
+  price: 1_000_000, drop_amount: -100_000, drop_ratio: -0.1,
+}));
+
+const AGE_BRAND_ROWS = Array.from({ length: 10 }, (_, i) => ({
+  brand: { code: 3 + i, name: `MARKA ${i + 1}`, slug: `marka-${i + 1}` },
+  model_count: 5, max_to_year: 2024,
+  drop_amount: -100_000, drop_ratio: -0.1,
+}));
+
+describe("og route preset branch — yas axis", () => {
+  beforeEach(() => {
+    vi.mocked(getAgeRows).mockReset().mockResolvedValue(AGE_MODEL_ROWS);
+    vi.mocked(latestPricePeriod).mockReset().mockResolvedValue(202606);
+  });
+
+  it("200 image/png for a model-level yas preset — level 'model', n:1, metric:'oran', limit:10", async () => {
+    const res = await get("?preset=yasa-gore-deger-kaybi-en-dusuk-araclar");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(getAgeRows).toHaveBeenCalledWith("model", "age_drop_min", 1, "oran", 10, 0);
+  });
+
+  it("200 image/png for a marka-level yas preset — level 'marka'", async () => {
+    vi.mocked(getAgeRows).mockResolvedValue(AGE_BRAND_ROWS);
+    const res = await get("?preset=yasa-gore-deger-kaybi-en-dusuk-markalar");
+    expect(res.status).toBe(200);
+    expect(getAgeRows).toHaveBeenCalledWith("marka", "age_drop_min", 1, "oran", 10, 0);
+  });
+
+  it("404 when the yas service returns no rows", async () => {
+    vi.mocked(getAgeRows).mockResolvedValueOnce([]);
+    const res = await get("?preset=yasa-gore-deger-kaybi-en-dusuk-araclar");
+    expect(res.status).toBe(404);
+  });
+
+  it("404 when there is no known price period (D1-failure path)", async () => {
+    vi.mocked(latestPricePeriod).mockResolvedValueOnce(null);
+    const res = await get("?preset=yasa-gore-deger-kaybi-en-dusuk-araclar");
+    expect(res.status).toBe(404);
+  });
+
+  it("404 on a D1 outage in the yas service, not a crash", async () => {
+    vi.mocked(getAgeRows).mockRejectedValueOnce(new Error("d1 down"));
+    const res = await get("?preset=yasa-gore-deger-kaybi-en-dusuk-araclar");
     expect(res.status).toBe(404);
   });
 });

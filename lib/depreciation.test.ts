@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { medianByYear, yearlyDrops, avgYearlyDrop } from "@/lib/depreciation";
+import { medianByYear, yearlyDrops, avgYearlyDrop, median } from "@/lib/depreciation";
 
 describe("medianByYear", () => {
   it("computes per-year median (odd/even counts) sorted by year", () => {
@@ -38,4 +38,11 @@ describe("avgYearlyDrop", () => {
     expect(avgYearlyDrop(s)).toEqual({ amount: -200_000, ratio: -0.225 });
   });
   it("no pairs → null", () => expect(avgYearlyDrop([{ year: 2026, price: 1 }])).toBeNull());
+});
+
+describe("median", () => {
+  it("odd/even", () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+  });
 });

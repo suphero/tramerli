@@ -1,0 +1,64 @@
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { AgeResultList } from "@/components/AgeResultList";
+import type { AgeModelRow, AgeBrandRow } from "@/lib/api";
+
+const modelRow: AgeModelRow = {
+  to_year: 2024,
+  from_year: 2022,
+  brand: { code: 1, name: "Toyota", slug: "toyota" },
+  model: { code: 2, name: "Corolla", slug: "corolla" },
+  price: 1200000,
+  drop_amount: -200000,
+  drop_ratio: -0.2,
+};
+
+const gainerRow: AgeModelRow = {
+  ...modelRow,
+  brand: { code: 3, name: "Fiat", slug: "fiat" },
+  model: { code: 4, name: "Egea", slug: "egea" },
+  drop_amount: 50000,
+  drop_ratio: 0.05,
+};
+
+const brandRow: AgeBrandRow = {
+  brand: { code: 1, name: "Toyota", slug: "toyota" },
+  model_count: 3,
+  max_to_year: 2024,
+  drop_amount: -150000,
+  drop_ratio: -0.15,
+};
+
+describe("AgeResultList", () => {
+  it("renders a model row linking to the leaf page with the year pair + signed drop", () => {
+    render(<AgeResultList rows={[modelRow]} level="model" />);
+    const link = screen.getByRole("link", { name: /Toyota Corolla/ });
+    expect(link).toHaveAttribute("href", "/hesapla/2024/toyota/corolla");
+    expect(screen.getByText(/2024 Toyota Corolla/)).toBeInTheDocument();
+    expect(screen.getByText("2022 → 2024")).toBeInTheDocument();
+    const drop = screen.getByText("−%20 · −₺200.000");
+    expect(drop).toBeInTheDocument();
+    expect(drop.className).toContain("text-destructive");
+  });
+
+  it("colors a positive (value-gaining) drop green", () => {
+    render(<AgeResultList rows={[gainerRow]} level="model" />);
+    const drop = screen.getByText("+%5 · +₺50.000");
+    expect(drop.className).toContain("text-[#1F7A54]");
+  });
+
+  it("renders a brand row linking to the brand hub with a model-count badge (median values)", () => {
+    render(<AgeResultList rows={[brandRow]} level="marka" />);
+    const link = screen.getByRole("link", { name: /Toyota/ });
+    expect(link).toHaveAttribute("href", "/hesapla/2024/toyota");
+    expect(screen.getByText("3 model")).toBeInTheDocument();
+    expect(screen.getByText("−%15 · −₺150.000")).toBeInTheDocument();
+  });
+
+  it("shows the same empty state as FinderResultList when there are no rows", () => {
+    render(<AgeResultList rows={[]} level="model" />);
+    expect(
+      screen.getByText("Şu an gösterilecek sonuç yok. Lütfen daha sonra tekrar deneyin.")
+    ).toBeInTheDocument();
+  });
+});

@@ -4,6 +4,7 @@ import "server-only";
 import type { D1Database } from "@cloudflare/workers-types";
 import { slugMaps } from "@/lib/slug";
 import { calculate, calculateSeries } from "@/lib/calc";
+import { median } from "@/lib/depreciation";
 import * as db from "@/lib/db";
 
 export type SlugItem = { code: number; name: string; slug: string };
@@ -22,6 +23,15 @@ export type BrandSummaryOut = { models: BrandModelOut[]; valid_from: string; val
 export type FinderRowOut = {
   year: number; brand: SlugItem; model: SlugItem; current_price: number;
   nominal_change: number; real_change: number; start_price: number; end_period: number; start_period: number;
+};
+export type AgeModelRowOut = {
+  to_year: number; from_year: number;
+  brand: SlugItem; model: SlugItem;
+  price: number; drop_amount: number; drop_ratio: number;
+};
+export type AgeBrandRowOut = {
+  brand: SlugItem; model_count: number; max_to_year: number;
+  drop_amount: number; drop_ratio: number; // medyanlar
 };
 export type CalcReqInput = {
   brand_code: number; model_code: number; year: number;
@@ -179,6 +189,91 @@ export async function searchSlugged(d: D1Database, f: db.SearchFilters): Promise
     });
   }
   return out;
+}
+
+export async function searchAgeModelsSlugged(
+  d: D1Database,
+  f: { n: number; sort: db.AgeSort; metric: db.AgeMetric; limit: number; offset: number }
+): Promise<AgeModelRowOut[]> {
+  const rows = await db.searchAgeModels(d, f);
+
+  // Same parallel slug-prefetch pattern as searchSlugged, keyed by (toYear) and
+  // (toYear, brand) instead of (year)/(year, brand) — an age pair links to its
+  // newer (to_year) side.
+  const toYears = [...new Set(rows.map((r) => r.toYear))];
+  const pairKeys = [...new Set(rows.map((r) => `${r.toYear}:${r.brand.code}`))];
+  const [brandEntries, modelEntries] = await Promise.all([
+    Promise.all(
+      toYears.map(async (y) => [y, slugMaps(await db.listBrands(d, y)).slugByCode] as const)
+    ),
+    Promise.all(
+      pairKeys.map(async (k) => {
+        const [y, b] = k.split(":").map(Number);
+        return [k, slugMaps(await db.listModels(d, y, b)).slugByCode] as const;
+      })
+    ),
+  ]);
+  const brandSlugByYear = new Map(brandEntries);
+  const modelSlugByYB = new Map(modelEntries);
+
+  const out: AgeModelRowOut[] = [];
+  for (const row of rows) {
+    const bSlug = brandSlugByYear.get(row.toYear)?.get(row.brand.code);
+    const mSlug = modelSlugByYB.get(`${row.toYear}:${row.brand.code}`)?.get(row.model.code);
+    if (!bSlug || !mSlug) continue; // unresolvable slug (data drift) — drop the row
+    out.push({
+      to_year: row.toYear, from_year: row.fromYear,
+      brand: { code: row.brand.code, name: row.brand.name, slug: bSlug },
+      model: { code: row.model.code, name: row.model.name, slug: mSlug },
+      price: row.price, drop_amount: row.dropAmount, drop_ratio: row.dropRatio,
+    });
+  }
+  return out;
+}
+
+export async function searchAgeBrandsSlugged(
+  d: D1Database,
+  f: { n: number; sort: db.AgeSort; metric: db.AgeMetric; limit: number; offset: number }
+): Promise<AgeBrandRowOut[]> {
+  const pairs = await db.allAgePairs(d, f.n);
+
+  const byBrand = new Map<number, { name: string; pairs: db.AgeModelRow[] }>();
+  for (const p of pairs) {
+    const g = byBrand.get(p.brand.code);
+    if (g) g.pairs.push(p);
+    else byBrand.set(p.brand.code, { name: p.brand.name, pairs: [p] });
+  }
+  const groups = [...byBrand.entries()].filter(([, g]) => g.pairs.length >= 3);
+
+  // Brand slugs resolve from listBrands(maxToYear) — one D1 round trip per
+  // qualifying brand's own max_to_year, in parallel.
+  const brandEntries = await Promise.all(
+    groups.map(async ([code, g]) => {
+      const maxToYear = Math.max(...g.pairs.map((p) => p.toYear));
+      const slug = slugMaps(await db.listBrands(d, maxToYear)).slugByCode.get(code);
+      return [code, { maxToYear, slug }] as const;
+    })
+  );
+  const infoByBrand = new Map(brandEntries);
+
+  const out: AgeBrandRowOut[] = [];
+  for (const [code, g] of groups) {
+    const info = infoByBrand.get(code)!;
+    if (!info.slug) continue; // unresolvable brand slug (data drift) — drop
+    out.push({
+      brand: { code, name: g.name, slug: info.slug },
+      model_count: g.pairs.length,
+      max_to_year: info.maxToYear,
+      drop_amount: median(g.pairs.map((p) => p.dropAmount)),
+      drop_ratio: median(g.pairs.map((p) => p.dropRatio)),
+    });
+  }
+
+  // Same metric+direction semantics as the SQL whitelist (AGE_SORT_DIR):
+  // age_drop_min → DESC (largest signed value first = least lost), age_drop_max → ASC.
+  const column: "drop_ratio" | "drop_amount" = f.metric === "oran" ? "drop_ratio" : "drop_amount";
+  out.sort((a, b) => (f.sort === "age_drop_min" ? b[column] - a[column] : a[column] - b[column]));
+  return out.slice(f.offset, f.offset + f.limit);
 }
 
 export async function runCalculate(d: D1Database, req: CalcReqInput): Promise<CalcOut | null> {

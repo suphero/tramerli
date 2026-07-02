@@ -111,6 +111,28 @@ export const getStatsBreakdown = cache(async (metric: string): Promise<StatBreak
   });
 });
 
+// "yasa göre değer kaybı" presets: model-level pairs (same model, two model
+// years) or marka-level medians across those pairs. SAME key schema as
+// app/api/search/route.ts's AGE_SORTS branch so the page's first-page SSR
+// fetch and the client's switch/load-more fetches (via that route) share
+// Workers Cache entries at matching (sort, level, metric, n, limit, offset).
+export const getAgeRows = cache(
+  async (
+    level: "model" | "marka",
+    sort: svcDb.AgeSort,
+    n: number,
+    m: svcDb.AgeMetric,
+    limit: number,
+    offset: number
+  ): Promise<svc.AgeModelRowOut[] | svc.AgeBrandRowOut[]> => {
+    const key = `age-${sort}-${level}-${m}-${n}-${limit}-${offset}`;
+    const f = { n, sort, metric: m, limit, offset };
+    return cached<svc.AgeModelRowOut[] | svc.AgeBrandRowOut[]>(key, CATALOG_TTL_SECONDS, () =>
+      level === "model" ? svc.searchAgeModelsSlugged(getDb(), f) : svc.searchAgeBrandsSlugged(getDb(), f)
+    );
+  }
+);
+
 export const getBrandYearMedians = cache(async (brandCode: number): Promise<YearPrice[]> => {
   return cached(`brand-year-medians-${brandCode}`, CATALOG_TTL_SECONDS, async () =>
     medianByYear(await svcDb.brandPricesByYear(getDb(), brandCode))

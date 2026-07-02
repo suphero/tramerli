@@ -27,6 +27,19 @@ describe("buildPresetCard", () => {
     expect(fiyat).toContain("₺1.000.000");
     expect(fiyat).not.toContain("reel +");
   });
+  it("yas axis shows the signed drop % per row with NO 'reel' prefix", () => {
+    const yasRows: PresetCardRow[] = [
+      { rank: 1, label: "2024 MARKA MODEL", price: 0, realChange: -0.2 },
+      { rank: 2, label: "2024 MARKA2 MODEL2", price: 0, realChange: 0.05 },
+    ];
+    const html = renderToStaticMarkup(
+      buildPresetCard({ title: "x", axis: "yas", rows: yasRows, stampLabel: "s" })
+    );
+    expect(html).toContain("−%20");
+    expect(html).not.toContain("reel −%20");
+    expect(html).not.toContain("reel +");
+  });
+
   it("caps at 10 rows defensively", () => {
     const many = [...rows, { rank: 11, label: "TAŞAN ARAÇ", price: 1, realChange: 0 }];
     const html = renderToStaticMarkup(buildPresetCard({ title: "x", axis: "fiyat", rows: many, stampLabel: "s" }));

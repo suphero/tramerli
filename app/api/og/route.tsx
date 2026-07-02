@@ -1,13 +1,17 @@
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
-import { getVehicle, searchVehicles } from "@/lib/catalog";
+import { getVehicle, searchVehicles, getAgeRows } from "@/lib/catalog";
 import { runCalculate } from "@/lib/catalog-service";
+import type { AgeModelRowOut, AgeBrandRowOut } from "@/lib/catalog-service";
 import { getDb } from "@/lib/d1";
+import { latestPricePeriod } from "@/lib/db";
+import type { AgeSort } from "@/lib/db";
 import { parseTramerParams, clampTramersToVehicleYear } from "@/lib/share";
 import { buildShareCard } from "@/lib/og/card";
-import { buildPresetCard } from "@/lib/og/preset-card";
+import { buildPresetCard, type PresetCardRow } from "@/lib/og/preset-card";
 import { ogFonts } from "@/lib/og/fonts";
 import { getPreset } from "@/lib/presets";
+import type { FinderPreset } from "@/lib/presets";
 import { formatMonthYear, formatPeriod, isPriceStale } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +38,45 @@ async function cachePut(u: URL, res: Response): Promise<void> {
   try { await cache.put(new Request(u.toString()), res.clone()); } catch { /* best-effort */ }
 }
 
+// yas preset dalı: age servisinin ilk 10 satırından (n=1, oran) kaynak-damgalı
+// liste kartı. Boş liste veya dönem yoksa (D1 kesintisi dahil) 404 — asla
+// yarım/yanlış kart üretilmez.
+async function yasPresetCard(
+  preset: FinderPreset
+): Promise<{ rows: PresetCardRow[]; stampLabel: string } | null> {
+  const level = preset.level ?? "model";
+  let rows;
+  try {
+    rows = await getAgeRows(level, preset.sort as AgeSort, 1, "oran", 10, 0);
+  } catch {
+    return null;
+  }
+  if (rows.length === 0) return null;
+
+  const period = await latestPricePeriod(getDb());
+  if (period === null) return null;
+
+  const cardRows: PresetCardRow[] =
+    level === "model"
+      ? (rows as AgeModelRowOut[]).map((r, i) => ({
+          rank: i + 1,
+          label: `${r.to_year} ${r.brand.name} ${r.model.name}`,
+          price: 0,
+          realChange: r.drop_ratio,
+        }))
+      : (rows as AgeBrandRowOut[]).map((r, i) => ({
+          rank: i + 1,
+          label: `${r.brand.name} (${r.model_count} model)`,
+          price: 0,
+          realChange: r.drop_ratio,
+        }));
+
+  return {
+    rows: cardRows,
+    stampLabel: `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(period)} · 1 yıl farkı`,
+  };
+}
+
 // Preset dalı: /bul listelerinin ilk 10 satırından kaynak-damgalı liste kartı.
 // Bilinmeyen slug ve boş liste 404 — asla yarım kart üretilmez.
 async function presetImage(u: URL, slug: string): Promise<Response> {
@@ -47,32 +90,39 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
   const hit = await cacheMatch(canonicalUrl);
   if (hit) return hit;
 
-  let rows;
-  try {
-    rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
-  } catch {
-    // Spec: D1 kesintisi de 404 — yarım kart yerine görselsiz karta düş.
-    return NextResponse.json({ error: "no rows" }, { status: 404 });
-  }
-  if (rows.length === 0) return NextResponse.json({ error: "no rows" }, { status: 404 });
+  let cardRows: PresetCardRow[];
+  let stampLabel: string;
 
-  const stampLabel =
-    preset.axis === "reel"
-      ? `Kaynak: TSB kasko + TÜİK TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
-      : `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(rows[0].end_period)}`;
+  if (preset.axis === "yas") {
+    const card = await yasPresetCard(preset);
+    if (!card) return NextResponse.json({ error: "no rows" }, { status: 404 });
+    cardRows = card.rows;
+    stampLabel = card.stampLabel;
+  } else {
+    let rows;
+    try {
+      rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
+    } catch {
+      // Spec: D1 kesintisi de 404 — yarım kart yerine görselsiz karta düş.
+      return NextResponse.json({ error: "no rows" }, { status: 404 });
+    }
+    if (rows.length === 0) return NextResponse.json({ error: "no rows" }, { status: 404 });
+
+    stampLabel =
+      preset.axis === "reel"
+        ? `Kaynak: TSB kasko + TÜİK TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
+        : `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(rows[0].end_period)}`;
+
+    cardRows = rows.map((r, i) => ({
+      rank: i + 1,
+      label: `${r.year} ${r.brand.name} ${r.model.name}`,
+      price: r.current_price,
+      realChange: r.real_change,
+    }));
+  }
 
   const res = new ImageResponse(
-    buildPresetCard({
-      title: preset.h1,
-      axis: preset.axis,
-      rows: rows.map((r, i) => ({
-        rank: i + 1,
-        label: `${r.year} ${r.brand.name} ${r.model.name}`,
-        price: r.current_price,
-        realChange: r.real_change,
-      })),
-      stampLabel,
-    }),
+    buildPresetCard({ title: preset.h1, axis: preset.axis, rows: cardRows, stampLabel }),
     {
       width: 1200, height: 630, fonts: ogFonts(),
       headers: { "Cache-Control": `public, max-age=${OG_TTL_SECONDS}` },

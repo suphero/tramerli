@@ -43,4 +43,26 @@ describe("bul çatı hub'ı", () => {
       );
     }
   });
+
+  it("groups finder presets under three headings by axis", async () => {
+    const ui = await Page();
+    render(ui);
+    expect(
+      screen.getByRole("heading", { name: /reel değer \(son 12 ay, tüfe düzeltmeli\)/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /yaşa göre değer kaybı \(model yılı farkı\)/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^güncel değer$/i })).toBeInTheDocument();
+    // Spec: her grup başlığı tek satır açıklamalı.
+    expect(screen.getByText(/tsb kasko değerleri karşılaştırılır/i)).toBeInTheDocument();
+  });
+
+  it("badges the four 'yas' axis presets with a 'yaş' label", async () => {
+    const ui = await Page();
+    render(ui);
+    const yasPresets = FINDER_PRESETS.filter((p) => p.axis === "yas");
+    expect(yasPresets).toHaveLength(4);
+    expect(screen.getAllByText("yaş")).toHaveLength(4);
+  });
 });

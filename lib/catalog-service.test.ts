@@ -21,6 +21,35 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
 let D1: ReturnType<typeof makeTestD1>;
 beforeEach(() => { D1 = makeTestD1(schema, seed) as unknown as ReturnType<typeof makeTestD1>; });
 
+// Age (yaş) pair fixtures: a SEPARATE (year=2025/2026) price track for Focus/Fiesta at the
+// SAME latest period (202405) the base `seed()` already established, so latestPricePeriod()
+// stays unchanged and every plain price-search test above (which assumes exactly the base
+// 2 rows) is untouched. Kept in dedicated D1 instances per age test, mirroring the existing
+// `driftD1` pattern below rather than mutating the shared `seed()`.
+function seedAge(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
+  seed(s);
+  s.exec(`
+    INSERT INTO model_years (year, brand_code, model_code) VALUES (2026, 3, 143), (2026, 3, 200);
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (3, 143, 2025, 202405, '2024-05-01', '2024-06-01', 800000),
+      (3, 143, 2026, 202405, '2024-05-01', '2024-06-01', 1000000), -- Focus: -200000 / -0.2
+      (3, 200, 2025, 202405, '2024-05-01', '2024-06-01', 180000),
+      (3, 200, 2026, 202405, '2024-05-01', '2024-06-01', 200000);  -- Fiesta: -20000 / -0.1
+  `);
+}
+
+// Ford's 3rd pair (≥3-pair positive median scenario), built on top of seedAge.
+function seedAge3(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
+  seedAge(s);
+  s.exec(`
+    INSERT INTO models (brand_code, code, name) VALUES (3, 151, 'Kuga');
+    INSERT INTO model_years (year, brand_code, model_code) VALUES (2026, 3, 151);
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (3, 151, 2025, 202405, '2024-05-01', '2024-06-01', 750000),
+      (3, 151, 2026, 202405, '2024-05-01', '2024-06-01', 1000000); -- Kuga: -250000 / -0.25
+  `);
+}
+
 describe("catalog-service", () => {
   it("getBrandsSlugged returns slugged brands", async () => {
     expect(await svc.getBrandsSlugged(D1 as never, 2020)).toEqual([{ code: 3, name: "Ford", slug: "ford" }]);
@@ -151,5 +180,34 @@ describe("catalog-service", () => {
       ],
       valid_from: "2024-05-01", valid_to: "2024-06-01", years: [2020],
     });
+  });
+
+  it("searchAgeModelsSlugged: slug'lu satırlar, link yılı to_year", async () => {
+    const ageD1 = makeTestD1(schema, seedAge) as unknown as ReturnType<typeof makeTestD1>;
+    const rows = await svc.searchAgeModelsSlugged(ageD1 as never, { n: 1, sort: "age_drop_min", metric: "oran", limit: 10, offset: 0 });
+    const r = rows.find((x) => x.model.code === 143)!;
+    expect(r.brand.slug).toBe("ford");
+    expect(r.to_year).toBe(2026);
+    expect(r.drop_amount).toBe(-200000);
+  });
+
+  it("searchAgeBrandsSlugged: <3 çiftli markalar elenir", async () => {
+    const ageD1 = makeTestD1(schema, seedAge) as unknown as ReturnType<typeof makeTestD1>;
+    const rows = await svc.searchAgeBrandsSlugged(ageD1 as never, { n: 1, sort: "age_drop_max", metric: "oran", limit: 10, offset: 0 });
+    expect(rows).toEqual([]); // Ford has only 2 pairs (Focus + Fiesta) here, <3 → filtered out
+  });
+
+  it("searchAgeBrandsSlugged: ≥3 çiftli markada medyan (Ford: Focus -0.2, Fiesta -0.1, Kuga(151) -0.25)", async () => {
+    const ageD1 = makeTestD1(schema, seedAge3) as unknown as ReturnType<typeof makeTestD1>;
+    const rows = await svc.searchAgeBrandsSlugged(ageD1 as never, { n: 1, sort: "age_drop_max", metric: "oran", limit: 10, offset: 0 });
+    expect(rows).toHaveLength(1);
+    const ford = rows[0];
+    expect(ford.brand.slug).toBe("ford");
+    expect(ford.model_count).toBe(3);
+    expect(ford.max_to_year).toBe(2026);
+    // drop_ratio: ratios sorted asc [-0.25 (Kuga), -0.2 (Focus), -0.1 (Fiesta)] → median (n=3, middle) = -0.2
+    expect(ford.drop_ratio).toBe(-0.2);
+    // drop_amount: amounts sorted asc [-250000 (Kuga), -200000 (Focus), -20000 (Fiesta)] → median = -200000
+    expect(ford.drop_amount).toBe(-200000);
   });
 });
