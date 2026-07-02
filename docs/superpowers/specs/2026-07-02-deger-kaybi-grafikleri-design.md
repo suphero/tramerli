@@ -96,22 +96,41 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
   kayıp; örn. 1.000.000 → 600.000 ⇒ −400.000), `kayıp_oranı = kayıp_miktarı / fiyat(Y)`
   (örn. −%40).
 - `N ∈ {1,2,3,4,5}`, varsayılan 1.
+- **Üç switch boyutu (2026-07-02 revizyonu):** her yön sayfasında
+  `metrik ∈ {oran, tutar}` × `seviye ∈ {model, marka}` × `N ∈ {1..5}` = **20 liste varyantı**.
+  Varsayılan: oran + model + 1 yıl.
+  - **Tutar** sıralaması mutlak ₺ farkıyla — pahalı araçların domine etmesi beklenir ve
+    bilinçlidir (farklı bir mercek).
+  - **Marka seviyesi:** markanın modellerinin N-yıl kayıplarının **medyanı** (marka hub
+    grafiğiyle tutarlı; ortalama pahalı modellerle çarpılır). Satırda model sayısı rozeti
+    gösterilir; sıralamaya girmek için markada **en az 3 model çifti** şartı (tek-model
+    gürültüsünü eler). Marka satırı, markanın en yeni çift yılındaki hub'ına linklenir
+    (`/hesapla/{maxY}/{markaSlug}`).
 
 ### Backend (`lib/db.ts` `searchVehicles` genişlemesi)
 
-- Yeni sort değerleri: `age_drop_min` (en az kaybeden — oran en az negatif; ORDER BY ratio
-  DESC) ve `age_drop_max` (en fazla kaybeden; ORDER BY ratio ASC). `SearchFilters`'a
-  `ageYears?: number` (1-5). (asc/desc adlandırması bilinçli kullanılmadı — işaretli oranda
-  yön sezgisi ters çalışır.)
-- SQL: güncel dönemde self-join `e.year = p.year + ?n` (aynı brand/model), model başına en
-  yeni çift `ROW_NUMBER() OVER (PARTITION BY brand_code, model_code ORDER BY e.year DESC)=1`
-  (D1/SQLite window fn destekli), oran ifadesi `(p.price - e.price)*1.0/e.price`
-  (e = yeni yıl Y, p = eski yıl Y−N; negatif = kayıp) → min: DESC, max: ASC + LIMIT/OFFSET.
-  `e.price > 0` guard.
-- `FinderRowOut`/`FinderRow`'a opsiyonel alanlar: `from_year, to_year, drop_amount, drop_ratio`
-  (yalnız age sort'larında dolu).
-- `/api/search`: `n` paramı (yalnız age sort'larıyla anlamlı) — tam sayı 1-5, aksi 400;
-  age-dışı sort'ta yok sayılır. Filtresiz + n=1 kombinasyonu `cached()` 6s; diğer n'ler canlı.
+- Yeni sort değerleri: `age_drop_min` (en az kaybeden) ve `age_drop_max` (en fazla) —
+  yön preset'te sabit. `SearchFilters`'a `ageYears?: number` (1-5),
+  `ageMetric?: "oran" | "tutar"`, `ageLevel?: "model" | "marka"`.
+  Sıralama anahtarı: oran → `drop_ratio`, tutar → `drop_amount`; min → DESC (en az negatif),
+  max → ASC. (asc/desc adlandırması bilinçli kullanılmadı — işaretli değerde yön sezgisi
+  ters çalışır.)
+- SQL (model seviyesi): güncel dönemde self-join `e.year = p.year + ?n` (aynı brand/model),
+  model başına en yeni çift `ROW_NUMBER() OVER (PARTITION BY brand_code, model_code ORDER BY
+  e.year DESC)=1` (D1/SQLite window fn destekli), `drop_amount = p.price - e.price`,
+  `drop_ratio = drop_amount*1.0/e.price` (e = yeni yıl Y, p = eski Y−N; negatif = kayıp),
+  seçili metriğe göre ORDER + LIMIT/OFFSET. `e.price > 0` guard.
+- **Marka seviyesi:** aynı çift CTE'sinden TÜM model çiftleri çekilir (limit'siz; dönem kesiti
+  ~birkaç bin satır), medyan JS'te hesaplanır (`lib/depreciation.ts` yeniden kullanılır),
+  ≥3 çift şartı uygulanır, seçili metriğe göre sıralanıp dilimlenir. Maliyet cache ile
+  sınırlanır (aşağıda).
+- Satır tipleri: model satırı `FinderRow + { from_year, to_year, drop_amount, drop_ratio }`;
+  marka satırı ayrı tip `AgeBrandRow = { brand: {code, name, slug}, model_count, max_to_year,
+  drop_amount, drop_ratio }` (API yanıtı `level` alanıyla ayrışır).
+- `/api/search`: `n` (1-5), `m` (`oran|tutar`), `l` (`model|marka`) paramları — yalnız age
+  sort'larında anlamlı, geçersizse 400, age-dışında yok sayılır.
+- **Cache:** age listelerinde kombinasyon uzayı SONLU (2 yön × 2 metrik × 2 seviye × 5 N =
+  40 anahtar) → filtresiz TÜM kombinasyonlar `cached()` 6s (yalnız-n=1 kısıtı kalktı).
 
 ### Preset'ler + UI
 
@@ -131,24 +150,28 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
     intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar.`
 - `FinderResultList` `axis: "yas"`: sağ sütun `"{Y−N} → {Y}"` üst satır +
   `−%X · −₺Y` alt satır (kırmızı; pozitifse yeşil).
-- `FinderResults`: age preset'lerinde liste üstünde segmented **1y 2y 3y 4y 5y** butonları;
-  tıklama `/api/search?...&n=` ile yeniden çeker, `?n=` URL'e `replaceState` ile yazılır,
-  sayfalama sıfırlanır. Canonical temiz kalır (varsayılan n=1 indekslenir).
-- `/bul/[slug]` server sayfası: `searchParams.n` (1-5, geçersiz → 1) ile ilk sayfayı çeker;
-  başlık altındaki pencere notu yerine "{N} yıl farkı · güncel dönem kesiti" notu.
-- Og preset kartı (`buildPresetCard`): `axis: "yas"` → sağ sütun `−%X` (n=1 varsayılan
-  görsel; og URL'i temiz preset — n taşınmaz), damga `Kaynak: TSB Kasko Değer Listesi ·
-  {dönem} · 1 yıl farkı`.
+- `FinderResults`: age preset'lerinde liste üstünde ÜÇ segmented grup:
+  **[Oran | Tutar]** **[Model | Marka]** **[1y 2y 3y 4y 5y]** — her değişiklik listeyi
+  yeniden çeker, durum URL'e `?n=&m=&l=` `replaceState` ile yazılır, sayfalama sıfırlanır.
+  Canonical temiz kalır (varsayılan oran+model+1y indekslenir).
+- Liste satırı: model seviyesinde `"{marka} {model}"` + sağda `"{Y−N} → {Y}"` üst,
+  `−%X · −₺Y` alt (seçili metrik kalın); marka seviyesinde `"{marka}"` + `{k} model` rozeti +
+  aynı sağ sütun (medyan değerler).
+- `/bul/[slug]` server sayfası: `searchParams`'tan `n/m/l` (geçersiz → varsayılan) ile ilk
+  sayfayı çeker; başlık altına "{N} yıl farkı · güncel dönem kesiti" notu.
+- Og preset kartı (`buildPresetCard`): `axis: "yas"` → varsayılan kombinasyon görseli
+  (oran+model+1y; og URL'i temiz preset — paramlar taşınmaz), sağ sütun `−%X`, damga
+  `Kaynak: TSB Kasko Değer Listesi · {dönem} · 1 yıl farkı`.
 - Hub (Piyasa) menüsü: `FINDER_PRESETS` üzerinden otomatik (yeni preset'ler listeye girer);
   sitemap `PRESET_SLUGS`'tan otomatik.
 
 ## Hata yönetimi
 
 - Grafikler: seri < 2 → bileşen null (bölüm/sekme gizlenir); leaf'te switch tek grafiğe düşer.
-- Age sort'ta çift bulunamayan modeller listeye girmez (JOIN doğal eler); liste boşsa mevcut
-  "sonuç yok" durumu.
-- `n` doğrulaması: `/api/search` 400 (route'un mevcut doğrulama deseni); sayfada geçersiz
-  `?n` sessizce 1'e düşer.
+- Age sort'ta çift bulunamayan modeller listeye girmez (JOIN doğal eler); markada <3 çift →
+  marka listeye girmez; liste boşsa mevcut "sonuç yok" durumu.
+- `n/m/l` doğrulaması: `/api/search` 400 (mevcut doğrulama deseni); sayfada geçersiz değerler
+  sessizce varsayılana düşer.
 
 ## Test
 
@@ -161,8 +184,9 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - Sayfa: leaf'te switch entegrasyonu; marka hub'ında medyan bölümü + gizlenme; ShareActions
   icons variant (mevcut buttons testleri DEĞİŞMEDEN geçer — variant default korunur);
   ValuationCard başlık-sağı yerleşimi.
-- Preset: /bul/[slug] age sayfası render + N butonları etkileşimi; /api/search n doğrulaması;
-  og route yas ekseni.
+- Preset: /bul/[slug] age sayfası render + üç switch grubunun etkileşimi (metrik/seviye/N
+  değişince fetch paramları + URL); marka medyanı ve ≥3 çift eşiği (db testi); /api/search
+  n/m/l doğrulaması; og route yas ekseni (varsayılan kombinasyon).
 - Preview görsel checkpoint: leaf switch'i, marka eğrisi, ikon butonlar, age liste + og kartı.
 
 ## Açık noktalar
