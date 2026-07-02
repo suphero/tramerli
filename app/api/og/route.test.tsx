@@ -39,6 +39,13 @@ describe("og route", () => {
     expect((await get("?year=abc&brand=a&model=b")).status).toBe(400);
     expect((await get("?year=2020&brand=&model=b")).status).toBe(400);
   });
+  it("400 on an empty or out-of-range year, without ever hitting D1", async () => {
+    expect((await get("?year=&brand=a&model=b")).status).toBe(400);
+    expect((await get("?year=0&brand=a&model=b")).status).toBe(400);
+    expect((await get("?year=1899&brand=a&model=b")).status).toBe(400);
+    expect((await get("?year=2101&brand=a&model=b")).status).toBe(400);
+    expect(getVehicle).not.toHaveBeenCalled();
+  });
   it("404 for an unknown vehicle", async () => {
     vi.mocked(getVehicle).mockResolvedValueOnce(null);
     expect((await get("?year=2020&brand=yok&model=yok")).status).toBe(404);

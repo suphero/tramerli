@@ -22,11 +22,12 @@ function getCache(): CacheLike | null {
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const yearParam = u.searchParams.get("year");
-  // Number(null) === 0 — an absent `year` must not masquerade as year 0.
-  const year = yearParam === null ? NaN : Number(yearParam);
+  // Number(null) === 0 and Number("") === 0 — an absent/empty `year` must not
+  // masquerade as year 0 and burn a D1 lookup.
+  const year = yearParam === null || yearParam === "" ? NaN : Number(yearParam);
   const brand = u.searchParams.get("brand");
   const model = u.searchParams.get("model");
-  if (!Number.isInteger(year) || !brand || !model) {
+  if (!Number.isInteger(year) || year < 1900 || year > 2100 || !brand || !model) {
     return NextResponse.json({ error: "invalid params" }, { status: 400 });
   }
   const tramers = parseTramerParams(u.searchParams.getAll("t"));
