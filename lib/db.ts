@@ -277,3 +277,29 @@ export async function vehicleStatsBreakdown(
     .bind(metric, period).all<{ vehicleType: string; value: number }>();
   return results;
 }
+
+export type YearPriceRow = { year: number; price: number };
+
+/** En güncel dönemde bir modelin tüm model yıllarının fiyatı (yaş eğrisi). */
+export async function modelPricesByYear(
+  db: D1Database, brandCode: number, modelCode: number
+): Promise<YearPriceRow[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare(`SELECT year, price FROM insurance_prices
+              WHERE brand_code = ? AND model_code = ? AND period = ? ORDER BY year ASC`)
+    .bind(brandCode, modelCode, period).all<YearPriceRow>();
+  return results;
+}
+
+/** En güncel dönemde markanın TÜM (model, yıl) fiyat satırları — medyan üst katmanda. */
+export async function brandPricesByYear(db: D1Database, brandCode: number): Promise<YearPriceRow[]> {
+  const period = await latestPricePeriod(db);
+  if (period === null) return [];
+  const { results } = await db
+    .prepare(`SELECT year, price FROM insurance_prices
+              WHERE brand_code = ? AND period = ? ORDER BY year ASC`)
+    .bind(brandCode, period).all<YearPriceRow>();
+  return results;
+}
