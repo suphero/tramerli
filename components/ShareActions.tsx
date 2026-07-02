@@ -30,9 +30,17 @@ function getCanNativeSnapshot(): boolean {
   );
 }
 
-/** Sonucun ALTINDA yaşar (cevap-önce). Linki kopyala + Görseli indir + destekli
- *  tarayıcıda native Paylaş. Paylaşılan link t paramlarıyla aynı sonucu açar. */
-export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName, tramers }: Props) {
+type BaseProps = {
+  sharePath: string;
+  ogPath: string;
+  fileName: string;
+  shareTitle: string;
+  onTrack: (kind: "link" | "image" | "native") => void;
+};
+
+/** Paylaşım davranışının tamamı (pano fallback zinciri, ertelenmiş revoke'lu
+ *  indirme, canShare-kapılı native) — içerikten bağımsız. */
+export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTrack }: BaseProps) {
   const [copied, setCopied] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
   // navigator.canShare hidrasyon uyuşmazlığı yaratmasın diye: sunucu anlık
@@ -42,12 +50,6 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
     getCanNativeSnapshot,
     getServerCanNativeSnapshot,
   );
-
-  const qs = serializeTramerParams(tramers);
-  const sharePath = `/hesapla/${year}/${brandSlug}/${modelSlug}${qs ? `?${qs}` : ""}`;
-  const ogPath = `/api/og?year=${year}&brand=${brandSlug}&model=${modelSlug}${qs ? `&${qs}` : ""}`;
-  const fileName = `tramerli-${modelSlug}-${year}.png`;
-  const labels = { year, brand: brandName, model: modelName, tramerCount: tramers.length };
 
   async function copyLink() {
     const url = `${window.location.origin}${sharePath}`;
@@ -69,7 +71,7 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       }
     }
     setCopied(true);
-    trackShare("link", labels);
+    onTrack("link");
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -91,7 +93,7 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       setDownloadError(true);
       return;
     }
-    trackShare("image", labels);
+    onTrack("image");
   }
 
   async function shareNative() {
@@ -101,10 +103,10 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       const file = new File([await resp.blob()], fileName, { type: "image/png" });
       await navigator.share({
         files: [file],
-        title: `${year} ${brandName ?? ""} ${modelName ?? ""} — Tramerli değeri`,
+        title: shareTitle,
         url: `${window.location.origin}${sharePath}`,
       });
-      trackShare("native", labels);
+      onTrack("native");
     } catch {
       /* kullanıcı iptali ya da geçici hata — sessiz */
     }
@@ -128,5 +130,20 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
         <p className="w-full text-xs text-destructive">Görsel alınamadı — lütfen tekrar deneyin.</p>
       )}
     </div>
+  );
+}
+
+/** Sonucun ALTINDA yaşar (cevap-önce). Araç varyantı — mevcut imza korunur. */
+export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName, tramers }: Props) {
+  const qs = serializeTramerParams(tramers);
+  const labels = { year, brand: brandName, model: modelName, tramerCount: tramers.length };
+  return (
+    <ShareActionsBase
+      sharePath={`/hesapla/${year}/${brandSlug}/${modelSlug}${qs ? `?${qs}` : ""}`}
+      ogPath={`/api/og?year=${year}&brand=${brandSlug}&model=${modelSlug}${qs ? `&${qs}` : ""}`}
+      fileName={`tramerli-${modelSlug}-${year}.png`}
+      shareTitle={`${year} ${brandName ?? ""} ${modelName ?? ""} — Tramerli değeri`}
+      onTrack={(k) => trackShare(k, labels)}
+    />
   );
 }

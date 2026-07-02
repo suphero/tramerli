@@ -46,3 +46,12 @@ export function trackShare(
     tramer_count: v.tramerCount,
   });
 }
+
+// Finder liste paylaşımı — aynı share_* event adları, içerik list_slug ile ayrışır. PII yok.
+export function trackShareList(
+  kind: "link" | "image" | "native",
+  slug: string,
+): void {
+  if (!process.env.NEXT_PUBLIC_GA_ID) return;
+  sendGAEvent("event", `share_${kind}`, { list_slug: slug });
+}

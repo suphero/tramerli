@@ -6,8 +6,9 @@ import { searchVehicles } from "@/lib/catalog";
 import { FinderResults } from "@/components/FinderResults";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { PresetShareActions } from "@/components/PresetShareActions";
 import { formatPeriod } from "@/lib/format";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SITE_NAME } from "@/lib/site";
 
 // Live on every request: catalog data is read fresh (read-only static cache).
 export const dynamic = "force-dynamic";
@@ -18,10 +19,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const preset = getPreset(slug);
   if (!preset) return {};
+  const ogUrl = `/api/og?preset=${slug}`;
   return {
     title: preset.title,
     description: preset.description,
     alternates: { canonical: `/bul/${slug}` },
+    // Next merges `openGraph` wholesale rather than deep-merging with the parent
+    // layout's — carry inherited fields ourselves or they're lost (Faz A lesson).
+    openGraph: {
+      siteName: SITE_NAME,
+      locale: "tr_TR",
+      type: "website",
+      url: `/bul/${slug}`,
+      images: [{ url: ogUrl, width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
 
@@ -81,6 +93,8 @@ export default async function Page({ params }: { params: Params }) {
       </header>
 
       <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} />
+
+      <PresetShareActions slug={slug} title={preset.h1} />
 
       <p className="text-sm">
         <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
