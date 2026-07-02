@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 
-const schema = readFileSync(path.resolve(__dirname, "../../d1/migrations/0001_init.sql"), "utf8");
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql"]
+  .map((f) => readFileSync(path.resolve(__dirname, "../../d1/migrations/", f), "utf8"))
+  .join("\n");
 function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
   // Two model years (2012, 2026) sharing the same latest price period, so
   // both surface from listYears() in one query — 2005 is deliberately absent.
