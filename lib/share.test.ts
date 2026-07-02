@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseTramerParams, serializeTramerParams, MAX_URL_TRAMERS } from "@/lib/share";
+import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear, MAX_URL_TRAMERS } from "@/lib/share";
 
 describe("parseTramerParams", () => {
   it("parses a single valid t value", () => {
@@ -34,5 +34,28 @@ describe("serializeTramerParams", () => {
   });
   it("returns empty string for no tramers", () => {
     expect(serializeTramerParams([])).toBe("");
+  });
+});
+
+describe("clampTramersToVehicleYear", () => {
+  it("drops records dated before the vehicle year", () => {
+    const tramers = [{ date: "2015-06-01", amount: 50000 }, { date: "2020-01-01", amount: 10000 }];
+    expect(clampTramersToVehicleYear(tramers, 2020, 2026)).toEqual([{ date: "2020-01-01", amount: 10000 }]);
+  });
+  it("drops records dated after maxYear", () => {
+    const tramers = [{ date: "2020-01-01", amount: 10000 }, { date: "2099-01-01", amount: 5000 }];
+    expect(clampTramersToVehicleYear(tramers, 2020, 2026)).toEqual([{ date: "2020-01-01", amount: 10000 }]);
+  });
+  it("keeps records within [vehicleYear, maxYear]", () => {
+    const tramers = [{ date: "2020-01-01", amount: 10000 }, { date: "2026-06-01", amount: 2000 }];
+    expect(clampTramersToVehicleYear(tramers, 2020, 2026)).toEqual(tramers);
+  });
+  it("returns [] for [] in", () => {
+    expect(clampTramersToVehicleYear([], 2020, 2026)).toEqual([]);
+  });
+  it("defaults maxYear to the current calendar year when omitted", () => {
+    const thisYear = new Date().getFullYear();
+    const tramers = [{ date: `${thisYear}-01-01`, amount: 1 }, { date: `${thisYear + 5}-01-01`, amount: 2 }];
+    expect(clampTramersToVehicleYear(tramers, thisYear - 1)).toEqual([tramers[0]]);
   });
 });

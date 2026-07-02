@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getVehicle } from "@/lib/catalog";
 import { runCalculate } from "@/lib/catalog-service";
 import { getDb } from "@/lib/d1";
-import { parseTramerParams } from "@/lib/share";
+import { parseTramerParams, clampTramersToVehicleYear } from "@/lib/share";
 import { buildShareCard } from "@/lib/og/card";
 import { ogFonts } from "@/lib/og/fonts";
 import { formatMonthYear, isPriceStale } from "@/lib/format";
@@ -40,8 +40,11 @@ export async function GET(req: Request) {
 
   const v = await getVehicle(year, brand, model);
   if (!v) return NextResponse.json({ error: "unknown vehicle" }, { status: 404 });
+  // TramerRows.toTramers ile hizalı: sayfa hidrasyonunun görmediği kayıt
+  // og görselinde de görünmesin (bkz. lib/share.ts clampTramersToVehicleYear).
+  const clamped = clampTramersToVehicleYear(tramers, year);
   const calc = await runCalculate(getDb(), {
-    brand_code: v.brand.code, model_code: v.model.code, year, tramers,
+    brand_code: v.brand.code, model_code: v.model.code, year, tramers: clamped,
   });
   if (!calc) return NextResponse.json({ error: "no price" }, { status: 404 });
 

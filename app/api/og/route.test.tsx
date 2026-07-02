@@ -57,4 +57,9 @@ describe("og route", () => {
     expect(res.status).toBe(200);
     expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tramers: [] }));
   });
+  it("clamps tramers dated before the vehicle year so the og image and leaf hydration agree", async () => {
+    const res = await get("?year=2020&brand=alfa-romeo&model=giulia-2-0&t=2015-06-01:50000");
+    expect(res.status).toBe(200);
+    expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tramers: [] }));
+  });
 });

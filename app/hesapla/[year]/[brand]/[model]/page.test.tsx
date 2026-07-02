@@ -12,9 +12,10 @@ vi.mock("@/lib/catalog", () => ({
     { period: "2026-06-01", price: 1650000, valid_from: "2026-06-01", valid_to: "2026-07-01" },
   ]),
 }));
-vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: () => <div data-testid="calc" /> }));
+vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: vi.fn(() => <div data-testid="calc" />) }));
 
 import Page, { generateMetadata } from "./page";
+import { VehicleCalculator } from "@/components/VehicleCalculator";
 
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
@@ -50,6 +51,16 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   expect(siblingLinks.length).toBeLessThanOrEqual(24);
 
   expect(screen.getByRole("link", { name: /tüm modeller/i })).toHaveAttribute("href", "/hesapla/2020/bmw");
+});
+
+it("clamps t params dated before the vehicle year before hydrating the calculator", async () => {
+  const ui = await Page({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }),
+    searchParams: Promise.resolve({ t: ["2015-06-01:50000", "2024-01-01:10000"] }),
+  });
+  render(ui);
+  const props = vi.mocked(VehicleCalculator).mock.calls.at(-1)?.[0];
+  expect(props?.initialTramers).toEqual([{ date: "2024-01-01", amount: 10000 }]);
 });
 
 it("generateMetadata sets the dynamic og image for the vehicle", async () => {

@@ -7,7 +7,7 @@ import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
-import { parseTramerParams, serializeTramerParams } from "@/lib/share";
+import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear } from "@/lib/share";
 import Link from "next/link";
 
 // Rendered dynamically on every request — data is read live from the backend.
@@ -56,12 +56,15 @@ export async function generateMetadata(
 export default async function Page({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { year, brand, model } = await params;
   const sp = await searchParams;
-  const initialTramers = parseTramerParams(sp.t);
   const v = await getVehicle(Number(year), brand, model);
 
   if (!v) {
     redirect(`/hesapla/${year}/${brand}`);
   }
+
+  // og görseliyle aynı kayıt kümesi: TramerRows.toTramers zaten araç yılından
+  // eski kayıtları eliyor — burada da eleyip iki taraf uyuşsun (bkz. lib/share.ts).
+  const initialTramers = clampTramersToVehicleYear(parseTramerParams(sp.t), v.year);
 
   // Redirect to canonical slug if the requested slug differs
   if (v.brand.slug !== brand || v.model.slug !== model) {
