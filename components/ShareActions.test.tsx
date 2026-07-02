@@ -50,10 +50,23 @@ it("download fetches the og image with t params", async () => {
   const blob = new Blob(["png"], { type: "image/png" });
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
-  render(<ShareActions {...props} />);
-  await userEvent.click(screen.getByRole("button", { name: /görseli indir/i }));
-  expect(fetchMock).toHaveBeenCalledWith("/api/og?year=2020&brand=alfa-romeo&model=giulia-2-0&t=2024-01-15%3A50000");
+  // Object.assign(URL, {...}) mutates the real URL constructor in place, so a
+  // vi.stubGlobal("URL", ...) wrapping it stubs the global with the *same*
+  // object reference — unstubAllGlobals can't tell it apart from the original
+  // and never restores it. Save/restore the two methods explicitly instead
+  // (jsdom doesn't define either by default, so the originals are undefined).
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  URL.createObjectURL = vi.fn(() => "blob:x");
+  URL.revokeObjectURL = vi.fn();
+  try {
+    render(<ShareActions {...props} />);
+    await userEvent.click(screen.getByRole("button", { name: /görseli indir/i }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/og?year=2020&brand=alfa-romeo&model=giulia-2-0&t=2024-01-15%3A50000");
+  } finally {
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+  }
 });
 
 it("failed download shows a retry warning instead of breaking", async () => {
