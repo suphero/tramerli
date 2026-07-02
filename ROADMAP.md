@@ -30,6 +30,8 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ## ✅ Son tamamlananlar (bağlam)
 
+- **Paylaş / Kaydet Faz B (2026-07-02).** Araç Bulucu'nun 4 preset'ine top-10 liste og görseli
+  + paylaşım eylemleri (`/bul/[slug]`); `/api/og` preset dalı — Faz A altyapısı üzerine.
 - **Paylaş / Kaydet Faz A (2026-07-02).** `/hesapla` sonucunda üç eylem (linki kopyala, PNG
   indir, native paylaş) + kişiselleştirilmiş og:image (`t=tarih:değer` paramıyla) — Satori/
   `ImageResponse` Worker'da (gerçek wasm) render ediliyor; link açılan sayfa aynı state'e
@@ -67,9 +69,6 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 *(şu an boş — sıradaki yüksek öncelik buraya)*
 
 ### 🟡 Değer var, orta efor
-
-- [ ] **Paylaş/Kaydet Faz B — Araç Bulucu liste görseli.** Og rotasına preset modu +
-      `/bul/[slug]`'a `ShareActions` varyantı; Faz A altyapısı hazır.
 
 - [ ] **TÜİK / ODMD istatistik sayfaları (yeni).** Bağımsız, kaynak-gösterilebilir veri sayfaları:
       aylık 2.el **devir** + yeni **kayıt** hacmi (TÜİK Veri Portalı), ODMD pazar özeti. Ulusal/
