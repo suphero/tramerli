@@ -59,6 +59,9 @@ export default async function Page({ params }: { params: Params }) {
     creator: { "@type": "Organization", name: "Türkiye İstatistik Kurumu (TÜİK)" },
     publisher: { "@type": "Organization", name: SITE_NAME },
     temporalCoverage: `${String(series[0].period).slice(0, 4)}-${String(series[0].period).slice(4)}/${String(latest.period).slice(0, 4)}-${String(latest.period).slice(4)}`,
+    // Sayfa herkese açık, ücretsiz görüntülenir — lisansı iddia edemeyiz
+    // (TÜİK'in lisans koşullarını doğrulamadan `license` alanı EKLENMEZ).
+    isAccessibleForFree: true,
   };
 
   return (

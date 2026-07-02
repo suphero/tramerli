@@ -34,3 +34,16 @@ it("download failure is announced to screen readers (sr-only, aria-live)", async
   await userEvent.click(screen.getByRole("button", { name: "Görseli indir" }));
   expect(await screen.findByText(/görsel alınamadı/i)).toBeInTheDocument();
 });
+
+it("download-error live region is permanently mounted (not conditionally rendered)", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  const { container } = render(<ShareActions {...props} variant="icons" />);
+  const liveRegion = container.querySelector('[aria-live="polite"]');
+  // Bazı ekran okuyucular, koşullu olarak DOM'a eklenen aria-live bölgelerini
+  // kaçırabilir — bölge en baştan (hata yokken de) mevcut olmalı, boş metinle.
+  expect(liveRegion).toBeInTheDocument();
+  expect(liveRegion?.textContent).toBe("");
+  await userEvent.click(screen.getByRole("button", { name: "Görseli indir" }));
+  await screen.findByText(/görsel alınamadı/i);
+  expect(liveRegion?.textContent).toContain("Görsel alınamadı");
+});

@@ -10,6 +10,7 @@ import "server-only";
 // getDb() returns the same binding object within a request, so keys are stable.
 import { cache } from "react";
 import type { D1Database } from "@cloudflare/workers-types";
+import type { StatPoint } from "@/lib/stats";
 
 export type Brand = { code: number; name: string };
 export type Model = { code: number; name: string };
@@ -253,7 +254,7 @@ export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<
   }));
 }
 
-export type VehicleStatPoint = { period: number; value: number };
+export type VehicleStatPoint = StatPoint;
 
 export async function vehicleStatsSeries(
   db: D1Database, metric: string, vehicleType: string

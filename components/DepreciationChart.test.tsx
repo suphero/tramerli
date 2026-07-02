@@ -51,3 +51,18 @@ it("ChartTooltip: prevPrice null (boşluklu yıl) → fark satırı yok", () => 
   expect(screen.queryByText(/bir yaş eskisi/i)).toBeNull();
   expect(screen.getByText(/₺800.000/)).toBeInTheDocument();
 });
+
+it("highlightYear present in series → sr-only vurgulama cümlesi render edilir", () => {
+  render(<DepreciationChart series={series} label="x" highlightYear={2025} />);
+  expect(screen.getByText("2025 model yılı grafikte vurgulanmıştır.")).toHaveClass("sr-only");
+});
+
+it("highlightYear series içinde yoksa → sr-only cümle render edilmez", () => {
+  render(<DepreciationChart series={series} label="x" highlightYear={1999} />);
+  expect(screen.queryByText(/model yılı grafikte vurgulanmıştır/i)).toBeNull();
+});
+
+it("highlightYear verilmezse → sr-only cümle render edilmez", () => {
+  render(<DepreciationChart series={series} label="x" />);
+  expect(screen.queryByText(/model yılı grafikte vurgulanmıştır/i)).toBeNull();
+});

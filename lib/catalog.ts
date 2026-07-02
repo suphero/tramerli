@@ -13,6 +13,7 @@ import type { SearchFilters } from "@/lib/db";
 import * as svcDb from "@/lib/db";
 import { cached } from "@/lib/cache";
 import { medianByYear, type YearPrice } from "@/lib/depreciation";
+import type { StatPoint } from "@/lib/stats";
 
 // Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
 // staleness on these hot full-latest-period-scan reads is invisible to users.
@@ -94,7 +95,7 @@ export const getBrandSummary = cache(async (year: number, brandSlug: string): Pr
   );
 });
 
-export type StatPoint = { period: number; value: number };
+export type { StatPoint };
 export type StatBreakdown = { period: number; rows: { vehicleType: string; value: number }[] };
 
 export const getStatsSeries = cache(async (metric: string, vehicleType: string = "toplam"): Promise<StatPoint[]> => {
