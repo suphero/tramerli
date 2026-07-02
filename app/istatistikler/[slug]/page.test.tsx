@@ -14,13 +14,16 @@ vi.mock("@/lib/catalog", () => ({
       { vehicleType: "otomobil", value: 90000 },
     ],
   }),
+  // ProvinceSection (yalnız ikinci-el-devir'de render olur) — varsayılan boş
+  // snapshot: diğer sayfalarda hiç çağrılmaz, bu sayfada da "veri yok" dalına düşer.
+  getProvinceSnapshot: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); }),
 }));
 
 import Page, { generateMetadata } from "./page";
-import { getStatsSeries, getStatsBreakdown } from "@/lib/catalog";
+import { getStatsSeries, getStatsBreakdown, getProvinceSnapshot } from "@/lib/catalog";
 
 function ldScripts(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((s) => s.innerHTML);
@@ -72,5 +75,25 @@ describe("istatistik sayfası", () => {
     expect(md.openGraph?.siteName).toBe("Tramerli");
     expect(md.openGraph?.locale).toBe("tr_TR");
     expect(md.title).toMatch(/İkinci El Araç Devir/);
+  });
+
+  it("ikinci-el-devir hub: snapshot doluysa 'İllere göre devir' bölümü render olur (81 il, İstanbul linki)", async () => {
+    vi.mocked(getProvinceSnapshot).mockResolvedValueOnce([
+      { code: "TR100", period: 202605, value: 15000 },
+      { code: "TR100", period: 202604, value: 14000 },
+    ]);
+    const ui = await Page({ params: Promise.resolve({ slug: "ikinci-el-devir" }) });
+    render(ui);
+    expect(screen.getByRole("heading", { level: 2, name: "İllere göre devir" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "İstanbul" })).toHaveAttribute(
+      "href",
+      "/istatistikler/ikinci-el-devir/istanbul"
+    );
+  });
+
+  it("diğer istatistik sayfaları il bölümünü hiç render etmez", async () => {
+    const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
+    render(ui);
+    expect(screen.queryByRole("heading", { level: 2, name: "İllere göre devir" })).not.toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import { summarizeStats } from "@/lib/stats";
 import { StatsChart } from "@/components/StatsChart";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { ProvinceSection } from "@/components/ProvinceSection";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 
@@ -49,6 +50,11 @@ export default async function Page({ params }: { params: Params }) {
     getStatsBreakdown(page.metric).catch(() => null),
   ]);
   const { latest, mom, yoy } = summarizeStats(series);
+
+  // Async server component'i JSX içinde (<ProvinceSection />) DEĞİL, doğrudan
+  // çağırıp çözülmüş elemanı gömüyoruz — React'in düz client render'ı (testler
+  // dahil) nested async component'i desteklemez, yalnız Next'in RSC akışı destekler.
+  const provinceSection = slug === "ikinci-el-devir" ? await ProvinceSection() : null;
 
   const datasetJsonLd = latest && {
     "@context": "https://schema.org",
@@ -138,6 +144,9 @@ export default async function Page({ params }: { params: Params }) {
           Veri hazırlanıyor — TÜİK serisi kısa süre içinde burada olacak.
         </div>
       )}
+
+      {/* Yalnız devir hub'ında — il bazlı kırılım diğer istatistik sayfalarına eklenmez. */}
+      {provinceSection}
 
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p className="text-muted-foreground">
