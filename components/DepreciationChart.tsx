@@ -51,9 +51,13 @@ export function DepreciationChart({
   });
   const yDomain = paddedYDomain(rows.map((r) => r.price));
   const avg = avgYearlyDrop(sorted);
+  const highlighted = highlightYear !== undefined && rows.some((r) => r.year === highlightYear);
 
   return (
     <section aria-label={label} className="mt-5">
+      {highlighted && (
+        <span className="sr-only">{highlightYear} model yılı grafikte vurgulanmıştır.</span>
+      )}
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 8, left: 0 }} accessibilityLayer>
