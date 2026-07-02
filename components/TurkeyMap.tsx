@@ -211,7 +211,7 @@ export function TurkeyMap({
                 <span
                   className={
                     "text-sm font-semibold " +
-                    (visibleMom < 0 ? "text-destructive" : "text-emerald-600")
+                    (visibleMom < 0 ? "text-destructive" : "text-[#1F7A54]")
                   }
                 >
                   {formatSignedPercent(visibleMom)}

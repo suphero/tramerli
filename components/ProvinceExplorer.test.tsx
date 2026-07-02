@@ -11,6 +11,7 @@ const rows: ProvinceRow[] = [
   { code: "TR212", name: "Edirne", slug: "edirne", value: null, mom: null },
   { code: "TR100", name: "İstanbul", slug: "istanbul", value: 15000, mom: 0.0714 },
   { code: "TR310", name: "İzmir", slug: "izmir", value: 8000, mom: -0.0244 },
+  { code: "TR221", name: "Çanakkale", slug: "canakkale", value: 5100, mom: 0.01 },
 ];
 
 function renderExplorer() {
@@ -99,4 +100,12 @@ describe("ProvinceExplorer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Son ay" }));
     expect(ilTh).not.toHaveAttribute("aria-sort");
   });
+});
+
+it("arama ASCII yazımla da bulur (canakkale → Çanakkale)", async () => {
+  const user = userEvent.setup();
+  renderExplorer();
+  await user.type(screen.getByPlaceholderText(/il ara/i), "canakkale");
+  expect(screen.getByRole("link", { name: /Çanakkale/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /İzmir/ })).toBeNull();
 });

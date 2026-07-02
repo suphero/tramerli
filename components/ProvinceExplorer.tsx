@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { formatNumber, formatSignedPercent } from "@/lib/format";
+import { slugify } from "@/lib/slug";
 
 // Harita yalnız hub'da kullanılır ve <100KB de olsa gömülü path verisi client
 // bundle'ını şişirir — next/dynamic + ssr:false ile tembel yüklenir (spec).
@@ -57,8 +58,13 @@ export function ProvinceExplorer({
 
   const visibleRows = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("tr-TR");
+    const qAscii = slugify(q);
     const filtered =
-      q === "" ? rows : rows.filter((r) => r.name.toLocaleLowerCase("tr-TR").includes(q));
+      q === ""
+        ? rows
+        : rows.filter(
+            (r) => r.name.toLocaleLowerCase("tr-TR").includes(q) || r.slug.includes(qAscii)
+          );
     const dir = sortDir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) => {
       if (sortKey === "name") return dir * a.name.localeCompare(b.name, "tr-TR");
