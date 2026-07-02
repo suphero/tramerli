@@ -1,0 +1,44 @@
+# main'e push → kalite kapıları → build → Cloudflare Workers deploy.
+# Workers Builds yerine geçer (2026-07: bağlantı 3 kez sessizce koptuğu için
+# devre dışı bırakıldı). Gerekli repo ayarları:
+#   - Secret  CLOUDFLARE_API_TOKEN  ("Edit Cloudflare Workers" yetkili token)
+#   - Variable NEXT_PUBLIC_GA_ID    (build sırasında bundle'a gömülür)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false # deploy'un ortasında iptal etme; sıraya al
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Quality gates (lint + typecheck + 319 tests)
+        run: npm run check
+
+      - name: Build (Next + OpenNext)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+
+      - name: Deploy to Cloudflare Workers
+        run: npx opennextjs-cloudflare deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 3ed0c231c9b6039d25e9bfed80967880 # hesap id gizli değil
