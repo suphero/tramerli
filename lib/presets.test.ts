@@ -46,7 +46,7 @@ describe("finder presets", () => {
       "Yaşa göre değer kaybı en düşük araçlar"
     );
     expect(getPreset("yasa-gore-deger-kaybi-en-yuksek-markalar")?.menuTitle).toBe(
-      "Değer kaybı en yüksek markalar"
+      "Yaşa göre değer kaybı en yüksek markalar"
     );
   });
 

@@ -154,26 +154,26 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
     title `Yaşa Göre Değer Kaybı En Düşük Araçlar | Tramerli`;
     h1 `Yaşa göre değer kaybı en düşük araçlar`;
     description `Model yılı farkına göre değerini en iyi koruyan araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.`;
-    menuTitle `Yaşa göre değer kaybı en düşük`; menuDesc `Yaş farkına göre değerini en iyi koruyan modeller.`;
+    menuTitle `Yaşa göre değer kaybı en düşük araçlar`; menuDesc `Yaş farkına göre değerini en iyi koruyan modeller.`;
     intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler. Bu liste model yılı farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli değişimi için Reel değerini koruyan araçlar listesine bakın.`
   - `yasa-gore-deger-kaybi-en-yuksek-araclar` (sort `age_drop_max`, level `model`):
     title `Yaşa Göre Değer Kaybı En Yüksek Araçlar | Tramerli`;
     h1 `Yaşa göre değer kaybı en yüksek araçlar`;
     description `Model yılı farkına göre en hızlı değer kaybeden araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.`;
-    menuTitle `Yaşa göre değer kaybı en yüksek`; menuDesc `Yaş farkıyla en hızlı değer kaybeden modeller.`;
+    menuTitle `Yaşa göre değer kaybı en yüksek araçlar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden modeller.`;
     intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar. Bu liste model yılı farkını ölçer; zaman içindeki reel değişim için Reel değer kaybeden araçlar listesine bakın.`
   Marka seviyesi (medyan; ≥3 model çifti şartı intro'larda belirtilir):
   - `yasa-gore-deger-kaybi-en-dusuk-markalar` (sort `age_drop_min`, level `marka`):
     title `Yaşa Göre Değer Kaybı En Düşük Markalar | Tramerli`;
     h1 `Yaşa göre değer kaybı en düşük markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre değerini en iyi koruyan markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
-    menuTitle `Değer kaybı en düşük markalar`; menuDesc `Yaş farkından en az etkilenen markalar (medyan).`;
+    menuTitle `Yaşa göre değer kaybı en düşük markalar`; menuDesc `Yaş farkından en az etkilenen markalar (medyan).`;
     intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markaların modelleri yaş farkından en az etkilenenler. En az 3 modeli karşılaştırılabilen markalar listelenir.`
   - `yasa-gore-deger-kaybi-en-yuksek-markalar` (sort `age_drop_max`, level `marka`):
     title `Yaşa Göre Değer Kaybı En Yüksek Markalar | Tramerli`;
     h1 `Yaşa göre değer kaybı en yüksek markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre en hızlı değer kaybeden markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
-    menuTitle `Değer kaybı en yüksek markalar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden markalar (medyan).`;
+    menuTitle `Yaşa göre değer kaybı en yüksek markalar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden markalar (medyan).`;
     intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markalarda yaş farkı değeri en hızlı eritiyor. En az 3 modeli karşılaştırılabilen markalar listelenir.`
 - `FinderResultList` `axis: "yas"`: sağ sütun `"{Y−N} → {Y}"` üst satır +
   `−%X · −₺Y` alt satır (kırmızı; pozitifse yeşil).

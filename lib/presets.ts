@@ -90,7 +90,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     h1: "Yaşa göre değer kaybı en düşük araçlar",
     description:
       "Model yılı farkına göre değerini en iyi koruyan araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.",
-    menuTitle: "Yaşa göre değer kaybı en düşük",
+    menuTitle: "Yaşa göre değer kaybı en düşük araçlar",
     menuDesc: "Yaş farkına göre değerini en iyi koruyan modeller.",
     intro:
       "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır: N yıl eski modelin değeri, en yeni model yılına göre ne kadar düşük? Aşağıdaki araçlar yaş farkından en az etkilenenler. Bu liste model yılı farkını ölçer; aynı aracın son 12 aydaki enflasyon-düzeltmeli değişimi için Reel değerini koruyan araçlar listesine bakın.",
@@ -104,7 +104,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     h1: "Yaşa göre değer kaybı en yüksek araçlar",
     description:
       "Model yılı farkına göre en hızlı değer kaybeden araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.",
-    menuTitle: "Yaşa göre değer kaybı en yüksek",
+    menuTitle: "Yaşa göre değer kaybı en yüksek araçlar",
     menuDesc: "Yaş farkıyla en hızlı değer kaybeden modeller.",
     intro:
       "Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar. Bu liste model yılı farkını ölçer; zaman içindeki reel değişim için Reel değer kaybeden araçlar listesine bakın.",
@@ -118,7 +118,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     h1: "Yaşa göre değer kaybı en düşük markalar",
     description:
       "Modellerinin yaş farkı değer kaybı medyanına göre değerini en iyi koruyan markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.",
-    menuTitle: "Değer kaybı en düşük markalar",
+    menuTitle: "Yaşa göre değer kaybı en düşük markalar",
     menuDesc: "Yaş farkından en az etkilenen markalar (medyan).",
     intro:
       "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markaların modelleri yaş farkından en az etkilenenler. En az 3 modeli karşılaştırılabilen markalar listelenir.",
@@ -132,7 +132,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     h1: "Yaşa göre değer kaybı en yüksek markalar",
     description:
       "Modellerinin yaş farkı değer kaybı medyanına göre en hızlı değer kaybeden markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.",
-    menuTitle: "Değer kaybı en yüksek markalar",
+    menuTitle: "Yaşa göre değer kaybı en yüksek markalar",
     menuDesc: "Yaş farkıyla en hızlı değer kaybeden markalar (medyan).",
     intro:
       "Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markalarda yaş farkı değeri en hızlı eritiyor. En az 3 modeli karşılaştırılabilen markalar listelenir.",
