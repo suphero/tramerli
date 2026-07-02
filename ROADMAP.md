@@ -99,8 +99,6 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
       Opt-in, asla cevabı kilitleyen kapı değil. E-posta altyapısı gerektirir; gelir-modelsiz erken
       aşamada ağır — sonraya.
 
-- [ ] **Recharts → hafif SVG grafiği.** recharts+redux+d3 ~103 KB gz (`/hesapla` + programatik
-      `[model]`). Elle SVG grafiğiyle ~100 KB gz kazanım. Kendi spec'ini hak eden ayrı perf işi.
 
 ### 🔴 Bloke / mantıklı değil (kayıt için)
 
