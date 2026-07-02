@@ -60,8 +60,9 @@ Kopyala/İndir/Paylaş eylemleri. Tek liste şablonu dört preset'e hizmet eder.
   (`toLocaleUpperCase("tr-TR")` — Faz A İ dersi).
 - 10 satır: sıra numarası (gold, tabular), araç etiketi (tek satır, uzunsa `…` ile kırp —
   Satori'de manuel `slice`), sağ sütun: `axis === "reel"` → imzalı reel %
-  (`formatSignedPercent`; pozitif `#1F7A54` yeşil / negatif kırmızı `#E5484D` —
-  FinderResultList kuralı), `axis === "fiyat"` → `formatCurrency(price)`.
+  (`formatSignedPercent`; işaret→renk kuralı FinderResultList'le aynı, tonlar koyu zemine
+  uyarlanır: pozitif `#34D399`, negatif `#F87171` — `#1F7A54` navy üstünde ~2.4:1 kontrastta
+  kalıyor), `axis === "fiyat"` → `formatCurrency(price)`.
 - Alt damga = `stampLabel` (rota kurar):
   - reel: `Kaynak: TSB kasko + genel TÜFE · {formatPeriod(start)} → {formatPeriod(end)}`
     (ilk satırın `start_period`/`end_period`'ı — sayfadaki pencere notuyla aynı kaynak);
