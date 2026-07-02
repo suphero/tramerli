@@ -2,6 +2,7 @@ import { SITE_URL } from "@/lib/site";
 import { GUIDE_SLUGS } from "@/lib/guides";
 import { PRESET_SLUGS } from "@/lib/presets";
 import { STAT_SLUGS } from "@/lib/stats-pages";
+import { PROVINCES } from "@/lib/provinces";
 
 // Statik üst sayfalar (/, /hesapla, /rehber + rehber sayfaları). Araç URL'leri yıla
 // bölünmüş /hesapla/sitemap/{yıl}.xml shard'larında; hepsi /sitemap.xml index'inde toplanır.
@@ -22,6 +23,11 @@ export function GET() {
     ...STAT_SLUGS.map((slug) => ({
       loc: `${SITE_URL}/istatistikler/${slug}`,
       priority: "0.7",
+    })),
+    // 81 il devir sayfası — hub'dan biraz daha düşük öncelik (spec).
+    ...PROVINCES.map((p) => ({
+      loc: `${SITE_URL}/istatistikler/ikinci-el-devir/${p.slug}`,
+      priority: "0.6",
     })),
   ];
   const body =
