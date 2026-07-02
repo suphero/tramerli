@@ -96,9 +96,11 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
   kayıp; örn. 1.000.000 → 600.000 ⇒ −400.000), `kayıp_oranı = kayıp_miktarı / fiyat(Y)`
   (örn. −%40).
 - `N ∈ {1,2,3,4,5}`, varsayılan 1.
-- **Üç switch boyutu (2026-07-02 revizyonu):** her yön sayfasında
-  `metrik ∈ {oran, tutar}` × `seviye ∈ {model, marka}` × `N ∈ {1..5}` = **20 liste varyantı**.
-  Varsayılan: oran + model + 1 yıl.
+- **Sayfa/switch yapısı (2026-07-02 final):** SEO niyeti taşıyan boyutlar SAYFA olur,
+  keşif boyutları SWITCH kalır: **4 sayfa** (yön × seviye) × sayfa içi **[Oran|Tutar] +
+  [1y-5y]** switch'leri = sayfa başına 10, toplam 40 varyant. Varsayılan: oran + 1 yıl.
+  Gerekçe: "markalar" aramaları gerçek niyet (switch arkasında Google'a görünmezdi);
+  metrik/N ise arama niyeti değil — ayrı sayfa yapmak thin-content üretirdi.
   - **Tutar** sıralaması mutlak ₺ farkıyla — pahalı araçların domine etmesi beklenir ve
     bilinçlidir (farklı bir mercek).
   - **Marka seviyesi:** markanın modellerinin N-yıl kayıplarının **medyanı** (marka hub
@@ -127,15 +129,17 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - Satır tipleri: model satırı `FinderRow + { from_year, to_year, drop_amount, drop_ratio }`;
   marka satırı ayrı tip `AgeBrandRow = { brand: {code, name, slug}, model_count, max_to_year,
   drop_amount, drop_ratio }` (API yanıtı `level` alanıyla ayrışır).
-- `/api/search`: `n` (1-5), `m` (`oran|tutar`), `l` (`model|marka`) paramları — yalnız age
-  sort'larında anlamlı, geçersizse 400, age-dışında yok sayılır.
+- `/api/search`: `n` (1-5), `m` (`oran|tutar`), `l` (`model|marka`) paramları — `l` sayfadan
+  preset konfigürasyonuyla gelir (kullanıcı switch'i değil). Yalnız age sort'larında anlamlı,
+  geçersizse 400, age-dışında yok sayılır.
 - **Cache:** age listelerinde kombinasyon uzayı SONLU (2 yön × 2 metrik × 2 seviye × 5 N =
   40 anahtar) → filtresiz TÜM kombinasyonlar `cached()` 6s (yalnız-n=1 kısıtı kalktı).
 
 ### Preset'ler + UI
 
-- `lib/presets.ts`: iki yeni preset, `axis: "yas"`, kopyalar AYNEN (guardrail: piyasa dili,
-  "tazminat" geçmez):
+- `lib/presets.ts`: DÖRT yeni preset, `axis: "yas"` + yeni `level: "model" | "marka"` alanı
+  (yalnız yas ekseninde anlamlı), kopyalar AYNEN (guardrail: piyasa dili, "tazminat" geçmez).
+  Model seviyesi:
   - `yillik-deger-kaybi-en-dusuk` (sort `age_drop_min`):
     title `Yıllık Değer Kaybı En Düşük Araçlar | Tramerli`;
     h1 `Yıllık değer kaybı en düşük araçlar`;
@@ -148,12 +152,25 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
     description `Model yılı farkına göre en hızlı değer kaybeden araçlar — aynı modelin güncel TSB kasko değerleri karşılaştırılır. 1-5 yıl aralığında inceleyin.`;
     menuTitle `Yıllık değer kaybı en yüksek`; menuDesc `Yaş farkıyla en hızlı değer kaybeden modeller.`;
     intro `Aynı modelin farklı model yıllarının bugünkü TSB kasko değerleri karşılaştırılır. Aşağıdaki araçlarda yaş farkı değeri en çok eritiyor — ikinci elde pazarlık payı da genelde burada doğar.`
+  Marka seviyesi (medyan; ≥3 model çifti şartı intro'larda belirtilir):
+  - `yillik-deger-kaybi-en-dusuk-markalar` (sort `age_drop_min`, level `marka`):
+    title `Yıllık Değer Kaybı En Düşük Markalar | Tramerli`;
+    h1 `Yıllık değer kaybı en düşük markalar`;
+    description `Modellerinin yaş farkı değer kaybı medyanına göre değerini en iyi koruyan markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
+    menuTitle `Değer kaybı en düşük markalar`; menuDesc `Yaş farkından en az etkilenen markalar (medyan).`;
+    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
+  - `yillik-deger-kaybi-en-yuksek-markalar` (sort `age_drop_max`, level `marka`):
+    title `Yıllık Değer Kaybı En Yüksek Markalar | Tramerli`;
+    h1 `Yıllık değer kaybı en yüksek markalar`;
+    description `Modellerinin yaş farkı değer kaybı medyanına göre en hızlı değer kaybeden markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
+    menuTitle `Değer kaybı en yüksek markalar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden markalar (medyan).`;
+    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
 - `FinderResultList` `axis: "yas"`: sağ sütun `"{Y−N} → {Y}"` üst satır +
   `−%X · −₺Y` alt satır (kırmızı; pozitifse yeşil).
-- `FinderResults`: age preset'lerinde liste üstünde ÜÇ segmented grup:
-  **[Oran | Tutar]** **[Model | Marka]** **[1y 2y 3y 4y 5y]** — her değişiklik listeyi
-  yeniden çeker, durum URL'e `?n=&m=&l=` `replaceState` ile yazılır, sayfalama sıfırlanır.
-  Canonical temiz kalır (varsayılan oran+model+1y indekslenir).
+- `FinderResults`: age preset'lerinde liste üstünde İKİ segmented grup:
+  **[Oran | Tutar]** **[1y 2y 3y 4y 5y]** (seviye preset'te sabit) — değişiklik listeyi
+  yeniden çeker, durum URL'e `?n=&m=` `replaceState` ile yazılır, sayfalama sıfırlanır.
+  Canonical temiz (varsayılan oran+1y indekslenir).
 - Liste satırı: model seviyesinde `"{marka} {model}"` + sağda `"{Y−N} → {Y}"` üst,
   `−%X · −₺Y` alt (seçili metrik kalın); marka seviyesinde `"{marka}"` + `{k} model` rozeti +
   aynı sağ sütun (medyan değerler).
