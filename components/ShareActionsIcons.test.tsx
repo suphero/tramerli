@@ -27,3 +27,10 @@ it("copy still works and flips to check state", async () => {
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/hesapla/2020/alfa-romeo/giulia-2-0?t="));
   expect(await screen.findByRole("button", { name: "Kopyalandı" })).toBeInTheDocument();
 });
+
+it("download failure is announced to screen readers (sr-only, aria-live)", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  render(<ShareActions {...props} variant="icons" />);
+  await userEvent.click(screen.getByRole("button", { name: "Görseli indir" }));
+  expect(await screen.findByText(/görsel alınamadı/i)).toBeInTheDocument();
+});

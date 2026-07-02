@@ -7,15 +7,21 @@ import type { MonthPrice, MonthValue } from "@/lib/api";
 import type { YearPrice } from "@/lib/depreciation";
 
 /** Leaf grafiği: zaman serisi (ValueChart) ↔ yaş eğrisi (DepreciationChart) arasında
- *  segmented geçiş. Yaş serisi <2 noktaysa buton çubuğu görünmez (tek grafik). */
+ *  segmented geçiş. İkisinden biri <2 noktaysa buton çubuğu görünmez (tek grafik);
+ *  ikisi de <2 noktaysa hiçbir şey render edilmez. */
 export function ChartSwitcher({
   history, series, yearPrices, highlightYear,
 }: {
   history: MonthPrice[]; series?: MonthValue[]; yearPrices?: YearPrice[]; highlightYear?: number;
 }) {
   const hasAge = (yearPrices?.length ?? 0) >= 2;
+  const hasZaman = (history?.length ?? 0) >= 2;
   const [view, setView] = useState<"zaman" | "yas">("zaman");
-  if (!hasAge) return <ValueChart history={history} series={series} />;
+  if (!hasAge && hasZaman) return <ValueChart history={history} series={series} />;
+  if (hasAge && !hasZaman) {
+    return <DepreciationChart series={yearPrices!} highlightYear={highlightYear} label="Yıllara göre güncel değer" />;
+  }
+  if (!hasAge && !hasZaman) return null;
 
   const btn = (active: boolean) =>
     "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors " +

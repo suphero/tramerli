@@ -134,6 +134,11 @@ export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTr
             <Share2 aria-hidden="true" />
           </Button>
         )}
+        {downloadError && (
+          <span aria-live="polite" className="sr-only">
+            Görsel alınamadı — lütfen tekrar deneyin.
+          </span>
+        )}
       </div>
     );
   }

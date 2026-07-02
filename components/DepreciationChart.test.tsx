@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { it, expect } from "vitest";
-import { DepreciationChart } from "@/components/DepreciationChart";
+import { DepreciationChart, ChartTooltip } from "@/components/DepreciationChart";
 
 const series = [
   { year: 2024, price: 600_000 },
@@ -31,4 +31,23 @@ it("two points render (no threshold)", () => {
 it("fewer than 2 points → nothing", () => {
   const { container } = render(<DepreciationChart series={[series[0]]} label="x" />);
   expect(container).toBeEmptyDOMElement();
+});
+
+// Spec İlke #3: tooltip farkı da özet satırıyla aynı yönde — eski − yeni (yaşlanma),
+// oran paydası yeni yılın (bu noktanın) fiyatı.
+it("ChartTooltip: fark yaşlanma yönünde (eski − yeni), payda yeni fiyat", () => {
+  const row = { year: 2025, price: 800_000, prevPrice: 600_000, prevYear: 2024 };
+  render(<ChartTooltip active payload={[{ payload: row }]} />);
+  const diffLine = screen.getByText(/bir yaş eskisi/i);
+  expect(diffLine.textContent).toContain("Bir yaş eskisi (2024)");
+  expect(diffLine.textContent).toContain("−₺200.000");
+  expect(diffLine.textContent).toContain("−%25");
+  expect(diffLine.className).toContain("text-destructive");
+});
+
+it("ChartTooltip: prevPrice null (boşluklu yıl) → fark satırı yok", () => {
+  const row = { year: 2025, price: 800_000, prevPrice: null, prevYear: null };
+  render(<ChartTooltip active payload={[{ payload: row }]} />);
+  expect(screen.queryByText(/bir yaş eskisi/i)).toBeNull();
+  expect(screen.getByText(/₺800.000/)).toBeInTheDocument();
 });

@@ -28,3 +28,15 @@ it("falls back to ValueChart alone when age series has <2 points", () => {
   expect(screen.queryByRole("button", { name: /yaşa göre değer/i })).toBeNull();
   expect(screen.getByRole("region", { name: /değer-zaman grafiği/i })).toBeInTheDocument();
 });
+
+it("falls back to DepreciationChart alone when time series has <2 points", () => {
+  render(<ChartSwitcher history={[history[0]]} yearPrices={yearPrices} highlightYear={2026} />);
+  expect(screen.queryByRole("button", { name: /yaşa göre değer/i })).toBeNull();
+  expect(screen.queryByRole("button", { name: /araç değer değişimi/i })).toBeNull();
+  expect(screen.getByRole("region", { name: /yıllara göre güncel değer/i })).toBeInTheDocument();
+});
+
+it("renders nothing when both series have <2 points", () => {
+  const { container } = render(<ChartSwitcher history={[history[0]]} yearPrices={[yearPrices[0]]} />);
+  expect(container).toBeEmptyDOMElement();
+});

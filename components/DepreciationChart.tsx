@@ -16,18 +16,20 @@ type ChartTooltipProps = {
   payload?: Array<{ payload?: Row }>;
 };
 
-function ChartTooltip({ active, payload }: ChartTooltipProps) {
+export function ChartTooltip({ active, payload }: ChartTooltipProps) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
-  const diff = row.prevPrice !== null ? row.price - row.prevPrice : null;
+  // Yaşlanma yönü (spec İlke #3): fark = eski − yeni, payda = yeni fiyat — özet satırıyla aynı dil.
+  const diff = row.prevPrice !== null ? row.prevPrice - row.price : null;
+  const ratio = diff !== null && row.price > 0 ? diff / row.price : null;
   return (
     <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow">
       <div className="mb-1 font-semibold text-foreground">{row.year} model</div>
       <div className="tabular-nums">{formatCurrency(row.price)}</div>
-      {diff !== null && row.prevPrice! > 0 && (
+      {diff !== null && ratio !== null && (
         <div className={"tabular-nums " + (diff < 0 ? "text-destructive" : "text-[#1F7A54]")}>
-          {row.prevYear} modele göre {diff < 0 ? "−" : "+"}
-          {formatCurrency(Math.abs(diff))} ({formatSignedPercent(diff / row.prevPrice!)})
+          Bir yaş eskisi ({row.prevYear}): {diff < 0 ? "−" : "+"}
+          {formatCurrency(Math.abs(diff))} ({formatSignedPercent(ratio)})
         </div>
       )}
     </div>
