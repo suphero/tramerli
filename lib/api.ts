@@ -72,3 +72,19 @@ export function searchVehicles(params: Record<string, string | number>): Promise
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
   return getJSON<FinderRow[]>(`/search?${qs.toString()}`);
 }
+
+export type AgeModelRow = {
+  to_year: number; from_year: number;
+  brand: CatalogSlugItem; model: CatalogSlugItem;
+  price: number; drop_amount: number; drop_ratio: number;
+};
+export type AgeBrandRow = {
+  brand: CatalogSlugItem; model_count: number; max_to_year: number;
+  drop_amount: number; drop_ratio: number;
+};
+
+export function searchAge(params: Record<string, string | number>): Promise<AgeModelRow[] | AgeBrandRow[]> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+  return getJSON(`/search?${qs.toString()}`);
+}

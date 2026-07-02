@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/d1";
-import { searchSlugged } from "@/lib/catalog-service";
-import type { SearchFilters } from "@/lib/db";
+import { searchSlugged, searchAgeModelsSlugged, searchAgeBrandsSlugged } from "@/lib/catalog-service";
+import type { SearchFilters, AgeSort, AgeMetric } from "@/lib/db";
+import { cached } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
 
-const VALID_SORTS = new Set(["price_asc", "price_desc", "retention_asc", "retention_desc"]);
+const AGE_SORTS = new Set<AgeSort>(["age_drop_min", "age_drop_max"]);
+const VALID_SORTS = new Set(["price_asc", "price_desc", "retention_asc", "retention_desc", ...AGE_SORTS]);
+const VALID_METRICS = new Set<AgeMetric>(["oran", "tutar"]);
+const VALID_LEVELS = new Set(["model", "marka"]);
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -21,11 +25,31 @@ export async function GET(req: Request) {
     (n) => n !== null && !Number.isFinite(n)
   ) || (limitRaw !== null && !Number.isInteger(limitRaw)) || (offsetRaw !== null && !Number.isInteger(offsetRaw));
   if (invalid) return NextResponse.json({ error: "invalid filter" }, { status: 400 });
-  const f: SearchFilters = {
-    sort,
-    yearMin, yearMax, priceMin, priceMax,
-    limit: Math.min(limitRaw && limitRaw > 0 ? limitRaw : 25, 100),
-    offset: offsetRaw && offsetRaw > 0 ? offsetRaw : 0,
-  };
+  const limit = Math.min(limitRaw && limitRaw > 0 ? limitRaw : 25, 100);
+  const offset = offsetRaw && offsetRaw > 0 ? offsetRaw : 0;
+
+  if (AGE_SORTS.has(sort as AgeSort)) {
+    const nRaw = u.searchParams.get("n");
+    const n = nRaw === null ? 1 : Number(nRaw);
+    if (!Number.isInteger(n) || n < 1 || n > 5) return NextResponse.json({ error: "invalid n" }, { status: 400 });
+
+    const m = u.searchParams.get("m") ?? "oran";
+    if (!VALID_METRICS.has(m as AgeMetric)) return NextResponse.json({ error: "invalid metric" }, { status: 400 });
+
+    const l = u.searchParams.get("l") ?? "model";
+    if (!VALID_LEVELS.has(l)) return NextResponse.json({ error: "invalid level" }, { status: 400 });
+
+    // 500 cap — never reaches the service (or the cache) past this offset+limit.
+    if (offset + limit > 500) return NextResponse.json([]);
+
+    const f = { n, sort: sort as AgeSort, metric: m as AgeMetric, limit, offset };
+    const key = `age-${sort}-${l}-${m}-${n}-${limit}-${offset}`;
+    const rows = l === "model"
+      ? await cached(key, 21600, () => searchAgeModelsSlugged(getDb(), f))
+      : await cached(key, 21600, () => searchAgeBrandsSlugged(getDb(), f));
+    return NextResponse.json(rows);
+  }
+
+  const f: SearchFilters = { sort, yearMin, yearMax, priceMin, priceMax, limit, offset };
   return NextResponse.json(await searchSlugged(getDb(), f));
 }
