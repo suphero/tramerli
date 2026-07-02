@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 
 import Page, { generateMetadata } from "./page";
 import HubPage from "@/app/istatistikler/[slug]/page";
-import { getProvinceSeries } from "@/lib/catalog";
+import { getProvinceSeries, getStatsSeries } from "@/lib/catalog";
 
 function ldScripts(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((s) => s.innerHTML);
@@ -57,6 +57,20 @@ describe("il sayfası — /istatistikler/ikinci-el-devir/[il]", () => {
     await expect(Page({ params: Promise.resolve({ il: "yok-boyle-bir-yer" }) })).rejects.toThrow(
       "NEXT_NOT_FOUND"
     );
+  });
+
+  it("Türkiye payı yalnız AYNI dönemin TR değeriyle hesaplanır — dönemler ayrışıksa satır hiç görünmez", async () => {
+    // İki tablo ayrı yazılır (Plan A izolasyonu): il serisi 202605'e gelmişken
+    // TR toplam serisi 202604'te kalmış olabilir. Son noktaları bölmek yanlış
+    // yüzde üretir — eşleşen dönem yoksa pay satırı gösterilmez.
+    vi.mocked(getStatsSeries).mockResolvedValueOnce([
+      { period: 202603, value: 130000 },
+      { period: 202604, value: 140000 },
+    ]);
+    const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
+    render(ui);
+    expect(screen.getByText("15.000")).toBeInTheDocument(); // il verisi normal render olur
+    expect(screen.queryByText(/Türkiye toplamındaki payı/)).not.toBeInTheDocument();
   });
 
   it("empty series → 'Veri hazırlanıyor' state (no crash, no Türkiye payı line)", async () => {

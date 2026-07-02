@@ -49,8 +49,10 @@ export default async function Page({ params }: { params: Params }) {
     getStatsSeries("devir").catch(() => []),
   ]);
   const { latest, mom, yoy } = summarizeStats(series);
-  const trLatest = trSeries.length > 0 ? trSeries[trSeries.length - 1] : null;
-  const share = latest && trLatest && trLatest.value > 0 ? latest.value / trLatest.value : null;
+  // Pay AYNI dönemin TR değerine bölünür — province_stats ve vehicle_stats ayrı
+  // yazıldığından son dönemleri ayrışabilir; eşleşen dönem yoksa satır gizlenir.
+  const trMatch = latest ? trSeries.find((p) => p.period === latest.period) : undefined;
+  const share = latest && trMatch && trMatch.value > 0 ? latest.value / trMatch.value : null;
 
   const h1 = `${province.name} ikinci el araç devir istatistikleri`;
 
