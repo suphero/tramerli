@@ -104,6 +104,9 @@ CREATE TABLE vehicle_stats (
 - `run.ts`: TSB+EVDS akışının yanına TÜİK adımı; `TUIK_API_KEY` yoksa `skipped` (EVDS deseni).
   Günlük cron mevcut (`23 5 * * *`) — dokunulmaz.
 - `index.ts` Env'e `TUIK_API_KEY: string` eklenir; log satırı: kaç dönem/satır yazıldı.
+- **Manuel tetik ucu (plan eklemesi):** `POST /__run` — Bearer `TUIK_API_KEY` korumalı fetch
+  handler; tüm ingest'i çalıştırıp status JSON döner. Prod ilk dolumu ve ops yeniden-koşuları
+  için (cron CLI'dan tetiklenemiyor).
 - Hata: token/fetch/parse hatası o kaynağı atlar, loglar, diğer kaynaklar etkilenmez; ertesi
   gün yeniden dener (TSB deseni).
 
