@@ -182,6 +182,30 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 - Hub (Piyasa) menüsü: `FINDER_PRESETS` üzerinden otomatik (yeni preset'ler listeye girer);
   sitemap `PRESET_SLUGS`'tan otomatik.
 
+### Performans: index + cache (şişme önlemi)
+
+- **Join tasarımı PK-seek'e yaslanır:** eş taraf (p) araması `(brand_code, model_code, year,
+  period)` — tablonun PRIMARY KEY sırası birebir; her e-satırı için tek index seek. Ağır
+  taraf (e) dönem kesitidir (~79k satır) — kaçınılmaz tarama, aşağıdaki covering index'le
+  index-only'ye iner.
+- **Yeni migration `0004_idx_ip_period_covering.sql`:**
+  `CREATE INDEX idx_ip_period_covering ON insurance_prices (period, brand_code, model_code, year, price);`
+  — dönem kesiti taramalarını (age SORGULARI + mevcut retention preset'i) heap-lookup'sız
+  index-only yapar. Yazma maliyeti yalnız aylık ingest'e (+1 index), kabul edilebilir.
+- **Doğrulama zorunlu:** Plan 2'de `EXPLAIN QUERY PLAN` + gerçek lokal replika (614MB tam
+  kopya mevcut) üzerinde ölçüm ADIMI vardır: age sorgusu index'siz/index'li süre + rows_read
+  karşılaştırılır ve rapora yazılır; covering index beklenen kazancı vermezse migration
+  geri çekilip gerekçesiyle not edilir (kör index eklenmez).
+- **Cache matrisi (tamamı 6s `cached()`):**
+  - Age listeleri: SONLU 40 kombinasyon (yön 2 × seviye 2 × metrik 2 × N 5) — hepsi
+    cache'lenir; kullanıcı-serbest parametre yok, anahtar uzayı büyüyemez. Sayfalama
+    (offset>0) canlı kalır (ilk sayfa cache'li; "daha fazla" nadir ve hafif).
+  - Marka medyan grafiği: marka başına 1 anahtar (`brand-year-medians-{code}`).
+  - Model yaş eğrisi: React `cache()` (istek-içi; leaf zaten araç başına canlı).
+  - Og preset kartları: mevcut Workers Cache (kanonik URL anahtarı) age preset'lerini
+    otomatik kapsar.
+- Kural: bu bölümdeki index/ölçüm adımları Plan 2'de ATLANAMAZ görevlerdir.
+
 ## Hata yönetimi
 
 - Grafikler: seri < 2 → bileşen null (bölüm/sekme gizlenir); leaf'te switch tek grafiğe düşer.
@@ -208,6 +232,4 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
 
 ## Açık noktalar
 
-- Age sort sorgusunun D1 maliyeti (self-join + window, ~79k satırlık dönem kesiti) — plan
-  aşamasında gerçek veriyle ölçülür; gerekirse `idx_ip_period_year_brand` yeterliliği
-  değerlendirilir (filtresiz n=1 zaten 6s cache'li).
+- (Performans bölümüne taşındı — covering index + zorunlu ölçüm adımı Plan 2'de.)
