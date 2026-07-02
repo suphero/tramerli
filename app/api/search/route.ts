@@ -3,6 +3,7 @@ import { getDb } from "@/lib/d1";
 import { searchSlugged, searchAgeModelsSlugged, searchAgeBrandsSlugged } from "@/lib/catalog-service";
 import type { SearchFilters, AgeSort, AgeMetric } from "@/lib/db";
 import { cached } from "@/lib/cache";
+import { CATALOG_TTL_SECONDS } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -45,8 +46,8 @@ export async function GET(req: Request) {
     const f = { n, sort: sort as AgeSort, metric: m as AgeMetric, limit, offset };
     const key = `age-${sort}-${l}-${m}-${n}-${limit}-${offset}`;
     const rows = l === "model"
-      ? await cached(key, 21600, () => searchAgeModelsSlugged(getDb(), f))
-      : await cached(key, 21600, () => searchAgeBrandsSlugged(getDb(), f));
+      ? await cached(key, CATALOG_TTL_SECONDS, () => searchAgeModelsSlugged(getDb(), f))
+      : await cached(key, CATALOG_TTL_SECONDS, () => searchAgeBrandsSlugged(getDb(), f));
     return NextResponse.json(rows);
   }
 

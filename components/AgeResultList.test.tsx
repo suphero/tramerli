@@ -36,14 +36,14 @@ describe("AgeResultList", () => {
     expect(link).toHaveAttribute("href", "/hesapla/2024/toyota/corolla");
     expect(screen.getByText(/2024 Toyota Corolla/)).toBeInTheDocument();
     expect(screen.getByText("2022 → 2024")).toBeInTheDocument();
-    const drop = screen.getByText("−%20");
+    const drop = screen.getByText("−%20,00");
     expect(drop).toBeInTheDocument();
     expect(drop.className).toContain("text-destructive");
   });
 
   it("colors a positive (value-gaining) drop green", () => {
     render(<AgeResultList rows={[gainerRow]} level="model" metric="oran" />);
-    const drop = screen.getByText("+%5");
+    const drop = screen.getByText("+%5,00");
     expect(drop.className).toContain("text-[#1F7A54]");
   });
 
@@ -52,7 +52,7 @@ describe("AgeResultList", () => {
     const link = screen.getByRole("link", { name: /Toyota/ });
     expect(link).toHaveAttribute("href", "/hesapla/2024/toyota");
     expect(screen.getByText("3 model")).toBeInTheDocument();
-    expect(screen.getByText("−%15")).toBeInTheDocument();
+    expect(screen.getByText("−%15,00")).toBeInTheDocument();
   });
 
   it("shows the same empty state as FinderResultList when there are no rows", () => {
@@ -72,4 +72,11 @@ it("tutar seçiliyken yalnız tutar görünür, oran görünmez", () => {
 it("oran seçiliyken tutar görünmez", () => {
   render(<AgeResultList rows={[modelRow]} level="model" metric="oran" />);
   expect(screen.queryByText(/₺200\.000/)).toBeNull();
+});
+
+it("sıfır fark satırında 'fark yok' yazar, +%0 yazmaz", () => {
+  const zeroRow = { ...modelRow, drop_amount: 0, drop_ratio: 0 };
+  render(<AgeResultList rows={[zeroRow]} level="model" metric="oran" />);
+  expect(screen.getByText("fark yok")).toBeInTheDocument();
+  expect(screen.queryByText(/%0/)).toBeNull();
 });

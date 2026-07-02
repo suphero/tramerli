@@ -25,12 +25,14 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       (3, 200, 2025, 202605, '2026-05-01', '2026-06-01', 400000),
       (3, 143, 2025, 202604, '2026-04-01', '2026-05-01', 790000);
     INSERT INTO brands (code, name) VALUES (7, 'ZETA');
-    INSERT INTO models (brand_code, code, name) VALUES (7, 700, 'Z1'), (3, 150, 'K1');
+    INSERT INTO models (brand_code, code, name) VALUES (7, 700, 'Z1'), (3, 150, 'K1'), (7, 990, 'SIFIRLI');
     INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
       (7, 700, 2025, 202605, '2026-05-01', '2026-06-01', 400000),
       (7, 700, 2026, 202605, '2026-05-01', '2026-06-01', 500000),   -- Z1: 1y drop −100k / −%20
       (3, 150, 2023, 202605, '2026-05-01', '2026-06-01', 900000),
-      (3, 150, 2024, 202605, '2026-05-01', '2026-06-01', 950000);   -- K1: en yeni çift 2024 (2023→2024), −50k/−%5,26...
+      (3, 150, 2024, 202605, '2026-05-01', '2026-06-01', 950000),
+      (7, 990, 2025, 202605, '2026-05-01', '2026-06-01', 0),
+      (7, 990, 2026, 202605, '2026-05-01', '2026-06-01', 500000);   -- K1: en yeni çift 2024 (2023→2024), −50k/−%5,26...
   `);
 }
 
@@ -82,6 +84,13 @@ describe("brandsForYears", () => {
   });
   it("boş yıl listesi → boş harita", async () => {
     expect((await db.brandsForYears(D1 as never, [])).size).toBe(0);
+  });
+});
+
+describe("p.price guard", () => {
+  it("eski yılın fiyatı 0 ise çift üretilmez (sahte −%100 yok)", async () => {
+    const rows = await db.searchAgeModels(D1 as never, { n: 1, sort: "age_drop_max", metric: "oran", limit: 50, offset: 0 });
+    expect(rows.find((r) => r.model.code === 990)).toBeUndefined();
   });
 });
 

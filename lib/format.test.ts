@@ -68,8 +68,8 @@ describe("isPriceStale", () => {
 
 describe("formatSignedPercent", () => {
   it("prefixes sign and formats magnitude", () => {
-    expect(formatSignedPercent(0.096)).toBe("+%9,6");
-    expect(formatSignedPercent(-0.007)).toBe("−%0,7");
+    expect(formatSignedPercent(0.096)).toBe("+%9,60");
+    expect(formatSignedPercent(-0.007)).toBe("−%0,70");
   });
 });
 
@@ -85,4 +85,12 @@ describe("formatNumber", () => {
     expect(formatNumber(0)).toBe("0");
     expect(formatNumber(1024)).toBe("1.024");
   });
+});
+
+it("formatSignedPercent: her zaman 2 basamak (x,xx)", () => {
+  expect(formatSignedPercent(-0.0025)).toBe("−%0,25");
+  expect(formatSignedPercent(-0.0004)).toBe("−%0,04");
+  expect(formatSignedPercent(0.0091)).toBe("+%0,91");
+  expect(formatSignedPercent(-0.2)).toBe("−%20,00");
+  expect(formatSignedPercent(-0.123)).toBe("−%12,30");
 });
