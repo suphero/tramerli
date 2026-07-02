@@ -16,6 +16,15 @@ function DropCell({
   metric: "oran" | "tutar";
 }) {
   const negative = amount < 0;
+  // Sıfır fark = TSB iki yıla aynı fiyatı girmiş (veri artefaktı) — sayı yerine etiket.
+  if (amount === 0) {
+    return (
+      <span className="w-32 shrink-0 text-right tabular-nums leading-tight">
+        <span className="block text-[11px] text-muted-foreground">{yearLabel}</span>
+        <span className="block text-sm font-semibold text-muted-foreground">fark yok</span>
+      </span>
+    );
+  }
   return (
     <span className="w-32 shrink-0 text-right tabular-nums leading-tight">
       <span className="block text-[11px] text-muted-foreground">{yearLabel}</span>

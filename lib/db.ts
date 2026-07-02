@@ -368,7 +368,7 @@ WITH pairs AS (
   JOIN insurance_prices p INDEXED BY idx_ip_period_covering -- 0004 index'i şart; hata 'no such index' ise index düşmüş demektir (bilinçli fail-loud)
     ON p.brand_code = e.brand_code AND p.model_code = e.model_code
    AND p.year = e.year - ? AND p.period = e.period
-  WHERE e.period = ? AND e.price > 0
+  WHERE e.period = ? AND e.price > 0 AND p.price > 0
 )
 SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
        toYear, fromYear, price, dropAmount, dropRatio

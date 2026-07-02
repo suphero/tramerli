@@ -16,7 +16,7 @@ import { medianByYear, type YearPrice } from "@/lib/depreciation";
 
 // Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
 // staleness on these hot full-latest-period-scan reads is invisible to users.
-const CATALOG_TTL_SECONDS = 21600;
+export const CATALOG_TTL_SECONDS = 21600;
 
 export type CatalogItem = { code: number; name: string; slug: string };
 export type Vehicle = {
