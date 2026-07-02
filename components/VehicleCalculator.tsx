@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
 import { ValuationCard } from "@/components/ValuationCard";
-import { ValueChart } from "@/components/ValueChart";
+import { ChartSwitcher } from "@/components/ChartSwitcher";
 import { ShareActions } from "@/components/ShareActions";
 import {
   getPriceHistory,
@@ -12,6 +12,7 @@ import {
   type CalcResult,
   type MonthPrice,
 } from "@/lib/api";
+import type { YearPrice } from "@/lib/depreciation";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
 import { serializeTramerParams } from "@/lib/share";
@@ -29,9 +30,10 @@ interface VehicleCalculatorProps {
   model: ModelProp;
   priceHistory?: MonthPrice[];
   initialTramers?: Tramer[];
+  yearPrices?: YearPrice[];
 }
 
-export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers }: VehicleCalculatorProps) {
+export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>(initialTramers ?? []);
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
 
@@ -88,18 +90,19 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
                   {year} {brand.name} {model.name}
                 </p>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/hesapla">değiştir</Link>
-              </Button>
+              <div className="flex items-center gap-1">
+                <ShareActions
+                  variant="icons"
+                  year={year} brandSlug={brand.slug} modelSlug={model.slug}
+                  brandName={brand.name} modelName={model.name} tramers={tramers}
+                />
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/hesapla">değiştir</Link>
+                </Button>
+              </div>
             </div>
           }
           result={result}
-          actions={
-            <ShareActions
-              year={year} brandSlug={brand.slug} modelSlug={model.slug}
-              brandName={brand.name} modelName={model.name} tramers={tramers}
-            />
-          }
         />
 
         {/* Sağ üst: tramer kayıtları */}
@@ -122,7 +125,7 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
         </Alert>
       )}
 
-      <ValueChart history={history} series={result?.monthly} />
+      <ChartSwitcher history={history} series={result?.monthly} yearPrices={yearPrices} highlightYear={year} />
     </>
   );
 }

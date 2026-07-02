@@ -28,6 +28,12 @@ it("shows the fixed vehicle's name and a 'değiştir' link to the selection page
   expect(screen.getByRole("link", { name: /değiştir/i })).toHaveAttribute("href", "/hesapla");
 });
 
+it("shows icon-only share buttons next to the vehicle title, not the old labeled buttons", () => {
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
+  expect(screen.getByRole("button", { name: "Linki kopyala" })).toBeInTheDocument();
+  expect(screen.queryByText("Linki kopyala")).toBeNull();
+});
+
 const history = [
   { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
   { period: "2024-02-01", price: 900000, valid_from: "2024-02-01", valid_to: "2024-03-01" },
@@ -46,6 +52,23 @@ describe("VehicleCalculator value chart", () => {
     fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
     expect(screen.getByText(/Ocak 2024/i)).toBeInTheDocument();
     expect(screen.getByText(/Şubat 2024/i)).toBeInTheDocument();
+  });
+
+  it("renders the ChartSwitcher segmented buttons when yearPrices has 2+ points", () => {
+    render(
+      <VehicleCalculator
+        year={2024}
+        brand={{ code: 3, name: "ALFA", slug: "alfa" }}
+        model={{ code: 143, name: "147", slug: "147" }}
+        priceHistory={history}
+        yearPrices={[
+          { year: 2023, price: 950000 },
+          { year: 2024, price: 900000 },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /araç değer değişimi/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /yaşa göre değer/i })).toBeInTheDocument();
   });
 });
 

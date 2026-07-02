@@ -16,6 +16,12 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('yeni_kayit','otomobil',202605,90000),
       ('yeni_kayit','motosiklet',202605,50000),
       ('devir','toplam',202605,752150);
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (3, 143, 2024, 202605, '2026-05-01', '2026-06-01', 600000),
+      (3, 143, 2025, 202605, '2026-05-01', '2026-06-01', 800000),
+      (3, 143, 2026, 202605, '2026-05-01', '2026-06-01', 1000000),
+      (3, 200, 2025, 202605, '2026-05-01', '2026-06-01', 400000),
+      (3, 143, 2025, 202604, '2026-04-01', '2026-05-01', 790000);
   `);
 }
 
@@ -38,5 +44,22 @@ describe("vehicle_stats sorguları", () => {
       { vehicleType: "otomobil", value: 90000 },
       { vehicleType: "motosiklet", value: 50000 },
     ]);
+  });
+});
+
+describe("yaş kesiti sorguları", () => {
+  it("modelPricesByYear: yalnız en güncel dönem, year ASC", async () => {
+    const rows = await db.modelPricesByYear(D1 as never, 3, 143);
+    expect(rows).toEqual([
+      { year: 2024, price: 600000 },
+      { year: 2025, price: 800000 },
+      { year: 2026, price: 1000000 },
+    ]);
+  });
+  it("brandPricesByYear: markanın tüm model satırları (kesit)", async () => {
+    const rows = await db.brandPricesByYear(D1 as never, 3);
+    expect(rows).toContainEqual({ year: 2025, price: 800000 });
+    expect(rows).toContainEqual({ year: 2025, price: 400000 });
+    expect(rows).not.toContainEqual({ year: 2025, price: 790000 }); // eski dönem dışarıda
   });
 });

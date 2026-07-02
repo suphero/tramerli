@@ -12,6 +12,7 @@ import * as svc from "@/lib/catalog-service";
 import type { SearchFilters } from "@/lib/db";
 import * as svcDb from "@/lib/db";
 import { cached } from "@/lib/cache";
+import { medianByYear, type YearPrice } from "@/lib/depreciation";
 
 // Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
 // staleness on these hot full-latest-period-scan reads is invisible to users.
@@ -109,3 +110,13 @@ export const getStatsBreakdown = cache(async (metric: string): Promise<StatBreak
     return { period, rows: await svcDb.vehicleStatsBreakdown(getDb(), metric, period) };
   });
 });
+
+export const getBrandYearMedians = cache(async (brandCode: number): Promise<YearPrice[]> => {
+  return cached(`brand-year-medians-${brandCode}`, CATALOG_TTL_SECONDS, async () =>
+    medianByYear(await svcDb.brandPricesByYear(getDb(), brandCode))
+  );
+});
+
+export const getModelYearPrices = cache(async (brandCode: number, modelCode: number): Promise<YearPrice[]> =>
+  svcDb.modelPricesByYear(getDb(), brandCode, modelCode)
+);

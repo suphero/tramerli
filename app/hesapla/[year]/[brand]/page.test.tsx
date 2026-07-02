@@ -12,6 +12,11 @@ vi.mock("@/lib/catalog", () => ({
     valid_from: "2026-06-01",
     valid_to: "2026-07-01",
   }),
+  getBrandYearMedians: vi.fn().mockResolvedValue([
+    { year: 2024, price: 500000 },
+    { year: 2025, price: 650000 },
+    { year: 2026, price: 800000 },
+  ]),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -74,6 +79,13 @@ it("brand hub embeds ItemList JSON-LD with model leaf URLs", async () => {
   expect(data["@type"]).toBe("ItemList");
   expect(data.itemListElement[0].url).toContain("/hesapla/2020/bmw/520i");
   expect(data.itemListElement[1].url).toContain("/hesapla/2020/bmw/530i");
+});
+
+it("brand hub renders the median depreciation chart", async () => {
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw" }) });
+  render(ui);
+  expect(screen.getByRole("region", { name: /markanın yıllara göre medyan değeri/i })).toBeInTheDocument();
+  expect(screen.getByText(/gösterge niteliğindedir/i)).toBeInTheDocument();
 });
 
 // Redirect guard tests — brand exists in catalog but summary is null

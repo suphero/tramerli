@@ -11,6 +11,7 @@ vi.mock("@/lib/catalog", () => ({
     { period: "2026-05-01", price: 1700000, valid_from: "2026-05-01", valid_to: "2026-06-01" },
     { period: "2026-06-01", price: 1650000, valid_from: "2026-06-01", valid_to: "2026-07-01" },
   ]),
+  getModelYearPrices: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: vi.fn(() => <div data-testid="calc" />) }));
 

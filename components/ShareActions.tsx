@@ -11,6 +11,7 @@ type Props = {
   year: number; brandSlug: string; modelSlug: string;
   brandName?: string | null; modelName?: string | null;
   tramers: Tramer[];
+  variant?: "buttons" | "icons";
 };
 
 // navigator.canShare değeri hiç değişmez; abone olunacak bir şey yok.
@@ -36,11 +37,12 @@ type BaseProps = {
   fileName: string;
   shareTitle: string;
   onTrack: (kind: "link" | "image" | "native") => void;
+  variant?: "buttons" | "icons";
 };
 
 /** Paylaşım davranışının tamamı (pano fallback zinciri, ertelenmiş revoke'lu
  *  indirme, canShare-kapılı native) — içerikten bağımsız. */
-export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTrack }: BaseProps) {
+export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTrack, variant = "buttons" }: BaseProps) {
   const [copied, setCopied] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
   // navigator.canShare hidrasyon uyuşmazlığı yaratmasın diye: sunucu anlık
@@ -112,6 +114,35 @@ export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTr
     }
   }
 
+  if (variant === "icons") {
+    return (
+      <div className="flex items-center gap-0.5">
+        <Button type="button" variant="ghost" size="icon"
+          aria-label={copied ? "Kopyalandı" : "Linki kopyala"} title={copied ? "Kopyalandı" : "Linki kopyala"}
+          onClick={copyLink}>
+          {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+        </Button>
+        <Button type="button" variant="ghost" size="icon"
+          aria-label="Görseli indir"
+          title={downloadError ? "Görsel alınamadı — lütfen tekrar deneyin" : "Görseli indir"}
+          className={downloadError ? "text-destructive" : undefined}
+          onClick={downloadImage}>
+          <Download aria-hidden="true" />
+        </Button>
+        {canNative && (
+          <Button type="button" variant="ghost" size="icon" aria-label="Paylaş" title="Paylaş" onClick={shareNative}>
+            <Share2 aria-hidden="true" />
+          </Button>
+        )}
+        {downloadError && (
+          <span aria-live="polite" className="sr-only">
+            Görsel alınamadı — lütfen tekrar deneyin.
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
       <Button type="button" variant="outline" size="sm" onClick={copyLink}>
@@ -133,8 +164,8 @@ export function ShareActionsBase({ sharePath, ogPath, fileName, shareTitle, onTr
   );
 }
 
-/** Sonucun ALTINDA yaşar (cevap-önce). Araç varyantı — mevcut imza korunur. */
-export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName, tramers }: Props) {
+/** Araç varyantı — mevcut imza korunur; `variant` başlık-yanı ikon görünümüne geçiş sağlar. */
+export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName, tramers, variant }: Props) {
   const qs = serializeTramerParams(tramers);
   const labels = { year, brand: brandName, model: modelName, tramerCount: tramers.length };
   return (
@@ -144,6 +175,7 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
       fileName={`tramerli-${modelSlug}-${year}.png`}
       shareTitle={`${year} ${brandName ?? ""} ${modelName ?? ""} — Tramerli değeri`}
       onTrack={(k) => trackShare(k, labels)}
+      variant={variant}
     />
   );
 }
