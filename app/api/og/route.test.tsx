@@ -71,6 +71,20 @@ describe("og route", () => {
     expect(res.status).toBe(200);
     expect(runCalculate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tramers: [] }));
   });
+  it("cache hit returns the cached response without rendering a new image or hitting D1", async () => {
+    const cachedRes = new Response("png-bytes", { status: 200 });
+    const matchMock = vi.fn().mockResolvedValue(cachedRes);
+    const putMock = vi.fn();
+    vi.stubGlobal("caches", { default: { match: matchMock, put: putMock } });
+    const res = await get("?year=2020&brand=alfa-romeo&model=giulia-2-0");
+    expect(await res.text()).toBe("png-bytes");
+    expect(res.status).toBe(200);
+    expect(matchMock).toHaveBeenCalledTimes(1);
+    expect(getVehicle).not.toHaveBeenCalled();
+    expect(runCalculate).not.toHaveBeenCalled();
+    expect(ImageResponse).not.toHaveBeenCalled();
+    expect(putMock).not.toHaveBeenCalled();
+  });
 });
 
 const FINDER_ROWS = Array.from({ length: 10 }, (_, i) => ({
