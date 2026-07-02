@@ -168,13 +168,13 @@ kaç yılda ne kaybeder") cevapsız. Ayrıca Piyasa listelerinde yaş bazlı kay
     h1 `Yaşa göre değer kaybı en düşük markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre değerini en iyi koruyan markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
     menuTitle `Değer kaybı en düşük markalar`; menuDesc `Yaş farkından en az etkilenen markalar (medyan).`;
-    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
+    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markaların modelleri yaş farkından en az etkilenenler. En az 3 modeli karşılaştırılabilen markalar listelenir.`
   - `yasa-gore-deger-kaybi-en-yuksek-markalar` (sort `age_drop_max`, level `marka`):
     title `Yaşa Göre Değer Kaybı En Yüksek Markalar | Tramerli`;
     h1 `Yaşa göre değer kaybı en yüksek markalar`;
     description `Modellerinin yaş farkı değer kaybı medyanına göre en hızlı değer kaybeden markalar — güncel TSB kasko değerleriyle, 1-5 yıl aralığında.`;
     menuTitle `Değer kaybı en yüksek markalar`; menuDesc `Yaş farkıyla en hızlı değer kaybeden markalar (medyan).`;
-    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. En az 3 modeli karşılaştırılabilen markalar listelenir.`
+    intro `Her markanın modellerinde aynı modelin farklı model yıllarının bugünkü TSB değerleri karşılaştırılır; markanın sırası modellerinin medyan kaybıyla belirlenir. Aşağıdaki markalarda yaş farkı değeri en hızlı eritiyor. En az 3 modeli karşılaştırılabilen markalar listelenir.`
 - `FinderResultList` `axis: "yas"`: sağ sütun `"{Y−N} → {Y}"` üst satır +
   `−%X · −₺Y` alt satır (kırmızı; pozitifse yeşil).
 - `FinderResults`: age preset'lerinde liste üstünde İKİ segmented grup:
