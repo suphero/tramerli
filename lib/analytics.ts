@@ -32,3 +32,17 @@ export function trackCalculate(
     value_with_tramer: result.value_with_tramer,
   });
 }
+
+// Paylaşım eylemleri (link kopyalama / PNG indirme / native paylaşım) — PII'siz.
+export function trackShare(
+  kind: "link" | "image" | "native",
+  v: { year: number; brand?: string | null; model?: string | null; tramerCount: number },
+): void {
+  if (!process.env.NEXT_PUBLIC_GA_ID) return;
+  sendGAEvent("event", `share_${kind}`, {
+    vehicle_year: v.year,
+    ...(v.brand ? { brand_name: v.brand } : {}),
+    ...(v.model ? { model_name: v.model } : {}),
+    tramer_count: v.tramerCount,
+  });
+}

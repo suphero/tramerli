@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TramerRows } from "@/components/TramerRows";
 import { ValuationCard } from "@/components/ValuationCard";
 import { ValueChart } from "@/components/ValueChart";
+import { ShareActions } from "@/components/ShareActions";
 import {
   getPriceHistory,
   type Tramer,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/api";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
+import { serializeTramerParams } from "@/lib/share";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,10 +28,11 @@ interface VehicleCalculatorProps {
   brand: BrandProp;
   model: ModelProp;
   priceHistory?: MonthPrice[];
+  initialTramers?: Tramer[];
 }
 
-export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleCalculatorProps) {
-  const [tramers, setTramers] = useState<Tramer[]>([]);
+export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers }: VehicleCalculatorProps) {
+  const [tramers, setTramers] = useState<Tramer[]>(initialTramers ?? []);
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
 
   useEffect(() => {
@@ -44,6 +47,13 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
   }, [year, brand.slug, model.slug, priceHistory]);
 
   const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
+
+  // URL'i tramer durumuyla senkron tut: "Linki kopyala" = adres çubuğu,
+  // yenilemede sonuç kaybolmaz. (replaceState — history kirletilmez.)
+  useEffect(() => {
+    const qs = serializeTramerParams(tramers);
+    window.history.replaceState(null, "", `/hesapla/${year}/${brand.slug}/${model.slug}${qs ? `?${qs}` : ""}`);
+  }, [tramers, year, brand.slug, model.slug]);
 
   const onResult = useCallback(
     (req: CalcRequest, res: CalcResult) => {
@@ -84,6 +94,12 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
             </div>
           }
           result={result}
+          actions={
+            <ShareActions
+              year={year} brandSlug={brand.slug} modelSlug={model.slug}
+              brandName={brand.name} modelName={model.name} tramers={tramers}
+            />
+          }
         />
 
         {/* Sağ üst: tramer kayıtları */}
@@ -95,7 +111,7 @@ export function VehicleCalculator({ year, brand, model, priceHistory }: VehicleC
               </div>
               <span className="text-xs text-muted-foreground">opsiyonel</span>
             </div>
-            <TramerRows vehicleYear={year} onChange={onTramersChange} />
+            <TramerRows vehicleYear={year} onChange={onTramersChange} initial={initialTramers} />
           </CardContent>
         </Card>
       </div>

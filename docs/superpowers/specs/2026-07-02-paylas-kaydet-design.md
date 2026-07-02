@@ -67,10 +67,10 @@ Tek Satori şablonu hem indirilen PNG'yi hem `og:image`'ı üretir.
   `runCalculate` (brand/model kodlarıyla, `t`'lerden tramers; `t` yoksa tramersiz baz değer) →
   `ImageResponse` 1200×630 PNG.
 - **Şablon:** statik OG kartının görsel DNA'sı (navy-2 zemin, grid, gold vurgu, wordmark).
-  İçerik: `{yıl} {marka} {model}`, büyük tramerli değer, tramer varsa "Tramer etkisi −₺X (%Y)"
-  satırı, `t` yoksa "TSB referans değeri" başlığı, altta "Kaynak: TSB Kasko Değer Listesi ·
-  {ay yıl}" damgası + tramerli.com. Fiyat bayatsa başlık "Son bilinen değer · {dönem}"
-  (ResultCard'daki `isPriceStale` kuralı).
+  İçerik: `{yıl} {marka} {model}`, büyük tramerli değer, tramer varsa "Tramersiz …" + "Tramer etkisi −₺X (%Y)"
+  satırı, altta "Kaynak: TSB Kasko Değer Listesi · {ay yıl}" damgası + tramerli.com. Başlık
+  ResultCard'la birebir aynı kural: tramer varsa "Aracınızın tramerli değeri"; yoksa bayatsa
+  "Son bilinen değer", değilse "Güncel değer" (`isPriceStale`).
 - **Font:** IBM Plex Sans TTF subset'leri (400/700, latin-ext; OFL) repoya vendorlanır
   (`assets/fonts/` veya benzeri) ve route içinde import edilir — Satori font verisi ister,
   `next/font` çıktısı kullanılamaz.

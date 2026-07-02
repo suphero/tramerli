@@ -168,7 +168,7 @@ node -e '
 const fs = require("fs");
 for (const [src, dst, name] of [["'$SCRATCH'/plex400.ttf","lib/og/fonts/plex-sans-400.ts","PLEX_SANS_400_B64"],["'$SCRATCH'/plex700.ttf","lib/og/fonts/plex-sans-700.ts","PLEX_SANS_700_B64"]]) {
   const b = fs.readFileSync(src).toString("base64");
-  fs.writeFileSync(dst, `/* eslint-disable */\n// IBM Plex Sans (OFL) — Satori/ImageResponse için base64 TTF. Üretildi: docs/superpowers/plans/2026-07-02-paylas-kaydet.md Task 2.\nexport const ${name} =\n  "${b}";\n`);
+  fs.writeFileSync(dst, `// IBM Plex Sans (OFL) — Satori/ImageResponse için base64 TTF. Üretildi: docs/superpowers/plans/2026-07-02-paylas-kaydet.md Task 2.\nexport const ${name} =\n  "${b}";\n`);
 }
 console.log("written");
 '

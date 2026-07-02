@@ -1,18 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/d1";
 import { runCalculate } from "@/lib/catalog-service";
+import { isValidISODate } from "@/lib/share";
 export const dynamic = "force-dynamic";
-
-// Strict YYYY-MM-DD with a real calendar date; the value feeds SQL string
-// comparisons (lib/db.ts priceAt), where a malformed date silently matches
-// nothing and falls back to the earliest price.
-function isValidISODate(s: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!m) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const dt = new Date(y, mo - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
-}
 export async function POST(req: Request) {
   // Check content-length cap (64KB)
   const contentLength = req.headers.get("content-length");

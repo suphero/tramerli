@@ -12,19 +12,20 @@ vi.mock("@/lib/catalog", () => ({
     { period: "2026-06-01", price: 1650000, valid_from: "2026-06-01", valid_to: "2026-07-01" },
   ]),
 }));
-vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: () => <div data-testid="calc" /> }));
+vi.mock("@/components/VehicleCalculator", () => ({ VehicleCalculator: vi.fn(() => <div data-testid="calc" />) }));
 
-import Page from "./page";
+import Page, { generateMetadata } from "./page";
+import { VehicleCalculator } from "@/components/VehicleCalculator";
 
 it("renders the H1 with the value-oriented title and embeds the calculator", async () => {
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("BMW 520I kaç para eder");
   expect(screen.getByTestId("calc")).toBeInTheDocument();
 });
 
 it("shows the freshness stamp and the unique description paragraph (SSR/SEO content)", async () => {
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
   expect(screen.getAllByText(/Haziran 2026 dönemi/i).length).toBeGreaterThan(0);
   expect(screen.getByText(/güncel TSB kasko referans değeri/i)).toBeInTheDocument();
@@ -40,7 +41,7 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   many[0] = { code: 520, name: "520I", slug: "520i" }; // current vehicle stays in the catalog
   vi.mocked(catalog.getCatalogModels).mockResolvedValueOnce(many);
 
-  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }) });
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
   render(ui);
 
   const siblingLinks = screen
@@ -50,4 +51,47 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   expect(siblingLinks.length).toBeLessThanOrEqual(24);
 
   expect(screen.getByRole("link", { name: /tüm modeller/i })).toHaveAttribute("href", "/hesapla/2020/bmw");
+});
+
+it("clamps t params dated before the vehicle year before hydrating the calculator", async () => {
+  const ui = await Page({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }),
+    searchParams: Promise.resolve({ t: ["2015-06-01:50000", "2024-01-01:10000"] }),
+  });
+  render(ui);
+  const props = vi.mocked(VehicleCalculator).mock.calls.at(-1)?.[0];
+  expect(props?.initialTramers).toEqual([{ date: "2024-01-01", amount: 10000 }]);
+});
+
+it("generateMetadata sets the dynamic og image for the vehicle", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({}),
+  });
+  const og = (md.openGraph?.images as { url: string }[])[0];
+  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
+  // Next merges `openGraph` wholesale rather than deep-merging with the parent
+  // layout's — the leaf must carry these itself or the share card silently
+  // loses siteName/locale/type when a crawler reads it.
+  expect(md.openGraph?.siteName).toBe("Tramerli");
+  expect(md.openGraph?.locale).toBe("tr_TR");
+});
+
+it("generateMetadata carries valid t params into the og image URL", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({ t: ["2024-01-15:50000", "junk"] }),
+  });
+  const og = (md.openGraph?.images as { url: string }[])[0];
+  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i&t=2024-01-15%3A50000");
 });
