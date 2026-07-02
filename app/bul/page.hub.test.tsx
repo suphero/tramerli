@@ -10,6 +10,7 @@ vi.mock("@/lib/catalog", () => ({
 
 import Page from "./page";
 import { getStatsSeries } from "@/lib/catalog";
+import { FINDER_PRESETS } from "@/lib/presets";
 
 describe("bul çatı hub'ı", () => {
   it("renders both sections: Araç Bulucu listeleri + Türkiye oto istatistikleri", async () => {
@@ -28,5 +29,16 @@ describe("bul çatı hub'ı", () => {
     const ui = await Page();
     render(ui);
     expect(screen.queryByRole("heading", { name: /türkiye oto istatistikleri/i })).toBeNull();
+  });
+
+  it("renders every finder preset as a link to its list", async () => {
+    const ui = await Page();
+    render(ui);
+    for (const p of FINDER_PRESETS) {
+      expect(screen.getByRole("link", { name: new RegExp(p.menuTitle, "i") })).toHaveAttribute(
+        "href",
+        `/bul/${p.slug}`
+      );
+    }
   });
 });
