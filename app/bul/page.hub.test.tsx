@@ -11,6 +11,7 @@ vi.mock("@/lib/catalog", () => ({
 
 import Page from "./page";
 import { getStatsSeries } from "@/lib/catalog";
+import { STAT_PAGES } from "@/lib/stats-pages";
 import { FINDER_PRESETS } from "@/lib/presets";
 
 describe("bul çatı hub'ı", () => {
@@ -26,9 +27,9 @@ describe("bul çatı hub'ı", () => {
   });
 
   it("stats section hidden when there is no data", async () => {
-    // İki `mockResolvedValueOnce` — döngü STAT_PAGES (2 metrik) için iki kez
-    // çağırıyor; kalıcı `mockResolvedValue` diğer testlere sızardı.
-    vi.mocked(getStatsSeries).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    // Döngü STAT_PAGES'teki her metrik için bir kez çağırıyor; kalıcı
+    // `mockResolvedValue` diğer testlere sızardı — uzunluğa bağlı Once zinciri.
+    for (let i = 0; i < STAT_PAGES.length; i++) vi.mocked(getStatsSeries).mockResolvedValueOnce([]);
     const ui = await Page();
     render(ui);
     expect(screen.queryByRole("heading", { name: /türkiye oto istatistikleri/i })).toBeNull();
