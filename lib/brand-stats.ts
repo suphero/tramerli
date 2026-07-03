@@ -8,9 +8,11 @@
 // TÜM gerçek marka adlarının birleşimi — bir markanın yalnız önceki dönemde satırı
 // varsa (bu ay 0) yine tabana girer (gerçek −%100 MoM sinyali korunur).
 //
-// v1.1 madde 2: "Diğer" hiçbir zaman brandRows'a girmez (otherRow ayrı alanda kalır) —
-// ekran katmanı (page.tsx) bu satırı artık tabloda göstermez, ama değeri bütünlük
-// toplamına (Σ+Diğer==_T) dahil olmaya devam eder; pay paydası her zaman _T'dir.
+// v1.1 madde 2 (rev2, 2026-07-04): "Diğer"in TÜİK'in kendi toplulaştırma etiketi (_O)
+// olduğu doğrulanınca kullanıcı v1 davranışına dönülmesini istedi — "Diğer" brandRows'a
+// yine girmez (otherRow ayrı alanda), ama ekran onu en sonda ayrık satır olarak GÖSTERİR.
+// Değeri bütünlük toplamına (Σ+Diğer==_T) dahildir; pay paydası her zaman _T'dir.
+// 0-satır kuralından MUAFTIR: son dönemde satırı varsa değeri 0 olsa da üretilir.
 //
 // v1.1 madde 3: 0-satır kuralı. brandRows yalnız `value > 0 VEYA prev > 0` olan
 // markaları içerir — her iki dönemde de 0/yok olan marka tabana hiç girmez (56
@@ -41,8 +43,8 @@ export type BrandStatsSummary = {
    *  Yalnız önceki dönemde satırı olup bu dönem satırsız kalan marka 0 ile temsil
    *  edilir (gerçek düşüş sinyali korunur — bkz. modül dokümanı). */
   brandRows: RankedBrandRow[];
-  /** "Diğer" — akışta yoksa null. Ekranda (v1.1 madde 2) tabloda GÖSTERİLMEZ; yalnız
-   *  bütünlük toplamı ve olası özet metinleri için sağlanır. */
+  /** "Diğer" — akışta yoksa null. Ekran (v1.1 madde 2 rev2) onu tablonun en sonunda
+   *  ayrık, sıra numarasız satır olarak gösterir; 0-satır kuralından muaftır. */
   otherRow: RankedBrandRow | null;
   /** brandRows[0] — o ay hiç kaydı olan gerçek marka yoksa null. */
   leader: RankedBrandRow | null;

@@ -71,7 +71,7 @@ describe("summarizeBrandStats", () => {
     });
   });
 
-  describe("v1.1 madde 2: Diğer HER ZAMAN brandRows'un dışında, ayrı alanda", () => {
+  describe("v1.1 madde 2 (rev2, 2026-07-04): Diğer brandRows dışında ayrı alanda — ekran onu en sonda ayrık satır basar", () => {
     it("Diğer brandRows'a hiç girmez — otherRow'da kalır, pay paydası yine _T", () => {
       const rows: BrandStatRow[] = [
         { name: "Toplam", code: "_T", period: 202605, value: 330 },
@@ -82,8 +82,18 @@ describe("summarizeBrandStats", () => {
       const s = summarizeBrandStats(rows)!;
       expect(s.brandRows.some((r) => r.name === "Diğer")).toBe(false);
       expect(s.otherRow).toEqual({ code: "_O", name: "Diğer", value: 50, mom: null });
-      // Bütünlük toplamı Diğer'i içermeye devam eder (paydan gizli olsa da hesaba dahil).
+      // Bütünlük toplamı Diğer'i içerir (Σ+Diğer==_T).
       expect(s.showShare).toBe(true);
+    });
+
+    it("Diğer 0-kuralından MUAF: değeri 0 olsa da otherRow üretilir (toplulaştırma satırı her zaman)", () => {
+      const s = summarizeBrandStats([
+        { name: "Toplam", code: "_T", period: 202605, value: 280 },
+        { name: "FORD", code: "16750", period: 202605, value: 160 },
+        { name: "BMW", code: "12640", period: 202605, value: 120 },
+        { name: "Diğer", code: "_O", period: 202605, value: 0 },
+      ])!;
+      expect(s.otherRow).toEqual({ code: "_O", name: "Diğer", value: 0, mom: null });
     });
   });
 

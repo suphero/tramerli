@@ -63,23 +63,27 @@ describe("markaya-gore-kayit sayfası", () => {
     expect(screen.getAllByText(formatNumber(160)).length).toBeGreaterThan(0);
   });
 
-  it("tablo: markalar değere göre DESC sıralanır, Diğer tabloda YOK (v1.1 madde 2), Toplam satır değil", async () => {
+  it("tablo: markalar değere göre DESC sıralanır, Diğer en sonda ayrık satır (v1 davranışı geri), Toplam satır değil", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    const names = within(table).getAllByText(/^(FORD|BMW)$/).map((el) => el.textContent);
-    expect(names).toEqual(["FORD", "BMW"]);
-    expect(within(table).queryByText("Diğer")).not.toBeInTheDocument();
+    const names = within(table)
+      .getAllByText(/^(FORD|BMW|Diğer)$/)
+      .map((el) => el.textContent);
+    expect(names).toEqual(["FORD", "BMW", "Diğer"]);
     expect(within(table).queryByText("Toplam")).not.toBeInTheDocument();
+    // Diğer sıra numarası taşımaz — rank hücresi "—" (toplulaştırma satırı, sıralamaya girmez).
+    const otherRow = within(table).getByText("Diğer").closest("tr") as HTMLElement;
+    expect(within(otherRow).getAllByRole("cell")[0].textContent).toBe("—");
   });
 
-  it("eksiksizlik (v1.1, isim-anahtarlı): tablo snapshot'ta görülen gerçek markaları gösterir, Diğer hariç — statik liste yok", async () => {
+  it("eksiksizlik (v1.1, isim-anahtarlı): tablo snapshot'ta görülen gerçek markalar + Diğer'i gösterir — statik liste yok", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    // 1 başlık satırı + FORD + BMW + TOGG (0-dolgu) = 4 (Diğer artık ayrı satır değil).
-    expect(within(table).getAllByRole("row")).toHaveLength(4);
+    // 1 başlık satırı + FORD + BMW + TOGG (0-dolgu) + Diğer = 5.
+    expect(within(table).getAllByRole("row")).toHaveLength(5);
   });
 
-  it("önceki dönemde vardı, bu dönem satırsız marka 0 ile ve dipte gösterilir (gerçek −%100 MoM)", async () => {
+  it("önceki dönemde vardı, bu dönem satırsız marka 0 ile ve markaların dibinde gösterilir (gerçek −%100 MoM)", async () => {
     render(await Page());
     const table = screen.getByRole("table");
     // TOGG: yalnız 202604'te satırı var, 202605'te yok → 0-dolgu, gerçek düşüş sinyali.
@@ -87,17 +91,32 @@ describe("markaya-gore-kayit sayfası", () => {
     const cells = within(toggRow).getAllByRole("cell");
     expect(cells[2].textContent).toBe("0"); // kayıt
     expect(cells[4].textContent).toBe(formatSignedPercent(-1)); // gerçek −%100, "—" değil
-    // Dipte: 0'lı TOGG satırı, değerli BMW satırından sonra gelir (son veri satırı).
+    // 0'lı TOGG satırı değerli BMW satırından sonra; Diğer her zaman en sonda.
     const rows = within(table).getAllByRole("row");
     const idxOf = (name: string) => rows.findIndex((r) => within(r).queryByText(name) !== null);
     expect(idxOf("TOGG")).toBeGreaterThan(idxOf("BMW"));
-    expect(idxOf("TOGG")).toBe(rows.length - 1);
+    expect(idxOf("TOGG")).toBe(rows.length - 2);
+    expect(idxOf("Diğer")).toBe(rows.length - 1);
   });
 
-  it("Diğer dipnotu: küçük hacimli markaların toplulaştırıldığı ve listelenmediği açıklanır", async () => {
+  it("Diğer 0-kuralından MUAF: değeri 0 olsa da toplulaştırma satırı tabloda kalır", async () => {
+    vi.mocked(getBrandStatsSnapshot).mockResolvedValueOnce([
+      { name: "Toplam", code: "_T", period: 202605, value: 280 }, // 160+120+0 == 280, showShare true
+      { name: "FORD", code: "16750", period: 202605, value: 160 },
+      { name: "BMW", code: "12640", period: 202605, value: 120 },
+      { name: "Diğer", code: "_O", period: 202605, value: 0 },
+    ]);
     render(await Page());
-    expect(screen.getByText(/"Diğer".*toplulaştırılır/i)).toBeInTheDocument();
-    expect(screen.getByText(/ayrı satır olarak listelenmez/i)).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    const otherRow = within(table).getByText("Diğer").closest("tr") as HTMLElement;
+    expect(within(otherRow).getAllByRole("cell")[2].textContent).toBe("0");
+  });
+
+  it("Diğer dipnotu: toplulaştırma açıklanır — 'listelenmez' iddiası YOK (satır v1'deki gibi tabloda)", async () => {
+    render(await Page());
+    const note = screen.getByText(/"Diğer".*toplulaştırılır/i);
+    expect(note).toBeInTheDocument();
+    expect(note.textContent).not.toMatch(/listelenmez/i);
   });
 
   it("0-satır kuralı dipnotu: bu ay kaydı olmayan markalar listelenmez", async () => {
@@ -109,8 +128,9 @@ describe("markaya-gore-kayit sayfası", () => {
     render(await Page());
     const table = screen.getByRole("table");
     expect(within(table).getByRole("columnheader", { name: /pay/i })).toBeInTheDocument();
-    // FORD payı 160/330.
+    // FORD payı 160/330; Diğer payı da _T paydasıyla gösterilir (50/330).
     expect(within(table).getByText(formatPercent(160 / 330))).toBeInTheDocument();
+    expect(within(table).getByText(formatPercent(50 / 330))).toBeInTheDocument();
   });
 
   it("pay kolonu bütünlük kuralı DEVRE DIŞIYKEN (>%1 sapma) tamamen gizlenir", async () => {

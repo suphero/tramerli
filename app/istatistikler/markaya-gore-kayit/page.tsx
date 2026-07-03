@@ -134,13 +134,37 @@ export default async function Page() {
                     </td>
                   </tr>
                 ))}
+                {/* "Diğer" — TÜİK'in kendi toplulaştırma etiketi (MARKA boyutunda _O):
+                    v1'deki gibi en sonda ayrık satır, sıra numarasız. 0-satır kuralından
+                    MUAF — değeri 0 olsa da gösterilir (spec v1.1 madde 2, rev2 2026-07-04). */}
+                {summary.otherRow && (
+                  <tr className="border-t-2 border-border text-muted-foreground">
+                    <td className="py-1.5 pr-2">—</td>
+                    <td className="py-1.5 font-medium">{summary.otherRow.name}</td>
+                    <td className="py-1.5 text-right tabular-nums">{formatNumber(summary.otherRow.value)}</td>
+                    {summary.showShare && (
+                      <td className="py-1.5 text-right tabular-nums">
+                        {summary.total !== null ? formatPercent(summary.otherRow.value / summary.total) : "—"}
+                      </td>
+                    )}
+                    <td className="py-1.5 text-right tabular-nums">
+                      {summary.otherRow.mom !== null ? (
+                        <span className={summary.otherRow.mom < 0 ? "text-destructive" : "text-[#1F7A54]"}>
+                          {formatSignedPercent(summary.otherRow.mom)}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           <p className="text-xs text-muted-foreground">
             Küçük hacimli markalar TÜİK tarafından &quot;Diğer&quot; başlığı altında
-            toplulaştırılır ve ayrı satır olarak listelenmez; payı hesaba yine de dahildir.
+            toplulaştırılır ve tabloda tek satır olarak gösterilir.
           </p>
           <p className="text-xs text-muted-foreground">
             Bu ay kaydı olmayan markalar listelenmez; yalnızca önceki ay kaydı olup bu ay
