@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
-import { getVehicle, getCatalogBrands, getCatalogYears } from "./catalog";
+import { getVehicle, getCatalogBrands, getCatalogYears, getBrandStatsSnapshot } from "./catalog";
 import * as svc from "@/lib/catalog-service";
 
 const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql"]
@@ -66,5 +66,22 @@ describe("catalog client", () => {
     expect(v?.brand).toEqual({ code: 3, name: "Ford", slug: "ford" });
     expect(v?.model).toEqual({ code: 143, name: "Focus", slug: "focus" });
     expect(v?.years).toEqual([2020]);
+  });
+
+  it("getBrandStatsSnapshot reads brand_stats via the db layer (cached() passthrough under vitest)", async () => {
+    testDb._sqlite.exec(`
+      INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
+        ('kayit_marka', '_T', 202605, 300), ('kayit_marka', '12640', 202605, 250), ('kayit_marka', '_O', 202605, 50);
+    `);
+    const rows = await getBrandStatsSnapshot();
+    expect(rows).toEqual([
+      { code: "12640", period: 202605, value: 250 },
+      { code: "_O", period: 202605, value: 50 },
+      { code: "_T", period: 202605, value: 300 },
+    ]);
+  });
+
+  it("getBrandStatsSnapshot: boş tablo → []", async () => {
+    expect(await getBrandStatsSnapshot()).toEqual([]);
   });
 });

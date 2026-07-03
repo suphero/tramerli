@@ -45,6 +45,11 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('park', 'TR100', 202604, 9000), ('park', 'TR100', 202605, 9100),
       ('park', 'TR510', 202604, 4000), ('park', 'TR510', 202605, 4050),
       ('park', 'TR310', 202604, 2000), ('park', 'TR310', 202605, 2050);
+    INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
+      ('kayit_marka', '_T', 202604, 300), ('kayit_marka', '12640', 202604, 100),
+      ('kayit_marka', '16750', 202604, 150), ('kayit_marka', '_O', 202604, 50),
+      ('kayit_marka', '_T', 202605, 330), ('kayit_marka', '12640', 202605, 120),
+      ('kayit_marka', '16750', 202605, 160), ('kayit_marka', '_O', 202605, 50);
   `);
 }
 
@@ -247,6 +252,52 @@ describe("province_stats sorguları", () => {
     });
     it("provinceLatestPeriod → null", async () => {
       expect(await db.provinceLatestPeriod(empty as never)).toBeNull();
+    });
+  });
+});
+
+describe("brand_stats sorguları", () => {
+  it("brandStatsSnapshot: son İKİ dönemin tüm satırları, period DESC + brand_code ASC", async () => {
+    const rows = await db.brandStatsSnapshot(D1 as never);
+    expect(rows).toEqual([
+      { code: "12640", period: 202605, value: 120 },
+      { code: "16750", period: 202605, value: 160 },
+      { code: "_O", period: 202605, value: 50 },
+      { code: "_T", period: 202605, value: 330 },
+      { code: "12640", period: 202604, value: 100 },
+      { code: "16750", period: 202604, value: 150 },
+      { code: "_O", period: 202604, value: 50 },
+      { code: "_T", period: 202604, value: 300 },
+    ]);
+  });
+
+  describe("tek dönem varken", () => {
+    let single: ReturnType<typeof makeTestD1>;
+    beforeEach(() => {
+      single = makeTestD1(schema, (s: ReturnType<typeof makeTestD1>["_sqlite"]) => {
+        s.exec(`
+          INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
+            ('kayit_marka', '_T', 202605, 90),
+            ('kayit_marka', '12640', 202605, 60),
+            ('kayit_marka', '_O', 202605, 30);
+        `);
+      });
+    });
+    it("brandStatsSnapshot: yalnız o dönemin satırları döner", async () => {
+      const rows = await db.brandStatsSnapshot(single as never);
+      expect(rows).toEqual([
+        { code: "12640", period: 202605, value: 60 },
+        { code: "_O", period: 202605, value: 30 },
+        { code: "_T", period: 202605, value: 90 },
+      ]);
+    });
+  });
+
+  describe("boş brand_stats tablosu", () => {
+    let empty: ReturnType<typeof makeTestD1>;
+    beforeEach(() => { empty = makeTestD1(schema); });
+    it("brandStatsSnapshot → []", async () => {
+      expect(await db.brandStatsSnapshot(empty as never)).toEqual([]);
     });
   });
 });

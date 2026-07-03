@@ -155,3 +155,11 @@ export const getProvinceSeries = cache(async (code: string, metric: string = "de
 export const getProvinceSnapshot = cache(async (metric: string = "devir"): Promise<svcDb.ProvinceStatRow[]> => {
   return cached(`province-snapshot-${metric}`, CATALOG_TTL_SECONDS, () => svcDb.provinceSnapshot(getDb(), metric));
 });
+
+export type { BrandStatRow } from "@/lib/db";
+
+// Tek akış (metric 'kayit_marka' sabit), tek cache anahtarı — province_stats'ın
+// aksine metric parametrize edilmedi (bkz. lib/db.ts brandStatsSnapshot).
+export const getBrandStatsSnapshot = cache(async (): Promise<svcDb.BrandStatRow[]> => {
+  return cached("brand-stats-snapshot", CATALOG_TTL_SECONDS, () => svcDb.brandStatsSnapshot(getDb()));
+});
