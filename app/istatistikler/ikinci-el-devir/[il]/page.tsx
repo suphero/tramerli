@@ -44,8 +44,10 @@ export default async function Page({ params }: { params: Params }) {
   if (!province) notFound();
 
   // D1 hatası boş-veri durumuna düşer — sayfa 500 vermez (hub'la aynı desen).
-  const [series, trSeries] = await Promise.all([
+  const [series, kayitSeries, parkSeries, trSeries] = await Promise.all([
     getProvinceSeries(province.code).catch(() => []),
+    getProvinceSeries(province.code, "kayit").catch(() => []),
+    getProvinceSeries(province.code, "park").catch(() => []),
     getStatsSeries("devir").catch(() => []),
   ]);
   const { latest, mom, yoy } = summarizeStats(series);
@@ -53,6 +55,14 @@ export default async function Page({ params }: { params: Params }) {
   // yazıldığından son dönemleri ayrışabilir; eşleşen dönem yoksa satır gizlenir.
   const trMatch = latest ? trSeries.find((p) => p.period === latest.period) : undefined;
   const share = latest && trMatch && trMatch.value > 0 ? latest.value / trMatch.value : null;
+
+  // Kayıt & park bağlam kutusu (Plan B, Task 4): kayıt kendi son değerinden okunur — devirle
+  // dönem eşitliği şart değil (dönemler ayrışırsa dürüstlük için satıra ek damga eklenir).
+  // Park satırı ise yalnız devirle AYNI dönemdeyse gösterilir — pay satırıyla aynı disiplin.
+  const { latest: kayitSon, mom: kayitMom } = summarizeStats(kayitSeries);
+  const { latest: parkSon } = summarizeStats(parkSeries);
+  const showKayitRow = kayitSon !== null;
+  const showParkRow = !!(parkSon && latest && parkSon.period === latest.period && parkSon.value > 0);
 
   const h1 = `${province.name} ikinci el araç devir istatistikleri`;
 
@@ -119,6 +129,24 @@ export default async function Page({ params }: { params: Params }) {
             <p className="text-sm text-foreground">
               Türkiye toplamındaki payı: <strong className="tabular-nums">{formatPercent(share)}</strong>
             </p>
+          )}
+
+          {(showKayitRow || showParkRow) && (
+            <div className="rounded-xl border border-border bg-card p-4 space-y-1.5 text-sm text-foreground">
+              {kayitSon && (
+                <p>
+                  Bu ay {province.name}&apos;de trafiğe {formatNumber(kayitSon.value)} yeni araç kaydoldu.
+                  {kayitMom !== null && ` (önceki aya göre ${formatSignedPercent(kayitMom)})`}
+                  {kayitSon.period !== latest.period && ` (${formatPeriod(kayitSon.period)})`}
+                </p>
+              )}
+              {showParkRow && parkSon && (
+                <p>
+                  Park büyüklüğü: {formatNumber(parkSon.value)} taşıt — bu ay parkın{" "}
+                  {formatPercent(latest.value / parkSon.value)}&apos;i el değiştirdi.
+                </p>
+              )}
+            </div>
           )}
 
           <p className="text-xs text-muted-foreground">

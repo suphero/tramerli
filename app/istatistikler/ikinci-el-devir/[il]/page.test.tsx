@@ -1,12 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 
+// Devir çağrısı hâlâ ilk sırada (mevcut testlerin mockResolvedValueOnce'ı devri hedefler);
+// kayıt & park için metrik-farkında varsayılanlar eklendi (Task 4 — bağlam kutusu). Kayıt ve
+// park varsayılan olarak devirle AYNI son dönemde (202605) — "tam veri" senaryosu.
 vi.mock("@/lib/catalog", () => ({
-  getProvinceSeries: vi.fn().mockResolvedValue([
-    { period: 202505, value: 13000 },
-    { period: 202604, value: 14000 },
-    { period: 202605, value: 15000 },
-  ]),
+  getProvinceSeries: vi.fn(async (_code: string, metric: string = "devir") => {
+    if (metric === "kayit") {
+      return [
+        { period: 202604, value: 8000 },
+        { period: 202605, value: 8800 },
+      ];
+    }
+    if (metric === "park") {
+      return [{ period: 202605, value: 500000 }];
+    }
+    return [
+      { period: 202505, value: 13000 },
+      { period: 202604, value: 14000 },
+      { period: 202605, value: 15000 },
+    ];
+  }),
   getStatsSeries: vi.fn().mockResolvedValue([
     { period: 202604, value: 140000 },
     { period: 202605, value: 150000 },
@@ -79,6 +93,72 @@ describe("il sayfası — /istatistikler/ikinci-el-devir/[il]", () => {
     render(ui);
     expect(screen.getByText(/veri hazırlanıyor/i)).toBeInTheDocument();
     expect(screen.queryByText(/Türkiye toplamındaki payı/)).not.toBeInTheDocument();
+  });
+
+  describe("kayıt & park bağlam kutusu (Task 4)", () => {
+    it("tam veri: kayıt satırı (+MoM) ve park satırı ikisi de render edilir", async () => {
+      const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
+      render(ui);
+      expect(
+        screen.getByText(/Bu ay İstanbul'de trafiğe 8\.800 yeni araç kaydoldu\./)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/önceki aya göre \+%10,00/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Park büyüklüğü: 500\.000 taşıt — bu ay parkın %3'i el değiştirdi\./)
+      ).toBeInTheDocument();
+    });
+
+    it("yalnız devir verisi varsa (kayıt & park boş) kutu hiç render edilmez", async () => {
+      vi.mocked(getProvinceSeries)
+        .mockResolvedValueOnce([
+          { period: 202505, value: 13000 },
+          { period: 202604, value: 14000 },
+          { period: 202605, value: 15000 },
+        ]) // devir
+        .mockResolvedValueOnce([]) // kayit
+        .mockResolvedValueOnce([]); // park
+      const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
+      render(ui);
+      expect(screen.getByText("15.000")).toBeInTheDocument();
+      expect(screen.queryByText(/trafiğe/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Park büyüklüğü/)).not.toBeInTheDocument();
+    });
+
+    it("park farklı dönemdeyse park satırı gizlenir, kayıt satırı yine görünür", async () => {
+      vi.mocked(getProvinceSeries)
+        .mockResolvedValueOnce([
+          { period: 202505, value: 13000 },
+          { period: 202604, value: 14000 },
+          { period: 202605, value: 15000 },
+        ]) // devir — son dönem 202605
+        .mockResolvedValueOnce([
+          { period: 202604, value: 8000 },
+          { period: 202605, value: 8800 },
+        ]) // kayit — devirle aynı son dönem
+        .mockResolvedValueOnce([{ period: 202604, value: 490000 }]); // park — bir ay geride
+      const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
+      render(ui);
+      expect(screen.getByText(/trafiğe 8\.800 yeni araç kaydoldu/)).toBeInTheDocument();
+      expect(screen.queryByText(/Park büyüklüğü/)).not.toBeInTheDocument();
+    });
+
+    it("kayıt farklı dönemdeyse dürüstlük eki (dönem) satıra eklenir", async () => {
+      vi.mocked(getProvinceSeries)
+        .mockResolvedValueOnce([
+          { period: 202505, value: 13000 },
+          { period: 202604, value: 14000 },
+          { period: 202605, value: 15000 },
+        ]) // devir — son dönem 202605
+        .mockResolvedValueOnce([
+          { period: 202503, value: 7000 },
+          { period: 202603, value: 7500 },
+        ]) // kayit — son dönem 202603 (devirden farklı)
+        .mockResolvedValueOnce([]); // park boş
+      const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
+      render(ui);
+      expect(screen.getByText(/trafiğe 7\.500 yeni araç kaydoldu/)).toBeInTheDocument();
+      expect(screen.getByText(/\(Mart 2026\)/)).toBeInTheDocument();
+    });
   });
 
   it("Dataset JSON-LD: spatialCoverage + isAccessibleForFree, no license claim", async () => {
