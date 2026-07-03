@@ -37,9 +37,18 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### 🟢 Yüksek öncelik
 
-- [ ] **İllere göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_KAYDI_YAPILAN_IL_V2`).** İl altyapısının
-      (harita, il sayfaları, province_stats) İKİNCİ metriği — ingest'e akış + metric='kayit'
-      satırları, mevcut harita/tabloya metrik boyutu. Altyapı hazır olduğundan en ucuz büyük iş.
+- [ ] **"Kaydı silinen araçlar" sayfası — veri ZATEN D1'de.** `kayit_silinen` metriği
+      vehicle_stats'ta güncel duruyor (KAYDI_V1 akışından ingest ediliyor) ama sayfası yok.
+      STAT_PAGES'e üçüncü kayıt: "Türkiye'de trafikten çekilen/hurdaya ayrılan araç sayısı" —
+      mevcut istatistik şablonuyla ~saatlik iş, en yüksek getiri/emek.
+- [ ] **İllere göre yeni kayıt + likidite modu (`KAYDI_YAPILAN_IL_V2` + `ILLER_V3`).** İl
+      altyapısının ikinci ve üçüncü metriği tek işte: ingest'e kayıt-il akışı + il park
+      büyüklüğü (`ILLER_V3`); haritaya `[Devir | Değişim | Likidite]` modu (likidite =
+      devir ÷ park — "hangi ilde pazar dönüyor", kimsede olmayan karşılaştırma) ve il
+      sayfalarına "parkın %X'i bu ay el değiştirdi" satırı. Altyapı hazır, en ucuz büyük iş.
+- [ ] **Araç parkının yaş dağılımı (`MODEL_YIL_V2`).** "Türkiye'de ortalama araç yaşı" sayfası
+      (gerçek arama niyeti) + yaşa göre değer kaybı sayfalarına park bağlamı ("2015 model
+      parkta X adet") — değer kaybı anlatısının doğal tamamlayıcısı.
 - [ ] **Markaya göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_MARKA_V2`).** "Türkiye'de en çok satan
       markalar" — aylık marka sıralaması sayfası + Piyasa kartı; TSB marka sayfalarıyla çapraz
       link (kayıt istatistiği ↔ değer listeleri). Yeni ingest akışı + tablo gerekir.
@@ -48,7 +57,9 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 - [ ] **Yakıt cinsi / EV trendi (`DF_MOTORLU_KARA_TASIT_YAKIT_CINSI_V4` +
       `DF_TASIT_KILOMETRE_OTOMOBIL_YAKIT_TUR_V1`).** "Türkiye'de elektrikli araç payı" zaman serisi sayfası —
-      güncel, haber-değerli SEO konusu; istatistik sayfası desenine oturur.
+      güncel, haber-değerli SEO konusu; istatistik sayfası desenine oturur. Park kompozisyonu
+      (`YAKIT_TURU_V3`, `KULLANIM_AMAC`) ayrı sayfa DEĞİL, bu sayfada "yeni kayıt payı vs
+      park payı" karşılaştırması olarak kullanılır.
 
 - [ ] **"Değer kaybı" alt-hesaplayıcısı.** Km-bandı bilinçli (15k–160k); kazazede persona. Yeni
       niyet kümesi. Dürüstlük şart: "ön-tahmin, resmî değil; eksper tespiti gerekir." Mevcut TSB
@@ -84,6 +95,11 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 - [ ] **Donanım / motor varyantı karşılaştırma.** Spec verisi ücretli veya TR-dışı (araştırma).
       Önce kontrol: TSB verisi zaten motor varyantı taşıyorsa mevcut veriyle kısmen yapılabilir;
       yoksa veri-bloke, ertele.
+
+- [ ] **Değerlendirildi, eklenmeyecek (2026-07-03 TÜİK katalog taraması):** `IBBS_*` (bölge
+      düzeyi — il verimiz varken kaba), `TASIT_KILOMETRE_*` yaş/cins kırılımları (mobilite
+      istatistiği, niyet bağı yok; yakıt-km yalnız EV sayfasına yardımcı). Kaza kümesi kararı
+      yukarıda (🟠).
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 
