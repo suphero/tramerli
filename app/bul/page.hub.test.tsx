@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/catalog", () => ({
+  getProvinceSnapshot: vi.fn().mockResolvedValue([{ code: "TR100", period: 202605, value: 15000 }]),
   getStatsSeries: vi.fn().mockResolvedValue([
     { period: 202604, value: 182034 },
     { period: 202605, value: 159623 },
@@ -65,4 +66,11 @@ describe("bul çatı hub'ı", () => {
     expect(yasPresets).toHaveLength(4);
     expect(screen.getAllByText("yaş")).toHaveLength(4);
   });
+});
+
+it("istatistik alanında illere göre devir kartı yeni sayfaya linkler", async () => {
+  render(await Page());
+  const card = screen.getByRole("link", { name: /İllere göre devir/ });
+  expect(card).toHaveAttribute("href", "/istatistikler/illere-gore-devir");
+  expect(card.textContent).toContain("81 il");
 });

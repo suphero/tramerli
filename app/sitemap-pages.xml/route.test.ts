@@ -27,6 +27,11 @@ describe("sitemap includes finder pages", () => {
 });
 
 describe("sitemap includes stats pages", () => {
+  it("lists the illere-gore-devir hub page", async () => {
+    const body = await GET().text();
+    expect(body).toContain("https://tramerli.com/istatistikler/illere-gore-devir<");
+  });
+
   it("lists every /istatistikler stat page", async () => {
     const res = GET();
     const body = await res.text();

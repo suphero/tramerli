@@ -7,7 +7,6 @@ import { summarizeStats } from "@/lib/stats";
 import { StatsChart } from "@/components/StatsChart";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { ProvinceSection } from "@/components/ProvinceSection";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 
@@ -51,11 +50,8 @@ export default async function Page({ params }: { params: Params }) {
   ]);
   const { latest, mom, yoy } = summarizeStats(series);
 
-  // Async server component'i JSX içinde (<ProvinceSection />) DEĞİL, doğrudan
   // çağırıp çözülmüş elemanı gömüyoruz — React'in düz client render'ı (testler
   // dahil) nested async component'i desteklemez, yalnız Next'in RSC akışı destekler.
-  const provinceSection = slug === "ikinci-el-devir" ? await ProvinceSection() : null;
-
   const datasetJsonLd = latest && {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -146,7 +142,17 @@ export default async function Page({ params }: { params: Params }) {
       )}
 
       {/* Yalnız devir hub'ında — il bazlı kırılım diğer istatistik sayfalarına eklenmez. */}
-      {provinceSection}
+      {slug === "ikinci-el-devir" && (
+        <Link
+          href="/istatistikler/illere-gore-devir"
+          className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+        >
+          <p className="font-semibold text-foreground">İllere göre devir →</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            81 ilin aylık devir haritası, il araması ve sıralanabilir tablo.
+          </p>
+        </Link>
+      )}
 
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p className="text-muted-foreground">
