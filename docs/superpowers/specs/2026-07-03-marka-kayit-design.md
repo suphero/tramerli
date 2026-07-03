@@ -1,7 +1,7 @@
 # Markaya Göre Yeni Kayıt — Tasarım
 
 **Tarih:** 2026-07-03
-**Durum:** Onay bekliyor
+**Durum:** v1 yayında; v1.1 revizyonu onaylandı (2026-07-04)
 **Kapsam:** Tek spec, iki plan. **Plan A (ingest):** MARKA akışı → yeni `brand_stats` tablosu.
 **Plan B (frontend):** `/istatistikler/markaya-gore-kayit` sayfası + Piyasa kartı + TSB çapraz linkleri.
 
@@ -103,3 +103,19 @@ CREATE TABLE brand_stats (
 - Frontend (v1): sayfa (sıralama, pay, Diğer sonda, boş durum — linksiz); Piyasa kartı; sitemap.
   (tuik-brands testleri Faz 2 ile gelir.)
 - Görsel checkpoint: sayfa (desktop+mobil) gerçek lokal veriyle.
+
+
+## v1.1 Revizyonu (2026-07-04 — kullanıcı kararları)
+
+1. **Adlar veriden:** `brand_stats` yeniden kurulur (migration 0007, DROP+CREATE — tablo
+   yeniden-üretilebilir önbellek): `(metric, brand_name TEXT NOT NULL, brand_code TEXT NULL,
+   period, value, PK(metric, brand_name, period))`. Ingest MARKA boyutunun `name`'ini yazar;
+   ekran HER ZAMAN brand_name gösterir. Statik `lib/tuik-brand-names.ts` SİLİNİR.
+   Bilinen risk (kabul): TÜİK ad yazımını değiştirirse seri bölünür — olursa ingest'te
+   ad-override eklenir.
+2. **"Diğer" tabloda GİZLİ:** pay paydası `_T` kalır; dipnot: küçük hacimli markaların
+   TÜİK'te "Diğer" altında toplulaştırıldığı ve listelenmediği yazılır. Σ+_O==_T bütünlük
+   kontrolü veri katmanında sürer (%1 kuralı aynen).
+3. **0-satır kuralı:** satır görünür ⇔ `value > 0 VEYA önceki dönem > 0` (−%100'e düşenler
+   kalır — gerçek sinyal); her iki dönemde de 0/yok → gizli. Dipnot: "bu ay kaydı olmayan
+   markalar listelenmez."
