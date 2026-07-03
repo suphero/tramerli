@@ -14,7 +14,7 @@ const rows: ProvinceRow[] = [
 ];
 
 function renderExplorer() {
-  return render(<ProvinceExplorer data={data} prevData={prevData} rows={rows} />);
+  return render(<ProvinceExplorer data={data} prevData={prevData} period={202605} rows={rows} />);
 }
 
 function bodyRowNames(container: HTMLElement): string[] {

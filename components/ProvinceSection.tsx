@@ -45,7 +45,7 @@ export async function ProvinceSection() {
           81 ilin aylık devir sayıları ve bir önceki aya göre değişimi.
         </p>
       </div>
-      <ProvinceExplorer data={data} prevData={prevData} rows={rows} />
+      <ProvinceExplorer data={data} prevData={prevData} period={latestPeriod} rows={rows} />
     </section>
   );
 }

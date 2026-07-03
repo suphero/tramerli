@@ -37,10 +37,12 @@ const DEFAULT_DIR: Record<SortKey, SortDir> = { name: "asc", value: "desc", mom:
 export function ProvinceExplorer({
   data,
   prevData,
+  period,
   rows,
 }: {
   data: Record<string, number>;
   prevData: Record<string, number>;
+  period: number;
   rows: ProvinceRow[];
 }) {
   const [query, setQuery] = useState("");
@@ -86,7 +88,7 @@ export function ProvinceExplorer({
 
   return (
     <div>
-      <TurkeyMap data={data} prevData={prevData} />
+      <TurkeyMap metrics={{ devir: { data, prevData, period } }} />
       <div className="mt-4">
         <Input
           type="search"
