@@ -81,6 +81,16 @@ CREATE TABLE brand_stats (
 - Veri sorguları: `brandStatsSnapshot(db)` (son 2 dönem tüm markalar — pay/MoM tek seferde),
   catalog `cached()` tek anahtar. Boş tablo → "Veri hazırlanıyor" (prod, backfill öncesi).
 
+### Eksiksizlik güvencesi (kullanıcı şartı: eksik veri gösterilmez)
+
+- Tablo, akışın TÜM satırlarını gösterir (56 marka + "Diğer") — hiçbir satır elenmez;
+  pay yüzdeleri Diğer dahil %100'e tamamlanır.
+- **Bütünlük testi (pinli):** fixture'da son dönem için `Σ(markalar) + Diğer == _T`
+  (±yuvarlama toleransı) — kaynak bütünlüğü test katmanında kanıtlanır.
+- Runtime görünürlük kuralı: `_T` mevcut ama satır toplamıyla belirgin uyumsuzsa
+  (>%1 sapma) pay kolonu o dönem gizlenir ve kayıt loglanır — yanlış yüzde göstermektense
+  kolonu susturur (dürüstlük deseni: likidite kuralıyla aynı aile).
+
 ### Hata yönetimi / dürüstlük
 
 - `_T` yoksa pay kolonu gizlenir; MoM önceki dönem yoksa "—". Kapsam her yerde "otomobil"
