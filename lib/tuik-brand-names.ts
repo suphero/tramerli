@@ -74,7 +74,10 @@ export const TUIK_BRAND_NAMES: TuikBrandName[] = [
 const BY_CODE = new Map(TUIK_BRAND_NAMES.map((b) => [b.code, b.name]));
 
 /** TÜİK marka kodunu ham etikete çevirir; bilinmeyen kod (fixture'a yeni marka
- *  eklendiyse) düz kodu döner — sayfa asla çökmez, yalnız testi kırar (fail-loud). */
+ *  eklendiyse) düz kodu döner — sayfa çökmez, satır düşmez (eksiksizlik korunur).
+ *  NOT: TÜİK katalog değişikliği CI'da OTOMATİK yakalanmaz (liste bu dosyaya sabit);
+ *  yeni marka, tabloda ham sayısal koduyla görünerek kendini belli eder — o zaman
+ *  bu liste fixture'dan yeniden üretilir. */
 export function brandName(code: string): string {
   return BY_CODE.get(code) ?? code;
 }
