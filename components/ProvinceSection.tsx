@@ -1,35 +1,62 @@
-import { getProvinceSnapshot } from "@/lib/catalog";
+import { getProvinceSnapshot, type ProvinceStatRow } from "@/lib/catalog";
 import { PROVINCES } from "@/lib/provinces";
 import { ProvinceExplorer, type ProvinceRow } from "@/components/ProvinceExplorer";
+import type { Snap } from "@/components/TurkeyMap";
+
+/** Bir metriğin snapshot satırlarını (son iki dönem) `{data, prevData, period}`e
+ *  çevirir — devir/kayit/park'ın üçü de aynı şekilde province_stats'tan gelir.
+ *  Satır yoksa null (ilgili akış henüz gelmemiş — çağıran taraf degrade eder). */
+function toSnap(rows: ProvinceStatRow[]): Snap | null {
+  if (rows.length === 0) return null;
+  const periods = [...new Set(rows.map((r) => r.period))].sort((a, b) => b - a);
+  const [latestPeriod, prevPeriod] = periods;
+  const data: Record<string, number> = {};
+  const prevData: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.period === latestPeriod) data[row.code] = row.value;
+    else if (prevPeriod !== undefined && row.period === prevPeriod) prevData[row.code] = row.value;
+  }
+  return { data, prevData, period: latestPeriod };
+}
 
 /**
  * Hub'ın "İllere göre devir" bölümü — yalnız `/istatistikler/ikinci-el-devir`
- * sayfası bunu render eder (page.tsx tarafında slug kontrolüyle). Snapshot
- * boşsa (veri henüz gelmemiş) bölüm hiç render edilmez (spec: hata yönetimi).
+ * sayfası bunu render eder (page.tsx tarafında slug kontrolüyle). Üç metrik
+ * (devir/kayit/park) paralel çekilir; her biri ayrı ayrı `.catch(() => [])`
+ * ile degrade eder — biri başarısız olsa da diğerleri render edilir. Devir
+ * snapshot'ı boşsa (veri henüz gelmemiş) bölüm hiç render edilmez (spec: hata
+ * yönetimi); kayit/park boşsa yalnız ilgili alanlar null olur, bölüm yine
+ * render edilir (TurkeyMap kendi buton görünürlüğünü metrics prop'undan türetir).
  * Tablo satırlarını serializable prop olarak hazırlar; render + arama +
  * sıralama ProvinceExplorer'da (client — SSR ilk HTML'i 81 linki yine içerir).
  */
 export async function ProvinceSection() {
-  const snapshot = await getProvinceSnapshot().catch(() => []);
-  if (snapshot.length === 0) return null;
+  const [devirRows, kayitRows, parkRows] = await Promise.all([
+    getProvinceSnapshot("devir").catch(() => []),
+    getProvinceSnapshot("kayit").catch(() => []),
+    getProvinceSnapshot("park").catch(() => []),
+  ]);
 
-  const periods = [...new Set(snapshot.map((r) => r.period))].sort((a, b) => b - a);
-  const [latestPeriod, prevPeriod] = periods;
+  const devirSnap = toSnap(devirRows);
+  if (!devirSnap) return null;
+  const kayitSnap = toSnap(kayitRows) ?? undefined;
+  const parkSnap = toSnap(parkRows) ?? undefined;
 
-  const data: Record<string, number> = {};
-  const prevData: Record<string, number> = {};
-  for (const row of snapshot) {
-    if (row.period === latestPeriod) data[row.code] = row.value;
-    else if (prevPeriod !== undefined && row.period === prevPeriod) prevData[row.code] = row.value;
-  }
+  // Dürüstlük kuralı: likidite yalnız devir ve park AYNI son dönemdeyse hesaplanır
+  // (aksi halde metrik başına damga gerekirdi — burada tek gösterge "—" ile susar,
+  // TurkeyMap de kendi Likidite butonunu aynı kuralla ayrıca gizler).
+  const likiditeReady = !!parkSnap && parkSnap.period === devirSnap.period;
 
-  // Tablo her zaman 81 satır — PROVINCES tam listesi üzerinden üretilir, snapshot
+  // Tablo her zaman 81 satır — PROVINCES tam listesi üzerinden üretilir, snapshot'lar
   // yalnız değerleri doldurur (eksik iller "—" gösterir, satır kaybolmaz).
   const rows: ProvinceRow[] = PROVINCES.map((p) => {
-    const value = data[p.code] ?? null;
-    const prevValue = prevData[p.code];
+    const value = devirSnap.data[p.code] ?? null;
+    const prevValue = devirSnap.prevData[p.code];
     const mom = value !== null && prevValue ? (value - prevValue) / prevValue : null;
-    return { code: p.code, name: p.name, slug: p.slug, value, mom };
+    const kayit = kayitSnap?.data[p.code] ?? null;
+    const parkValue = likiditeReady ? parkSnap!.data[p.code] : undefined;
+    const likidite = value !== null && parkValue ? value / parkValue : null;
+    return { code: p.code, name: p.name, slug: p.slug, value, mom, kayit, likidite };
   });
 
   return (
@@ -45,7 +72,7 @@ export async function ProvinceSection() {
           81 ilin aylık devir sayıları ve bir önceki aya göre değişimi.
         </p>
       </div>
-      <ProvinceExplorer data={data} prevData={prevData} period={latestPeriod} rows={rows} />
+      <ProvinceExplorer metrics={{ devir: devirSnap, kayit: kayitSnap, park: parkSnap }} rows={rows} />
     </section>
   );
 }

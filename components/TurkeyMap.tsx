@@ -79,6 +79,13 @@ const METRIC_LABEL: Record<MetricKey, string> = {
   likidite: "Likidite",
 };
 
+/** Ekran okuyucu özeti — seçili metriğe göre değişir (harita kendisi `aria-hidden`). */
+const SR_SUMMARY: Record<MetricKey, string> = {
+  devir: "81 ilin son ay devir haritası; ayrıntılar aşağıdaki tabloda.",
+  kayit: "81 ilin son ay kayıt haritası; ayrıntılar aşağıdaki tabloda.",
+  likidite: "81 ilin son ay likidite haritası; ayrıntılar aşağıdaki tabloda.",
+};
+
 /**
  * Choropleth Türkiye haritası + seçim kartı. `metrics.devir` her zaman gelir;
  * `kayit` verisi yoksa Kayıt butonu, `park` verisi yoksa VEYA park'ın dönemi
@@ -244,7 +251,7 @@ export function TurkeyMap({
 
       <p className="mt-1 text-center text-xs text-muted-foreground">{formatPeriod(stampPeriod)}</p>
 
-      <p className="sr-only">81 ilin son ay devir haritası; ayrıntılar aşağıdaki tabloda.</p>
+      <p className="sr-only">{SR_SUMMARY[metric]}</p>
       <svg
         aria-hidden="true"
         data-mode={metric === "likidite" ? "likidite" : effectiveView}

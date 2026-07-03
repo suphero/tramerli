@@ -249,3 +249,62 @@ describe("TurkeyMap — initialMetric", () => {
     expect(screen.getByText("Mayıs 2026")).toBeInTheDocument();
   });
 });
+
+describe("TurkeyMap — sr-only özet metrik-farkında", () => {
+  const kayit: Snap = {
+    data: { TR100: 5000 },
+    prevData: { TR100: 4800 },
+    period: devir.period,
+  };
+  const park: Snap = {
+    data: { TR100: 58000 },
+    prevData: {},
+    period: devir.period,
+  };
+
+  it("seçili metriğe göre farklı bir sr-only cümle gösterir (devir/kayıt/likidite)", () => {
+    render(<TurkeyMap metrics={{ devir, kayit, park }} />);
+    expect(
+      screen.getByText("81 ilin son ay devir haritası; ayrıntılar aşağıdaki tabloda.")
+    ).toHaveClass("sr-only");
+
+    fireEvent.click(screen.getByRole("button", { name: "Kayıt" }));
+    expect(
+      screen.getByText("81 ilin son ay kayıt haritası; ayrıntılar aşağıdaki tabloda.")
+    ).toHaveClass("sr-only");
+    expect(
+      screen.queryByText("81 ilin son ay devir haritası; ayrıntılar aşağıdaki tabloda.")
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Likidite" }));
+    expect(
+      screen.getByText("81 ilin son ay likidite haritası; ayrıntılar aşağıdaki tabloda.")
+    ).toHaveClass("sr-only");
+  });
+});
+
+describe("TurkeyMap — ikincil görünüm kalıcılığı (PERSIST kararı pinlendi)", () => {
+  const kayit: Snap = {
+    data: { TR100: 5000, TR310: 3000 },
+    prevData: { TR100: 4800, TR310: 3100 },
+    period: devir.period,
+  };
+
+  it("Aylık değişim seçiliyken metrik Devir'den Kayıt'a değişince görünüm sıfırlanmaz, seçili kalır", () => {
+    const { container } = render(<TurkeyMap metrics={{ devir, kayit }} />);
+    const svg = container.querySelector("svg")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "Aylık değişim" }));
+    expect(svg).toHaveAttribute("data-mode", "degisim");
+
+    fireEvent.click(screen.getByRole("button", { name: "Kayıt" }));
+    // Karar: PERSIST — Kayıt'ın da prevData'sı olduğundan ikincil toggle yine
+    // görünür ve önceki seçim ("Aylık değişim") korunur (mevcut davranış; bu
+    // test onu bilinçli olarak belgeler/pinler).
+    expect(screen.getByRole("button", { name: "Aylık değişim" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(svg).toHaveAttribute("data-mode", "degisim");
+  });
+});
