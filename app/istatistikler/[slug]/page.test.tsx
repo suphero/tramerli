@@ -101,4 +101,19 @@ describe("istatistik sayfası", () => {
     render(ui);
     expect(screen.queryByRole("link", { name: /İllere göre devir/ })).toBeNull();
   });
+
+  it("yeni-kayit hub'ı: markaya göre kayıt sayfasına küçük çapraz link kartı render eder", async () => {
+    const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
+    render(ui);
+    expect(screen.getByRole("link", { name: /Markalara göre kayıt/ })).toHaveAttribute(
+      "href",
+      "/istatistikler/markaya-gore-kayit"
+    );
+  });
+
+  it("diğer istatistik sayfaları markaya göre kayıt link kartını render etmez", async () => {
+    const ui = await Page({ params: Promise.resolve({ slug: "ikinci-el-devir" }) });
+    render(ui);
+    expect(screen.queryByRole("link", { name: /Markalara göre kayıt/ })).toBeNull();
+  });
 });

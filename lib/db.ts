@@ -315,6 +315,30 @@ export async function provinceSnapshot(db: D1Database, metric: string = "devir")
   return results;
 }
 
+export type BrandStatRow = { code: string; period: number; value: number };
+
+const BRAND_STATS_METRIC = "kayit_marka";
+
+/** Son İKİ dönemin (max + bir önceki DISTINCT period) TÜM marka satırları —
+ *  pay/MoM hesabı tek kesitte yapılsın diye (provinceSnapshot'ın MARKA-boyutlu
+ *  eşi). metric sabit 'kayit_marka' (otomobil, TÜİK MARKA boyutu) — bugün tek
+ *  akış olduğundan province_stats gibi parametrize edilmedi. Yalnız bir dönem
+ *  varsa yalnızca o dönem döner (değişim modu üst katmanda gizlenir). */
+export async function brandStatsSnapshot(db: D1Database): Promise<BrandStatRow[]> {
+  const { results: periodRows } = await db
+    .prepare("SELECT DISTINCT period FROM brand_stats WHERE metric = ? ORDER BY period DESC LIMIT 2")
+    .bind(BRAND_STATS_METRIC).all<{ period: number }>();
+  if (periodRows.length === 0) return [];
+  const periods = periodRows.map((r) => r.period);
+  const placeholders = periods.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(`SELECT brand_code AS code, period, value FROM brand_stats
+              WHERE metric = ? AND period IN (${placeholders})
+              ORDER BY period DESC, brand_code ASC`)
+    .bind(BRAND_STATS_METRIC, ...periods).all<BrandStatRow>();
+  return results;
+}
+
 /** Birden çok yılın marka listesi TEK sorguda (marka slug çözümü için).
  *  Sıra yıl içinde listBrands ile AYNI (ORDER BY b.name) — slug çakışma
  *  soneklerinin determinizmi buna dayanır. */

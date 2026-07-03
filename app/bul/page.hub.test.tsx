@@ -7,10 +7,16 @@ vi.mock("@/lib/catalog", () => ({
     { period: 202604, value: 182034 },
     { period: 202605, value: 159623 },
   ]),
+  getBrandStatsSnapshot: vi.fn().mockResolvedValue([
+    { code: "_T", period: 202605, value: 330 },
+    { code: "16750", period: 202605, value: 160 }, // FORD — lider
+    { code: "12640", period: 202605, value: 120 }, // BMW
+    { code: "_O", period: 202605, value: 50 },
+  ]),
 }));
 
 import Page, { metadata } from "./page";
-import { getStatsSeries } from "@/lib/catalog";
+import { getStatsSeries, getBrandStatsSnapshot } from "@/lib/catalog";
 import { STAT_PAGES } from "@/lib/stats-pages";
 import { FINDER_PRESETS } from "@/lib/presets";
 
@@ -80,4 +86,22 @@ it("istatistik alanında illere göre devir kartı yeni sayfaya linkler", async 
   const card = screen.getByRole("link", { name: /İllere göre devir/ });
   expect(card).toHaveAttribute("href", "/istatistikler/illere-gore-devir");
   expect(card.textContent).toContain("81 il");
+});
+
+describe("markaya göre kayıt kartı", () => {
+  it("lider marka + değeri + dönem + otomobil etiketiyle render eder, sayfaya linkler", async () => {
+    render(await Page());
+    const card = screen.getByRole("link", { name: /MARKAYA GÖRE KAYIT/ });
+    expect(card).toHaveAttribute("href", "/istatistikler/markaya-gore-kayit");
+    expect(card.textContent).toContain("Mayıs 2026");
+    expect(card.textContent).toContain("FORD");
+    expect(card.textContent).toContain("160");
+    expect(card.textContent).toMatch(/otomobil/i);
+  });
+
+  it("marka snapshot boşsa kart render edilmez", async () => {
+    vi.mocked(getBrandStatsSnapshot).mockResolvedValueOnce([]);
+    render(await Page());
+    expect(screen.queryByRole("link", { name: /MARKAYA GÖRE KAYIT/ })).toBeNull();
+  });
 });

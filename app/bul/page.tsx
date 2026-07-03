@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FINDER_PRESETS, type FinderAxis } from "@/lib/presets";
 import { STAT_PAGES } from "@/lib/stats-pages";
-import { getStatsSeries, getProvinceSnapshot } from "@/lib/catalog";
+import { getStatsSeries, getProvinceSnapshot, getBrandStatsSnapshot } from "@/lib/catalog";
 import { summarizeStats, type StatSummary } from "@/lib/stats";
+import { summarizeBrandStats } from "@/lib/brand-stats";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_NAME } from "@/lib/site";
@@ -57,6 +58,9 @@ export default async function Page() {
   // İl haritası kartı — il kesiti varsa gösterilir.
   const provinceSnapshot = await getProvinceSnapshot().catch(() => []);
   const provinceLatest = provinceSnapshot.length > 0 ? Math.max(...provinceSnapshot.map((r) => r.period)) : null;
+  // Markaya göre kayıt kartı — snapshot boşsa (henüz backfill gelmediyse) kart yok.
+  const brandSnapshot = await getBrandStatsSnapshot().catch(() => []);
+  const brandSummary = summarizeBrandStats(brandSnapshot);
 
   return (
     <main className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
@@ -160,6 +164,22 @@ export default async function Page() {
                 </p>
                 <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">81 il</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">Harita, arama ve il tablosu →</p>
+              </Link>
+            )}
+            {brandSummary?.leader && (
+              <Link
+                href="/istatistikler/markaya-gore-kayit"
+                className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  MARKAYA GÖRE KAYIT · {formatPeriod(brandSummary.period)}
+                </p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                  {brandSummary.leader.name}
+                </p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {formatNumber(brandSummary.leader.value)} kayıt · otomobil
+                </p>
               </Link>
             )}
           </div>

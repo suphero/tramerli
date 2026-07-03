@@ -32,6 +32,13 @@ describe("sitemap includes stats pages", () => {
     expect(body).toContain("https://tramerli.com/istatistikler/illere-gore-devir<");
   });
 
+  it("lists the markaya-gore-kayit page with priority 0.7", async () => {
+    const body = await GET().text();
+    expect(body).toContain("https://tramerli.com/istatistikler/markaya-gore-kayit<");
+    const line = body.split("\n").find((l) => l.includes("/istatistikler/markaya-gore-kayit<"));
+    expect(line).toContain("<priority>0.7</priority>");
+  });
+
   it("lists every /istatistikler stat page", async () => {
     const res = GET();
     const body = await res.text();
