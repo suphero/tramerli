@@ -1,0 +1,86 @@
+# Markaya Göre Yeni Kayıt — Tasarım
+
+**Tarih:** 2026-07-03
+**Durum:** Onay bekliyor
+**Kapsam:** Tek spec, iki plan. **Plan A (ingest):** MARKA akışı → yeni `brand_stats` tablosu.
+**Plan B (frontend):** `/istatistikler/markaya-gore-kayit` sayfası + Piyasa kartı + TSB çapraz linkleri.
+
+## Probe bulguları (2026-07-03 — portal API, gerçek yanıt `tuik-marka.json` olarak saklanacak)
+
+- `DF_MOTORLU_KARA_TASIT_MARKA_V2`: **yalnız OTOMOBİL** (başlık + ARAC_TUR=_Z), aylık,
+  REF_AREA=TR-only, UNIT {PN, PT} → **PN filtresi**, AY 12 tekil ay, **2005-01 → 2026-05
+  (güncel, 257 dönem)**.
+- MARKA boyutu: **58 değer** = `_T` (Toplam) + `_O` (Diğer) + **56 gerçek marka**, TÜİK sayısal
+  kodlarıyla (örn. `12640`=BMW, `13210`=BYD; TOGG/TESLA/NETA dahil — güncel liste).
+- **Kaynak notu:** SDMX servisi (nsiws) kesintideyken portal API
+  (`veriportali.tuik.gov.tr/api/tr/dataflows/{FLOW}/file/json`) aynı SDMX-JSON'ı auth'suz
+  veriyor. Üretim ingest'i RESMÎ SDMX endpoint'inde kalır (token'lı, dokümante); portal
+  yalnız probe/fixture kaynağı (meta.test=true taşıyor, iç API değişebilir).
+
+## Eşleme kararı (kullanıcı sorusunun cevabı — D1 tablosu GEREKMEZ)
+
+- Lokal TSB listesiyle ölçüldü: 56 markanın **53'ü** normalize ad eşleşmesiyle otomatik eşleşti.
+  Elle override yalnız 3: `MERCEDES-BENZ→mercedes`, `DODGE→dodge-usa` (TSB adı "DODGE/USA"),
+  `JEEP→chrysler` (Cherokee/Wrangler/Compass TSB'de CHRYSLER altında — doğrulandı).
+- Statik `lib/tuik-brands.ts`: `{ code: string; name: string; tsbSlug: string | null }[]`
+  (58 kayıt; `_T`/`_O` tsbSlug=null). Fixture'dan üreten tek seferlik komut + fail-loud test:
+  TÜİK listeye marka eklerse test kırılır (sessiz kayma yok). Eşleşmeyen marka LİNKSİZ düz
+  metin olarak listede kalır.
+- tsbSlug'un çözüleceği yıl: linkler `/hesapla/{TSB'nin en güncel yılı}/{slug}` — sayfada tek
+  `getCatalogBrands(latestYear)` çağrısıyla doğrulanır; slug o yıl mevcut değilse link düşer.
+
+## Plan A — Ingest (tramelri-ingest + migration)
+
+- **Migration `0006_brand_stats.sql` (tramerli reposu):**
+
+```sql
+CREATE TABLE brand_stats (
+  metric     TEXT    NOT NULL,   -- şimdilik 'kayit_marka' (otomobil)
+  brand_code TEXT    NOT NULL,   -- TÜİK marka kodu ('_T', '_O', '12640'...)
+  period     INTEGER NOT NULL,
+  value      INTEGER NOT NULL,
+  PRIMARY KEY (metric, brand_code, period)
+);
+```
+
+- Parser: `brandRowsFromSdmx(body, flow)` — `provinceRowsFromSdmx`'in MARKA-boyutlu eşi
+  (PN filtresi + UNIT çift-sayım guard'ı + kümülatif AY eleme aynen; `_T`/`_O` DAHİL yazılır —
+  pay hesabı `_T` üzerinden). Akış konfigü `BRAND_FLOWS` (tek akış; metric 'kayit_marka').
+- Koşu: il akışlarıyla aynı izole try/catch düzeni; status'a `brands: {metric, rows, error?}`.
+- Fixture: portal yanıtı `test-support/fixtures/tuik-marka.json` (İstanbul-benzeri pinler:
+  bilinen bir markanın bilinen ayı — fixture'dan türetilir).
+- Backfill: SDMX döndüğünde `/__run`; beklenti ≈ 58 × 257 ≈ 15k satır. (TÜİK kesintisi
+  sürerse deploy yine çıkar; cron dolduracak — il deneyiminin aynısı.)
+
+## Plan B — Frontend
+
+### Sayfa: `/istatistikler/markaya-gore-kayit` (force-dynamic)
+
+- Title: `Markalara Göre Yeni Otomobil Kayıtları (TÜİK) | Tramerli`;
+  H1: `Türkiye'de markalara göre yeni otomobil kayıtları`;
+  intro: aylık trafiğe kayıt, yalnız otomobil kapsamı, TÜİK kaynağı — dürüst kapsam cümlesi
+  ("ticari araç/motosiklet hariç").
+- Üst kartlar: toplam otomobil kaydı (`_T`, son ay + MoM) + lider marka.
+- **Sıralama tablosu (son ay):** sıra | marka | kayıt (formatNumber) | pay % (`değer/_T`,
+  formatPercent) | MoM (formatSignedPercent) — 56 marka değer sırasına göre, `_O` "Diğer"
+  en sonda ayrık satır. Eşlenen markalar TSB hub'ına linkli (`/hesapla/{yıl}/{slug}` —
+  "değerini gör" niyet köprüsü), eşlenmeyenler düz metin. JEEP→CHRYSLER linki not düşülür
+  (kullanıcı CHRYSLER hub'ına iner — modeller gerçekten orada).
+- Dataset JSON-LD (isAccessibleForFree; creator TÜİK); breadcrumb Ana sayfa→Piyasa→sayfa;
+  sitemap +1; Piyasa istatistik alanına kart (mevcut desen: "MARKAYA GÖRE KAYIT · {dönem} /
+  lider marka + değeri").
+- Veri sorguları: `brandStatsSnapshot(db)` (son 2 dönem tüm markalar — pay/MoM tek seferde),
+  catalog `cached()` tek anahtar. Boş tablo → "Veri hazırlanıyor" (prod, backfill öncesi).
+
+### Hata yönetimi / dürüstlük
+
+- `_T` yoksa pay kolonu gizlenir; MoM önceki dönem yoksa "—". Kapsam her yerde "otomobil"
+  olarak yazılır (vehicle_stats'ın tüm-taşıt yeni_kayit'ıyla karışmasın — sayfa intro'su
+  ve Piyasa kartı etiketi bunu açıkça söyler; çapraz link: genel yeni-kayit sayfası ↔ bu sayfa).
+
+## Test
+
+- Ingest: fixture'la 58 marka kodu, PN eleme kanıtı, pin'li değer, sentinel, mevcutlar bozulmadan.
+- Frontend: tuik-brands 58 kayıt + 53 otomatik/3 override pinleri + fail-loud sayım;
+  sayfa (sıralama, pay, Diğer sonda, linkli/linksiz satırlar, boş durum); Piyasa kartı; sitemap.
+- Görsel checkpoint: sayfa (desktop+mobil) gerçek lokal veriyle.
