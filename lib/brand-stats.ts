@@ -7,6 +7,18 @@
 // `name`. Taban liste de artık statik 56 marka değil: snapshot'taki (son İKİ dönem)
 // TÜM gerçek marka adlarının birleşimi — bir markanın yalnız önceki dönemde satırı
 // varsa (bu ay 0) yine tabana girer (gerçek −%100 MoM sinyali korunur).
+//
+// v1.1 madde 2 (rev2, 2026-07-04): "Diğer"in TÜİK'in kendi toplulaştırma etiketi (_O)
+// olduğu doğrulanınca kullanıcı v1 davranışına dönülmesini istedi — "Diğer" brandRows'a
+// yine girmez (otherRow ayrı alanda), ama ekran onu en sonda ayrık satır olarak GÖSTERİR.
+// Değeri bütünlük toplamına (Σ+Diğer==_T) dahildir; pay paydası her zaman _T'dir.
+// 0-satır kuralından MUAFTIR: son dönemde satırı varsa değeri 0 olsa da üretilir.
+//
+// v1.1 madde 3: 0-satır kuralı. brandRows yalnız `value > 0 VEYA prev > 0` olan
+// markaları içerir — her iki dönemde de 0/yok olan marka tabana hiç girmez (56
+// sabit-satır pini kaldırıldı, satır sayısı dinamik). Bir markanın önceki dönemde
+// değeri olup bu dönem satırsız (0'a düşmüş) olması GÖRÜNÜR kalır — gerçek −%100
+// sinyalidir ve bilerek korunur.
 import type { BrandStatRow } from "@/lib/db";
 
 const TOTAL_NAME = "Toplam";
@@ -26,11 +38,13 @@ export type BrandStatsSummary = {
   period: number;
   total: number | null;
   totalMom: number | null;
-  /** Son İKİ dönemde (snapshot) görülen TÜM gerçek marka adları — Toplam/Diğer HARİÇ,
-   *  value DESC. Yalnız önceki dönemde satırı olup bu dönem satırsız kalan marka 0
-   *  ile temsil edilir (gerçek düşüş sinyali — bkz. modül dokümanı). */
+  /** Son İKİ dönemde (snapshot) görülen gerçek marka adları — Toplam/Diğer HARİÇ,
+   *  0-satır kuralıyla filtrelenmiş (value>0 VEYA prev>0 — v1.1 madde 3), value DESC.
+   *  Yalnız önceki dönemde satırı olup bu dönem satırsız kalan marka 0 ile temsil
+   *  edilir (gerçek düşüş sinyali korunur — bkz. modül dokümanı). */
   brandRows: RankedBrandRow[];
-  /** "Diğer" — akışta yoksa null. */
+  /** "Diğer" — akışta yoksa null. Ekran (v1.1 madde 2 rev2) onu tablonun en sonunda
+   *  ayrık, sıra numarasız satır olarak gösterir; 0-satır kuralından muaftır. */
   otherRow: RankedBrandRow | null;
   /** brandRows[0] — o ay hiç kaydı olan gerçek marka yoksa null. */
   leader: RankedBrandRow | null;
@@ -78,7 +92,14 @@ export function summarizeBrandStats(rows: BrandStatRow[]): BrandStatsSummary | n
   }
   const baseNames = [...codeByName.keys()].sort((a, b) => a.localeCompare(b, "tr"));
 
+  // 0-satır kuralı (v1.1 madde 3): value>0 VEYA prev>0 olmayan (her iki dönemde de
+  // 0/yok) marka tabana hiç girmez — bkz. modül dokümanı.
   const brandRows = baseNames
+    .filter((name) => {
+      const value = latestByName.get(name)?.value ?? 0;
+      const prev = prevByName.get(name) ?? 0;
+      return value > 0 || prev > 0;
+    })
     .map((name) => {
       const value = latestByName.get(name)?.value ?? 0;
       return { code: codeByName.get(name) ?? name, name, value, mom: momFor(name, value) };

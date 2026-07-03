@@ -113,9 +113,10 @@ CREATE TABLE brand_stats (
    ekran HER ZAMAN brand_name gösterir. Statik `lib/tuik-brand-names.ts` SİLİNİR.
    Bilinen risk (kabul): TÜİK ad yazımını değiştirirse seri bölünür — olursa ingest'te
    ad-override eklenir.
-2. **"Diğer" tabloda GİZLİ:** pay paydası `_T` kalır; dipnot: küçük hacimli markaların
-   TÜİK'te "Diğer" altında toplulaştırıldığı ve listelenmediği yazılır. Σ+_O==_T bütünlük
-   kontrolü veri katmanında sürer (%1 kuralı aynen).
+2. **"Diğer" satırı KALIR (2026-07-04 ikinci karar):** kullanıcı, etiketin TÜİK'in kendi
+   toplulaştırması olduğu doğrulanınca v1 davranışına dönülmesini istedi — "Diğer" tabloda
+   en sonda ayrık satır (payıyla); dipnot toplulaştırmayı açıklar. Σ+_O==_T bütünlük
+   kontrolü ve %1 kuralı aynen.
 3. **0-satır kuralı:** satır görünür ⇔ `value > 0 VEYA önceki dönem > 0` (−%100'e düşenler
    kalır — gerçek sinyal); her iki dönemde de 0/yok → gizli. Dipnot: "bu ay kaydı olmayan
    markalar listelenmez."

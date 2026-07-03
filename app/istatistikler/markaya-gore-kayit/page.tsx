@@ -134,6 +134,9 @@ export default async function Page() {
                     </td>
                   </tr>
                 ))}
+                {/* "Diğer" — TÜİK'in kendi toplulaştırma etiketi (MARKA boyutunda _O):
+                    v1'deki gibi en sonda ayrık satır, sıra numarasız. 0-satır kuralından
+                    MUAF — değeri 0 olsa da gösterilir (spec v1.1 madde 2, rev2 2026-07-04). */}
                 {summary.otherRow && (
                   <tr className="border-t-2 border-border text-muted-foreground">
                     <td className="py-1.5 pr-2">—</td>
@@ -160,8 +163,12 @@ export default async function Page() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            O ay hiç kaydı olmayan markalar 0 ile gösterilir — TÜİK yalnız kaydı yapılan
-            markaları yayımlar; tablo toplamının bütünlüğü ayrıca doğrulanır.
+            Küçük hacimli markalar TÜİK tarafından &quot;Diğer&quot; başlığı altında
+            toplulaştırılır ve tabloda tek satır olarak gösterilir.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Bu ay kaydı olmayan markalar listelenmez; yalnızca önceki ay kaydı olup bu ay
+            sıfıra düşen markalar 0 ile ve gerçek değişim yüzdesiyle gösterilmeye devam eder.
           </p>
           <p className="text-xs text-muted-foreground">
             Kaynak: TÜİK, Motorlu Kara Taşıtları · {formatPeriod(summary.period)}
