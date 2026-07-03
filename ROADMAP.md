@@ -1,7 +1,8 @@
 # Tramerli — Pazarlama / UX / SEO Yol Haritası
 
 Bu belge, tramerli.com'un pazarlama-, kullanıcı-deneyimi- ve SEO-odaklı optimizasyon
-çalışmasının yol haritasıdır. Tamamlanan işler bağlam için; **sıradakiler** aşağıda.
+çalışmasının yol haritasıdır. Yalnız **kalan işleri** listeler; tamamlananlar git geçmişinde
+ve `docs/superpowers/` spec/planlarında.
 
 Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/` altında.
 
@@ -15,7 +16,9 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 - **Konumlandırma guardrail:** Tramerli bir **değerleme/hesaplama** aracıdır, **tramer
   sorgulama** (plaka geçmişi) değil. "tramer sorgulama" gibi niyet-uyumsuz, yüksek-hacimli
   kelimeleri *köprü içerikle* yakala; ürünü o kelimeyle konumlandırma.
-- **Kaçın:** "araç değer kaybı (hukuki/tazminat)" kümesi — avukat siteleri ordusu, yanlış niyet.
+- **"Araç değer kaybı (hukuki/tazminat)" kümesi:** ürün bu kelimeyle KONUMLANMAZ; niyet
+  `/rehber/arac-deger-kaybi` köprü rehberiyle karşılanır (tazminat ≠ piyasa değeri ayrımı +
+  eksper yönlendirmesi). Diğer tüm sayfalarda "tazminat" kelimesi geçmez.
 - **Marka avantajı:** "tramerli" hem marka hem sıfat → title/H1'lerde çift okumalı kullan.
 - **Hedef SEO:** en büyük yapısal bahis programatik long-tail (`[marka] [model] [yıl] kaç para
   eder`) + niyet-isabetli orta kuyruk (`tramer kaydı aracı ne kadar düşürür`, `tramerli araç
@@ -28,59 +31,24 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 ---
 
-## ✅ Son tamamlananlar (bağlam)
-
-- **İl bazlı devir istatistikleri** — 81 il sayfası (/istatistikler/ikinci-el-devir/[il]) + hub'da iki modlu choropleth Türkiye haritası ([Devir sayısı | Aylık değişim], tık=seç kartı, arama + sıralanabilir tablo); veri: TÜİK REF_AREA il serileri (2010→bugün, aylık cron); sitemap +81 URL.
-- **Yaşa göre değer kaybı** — model leaf'inde grafik switch'i (Araç değer değişimi / Yaşa göre değer), marka hub'ında medyan eğrisi, ikon paylaşım butonları; Piyasa'da 4 yeni liste (araçlar/markalar × en düşük/en yüksek, [Oran|Tutar]+[1y-5y] switch'li, 500/25 sayfalama) + og kartları + covering index (0004, ~%18).
-- **TÜİK istatistik sayfaları (2026-07-02).** TÜİK SDMX ingest (`vehicle_stats` — aylık yeni
-  kayıt + devir, taşıt türü kırılımıyla) + `/istatistikler/[slug]` sayfaları (headline, MoM/YoY,
-  36 aylık sütun grafik, kırılım tablosu, Dataset JSON-LD) + `/bul` "Piyasa" çatısı (Araç Bulucu
-  preset'leri + istatistik kartları); sitemap'e eklendi. ODMD pazar özeti ertelendi — koşullu
-  listede kalıyor.
-- **Paylaş / Kaydet Faz B (2026-07-02).** Araç Bulucu'nun 4 preset'ine top-10 liste og görseli
-  + paylaşım eylemleri (`/bul/[slug]`); `/api/og` preset dalı — Faz A altyapısı üzerine.
-- **Paylaş / Kaydet Faz A (2026-07-02).** `/hesapla` sonucunda üç eylem (linki kopyala, PNG
-  indir, native paylaş) + kişiselleştirilmiş og:image (`t=tarih:değer` paramıyla) — Satori/
-  `ImageResponse` Worker'da (gerçek wasm) render ediliyor; link açılan sayfa aynı state'e
-  hidratlanır.
-- **Faz 2-C — Hub zenginleştirme (2026-07-02 denetimiyle doğrulandı).** Yıl + marka hub'larında
-  stat kutuları (min–max TSB aralığı, marka/model sayısı, dönem damgası), giriş metni, fiyatlı
-  model listesi (`HubModelList`), `/bul` çapraz linkleri, marka hub'ında ItemList JSON-LD ve
-  landing'de `BrowseByYear` ("Tümünü gör" katlanır marka çipleri). Plandaki Go summary uçları
-  yerine D1 `getYearSummary`/`getBrandSummary` + Workers Cache (6s TTL) — D1 geçişiyle teslim
-  edildi; `docs/superpowers/plans/2026-07-01-hub-zenginlestirme.md` kutucukları bu yüzden boş.
-- **Teknik iyileştirme turu (2026-07-02).** OG kartı + twitter card (statik, Paylaş/Kaydet'in
-  öncüsü); sitemap shard'larına TSB dönemi `lastModified`; React `cache()` ile istek-içi D1
-  memoizasyonu (leaf 19→6, hub 11→5 sorgu) + finder slug çözümü paralel; API girdi doğrulaması
-  (negatif tramer değer şişirmesi kapandı); güvenlik başlıkları; lint/typecheck/`check` kapıları.
-- **Araç Bulucu (`/bul`).** Menü hub'ı + 4 taranabilir preset (reel değerini koruyan/kaybeden,
-  en yüksek/düşük değerli). Backend `GET /catalog/search` (filtre + sort + offset sayfalama;
-  filtresiz preset'ler için in-memory cache, 24s güvenlik TTL'i, deploy'da tazelenir). Reel =
-  EVDS **genel TÜFE** deflatörü (`TP.GENENDEKS.T1`, 2003=100 sürekli seri; `TP.FG.J0` 2026 baz
-  revizyonunda donduğu için bu kullanılıyor). `cpi_index` tablosu + `cmd/fetchcpi` (günlük EVDS
-  workflow; yalnızca yeni ay yayınlanınca PR açar). ItemList JSON-LD, sitemap, header linki,
-  `/hesapla` sonuç sayfasından çapraz link. "Daha fazla göster" backend sayfalama (25'er).
-- **Perf.** `insurance_prices(period)` index (6M-satır seq-scan'i index-scan'e çevirdi) +
-  backend in-memory preset cache → reel sayfa ~2.79s'den sub-saniyeye.
-- Önceki fazlar (git geçmişinde): çekirdek SEO sayfaları, programmatic araç sayfaları,
-  kurumsal redesign, köprü/rehber içeriği (7 rehber), aylık değer-zaman grafiği, hesapla UX.
-
----
-
 ## 🔜 Sıradakiler (öncelik sırası)
 
 Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### 🟢 Yüksek öncelik
 
-*(şu an boş — sıradaki yüksek öncelik buraya)*
+- [ ] **İllere göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_KAYDI_YAPILAN_IL_V2`).** İl altyapısının
+      (harita, il sayfaları, province_stats) İKİNCİ metriği — ingest'e akış + metric='kayit'
+      satırları, mevcut harita/tabloya metrik boyutu. Altyapı hazır olduğundan en ucuz büyük iş.
+- [ ] **Markaya göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_MARKA_V2`).** "Türkiye'de en çok satan
+      markalar" — aylık marka sıralaması sayfası + Piyasa kartı; TSB marka sayfalarıyla çapraz
+      link (kayıt istatistiği ↔ değer listeleri). Yeni ingest akışı + tablo gerekir.
 
 ### 🟡 Değer var, orta efor
 
-- [ ] **Köprü rehberi `deger-kaybi-vs-piyasa-degeri`.** Tek kalan köprü rehberi; "hukuki/tazminat"
-      guardrail'ine değdiği için ertelenmişti. Katı niyet-ayrımı çerçevesi gerekir: **piyasa değeri
-      vs hukuki değer kaybı tazminatı** — Tramerli birincisini yapar, ikincisini *açıkça* yapmaz
-      ve avukata yönlendirir. Yapılınca kendi spec'ini alır.
+- [ ] **Yakıt cinsi / EV trendi (`DF_MOTORLU_KARA_TASIT_YAKIT_CINSI_V4` +
+      `DF_TASIT_KILOMETRE_OTOMOBIL_YAKIT_TUR_V1`).** "Türkiye'de elektrikli araç payı" zaman serisi sayfası —
+      güncel, haber-değerli SEO konusu; istatistik sayfası desenine oturur.
 
 - [ ] **"Değer kaybı" alt-hesaplayıcısı.** Km-bandı bilinçli (15k–160k); kazazede persona. Yeni
       niyet kümesi. Dürüstlük şart: "ön-tahmin, resmî değil; eksper tespiti gerekir." Mevcut TSB
@@ -97,6 +65,12 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
       "otomobil" serisi ve 2026 baz-revizyonu zincirleme çözümü doğrulanmalı (mevcut `TP.GENENDEKS.T1`
       genel; alt-kalem ayrı, doğrulanmadı). + programmatic `[marka]/[yıl]`-kırılımlı preset'ler.
 
+- [ ] **Niş TÜİK akışları (renk, silindir hacmi).** `OTOMOBIL_RENK` / `MOTOR_SILINDIR_HACIM` —
+      paylaşılabilir/eğlencelik içerik ("Türkiye'nin renk tercihi"); tekil sayfa, düşük efor ama
+      düşük arama hacmi. Fırsat buldukça.
+- [ ] **Trafik kaza istatistikleri kümesi (`DF_TRAFIK_KAZA_*`).** Veri mevcut ama değerleme
+      ürünüyle niyet bağı zayıf (güvenlik/haber niyeti); marka çapasını sulandırma riski.
+      Yalnız il sayfalarına küçük bir bağlam satırı olarak düşünülebilir — ayrı sayfa açılmaz.
 - [ ] **"Değer değişince haber ver."** TSB dönemi değişince e-posta/bildirim — geri-dönüş motoru.
       Opt-in, asla cevabı kilitleyen kapı değil. E-posta altyapısı gerektirir; gelir-modelsiz erken
       aşamada ağır — sonraya.
@@ -113,8 +87,10 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 
-- [x] **Kalan inline hex (landing).** `#C7D2E0` (Hero rozet) + `#B9C6D8` (Hero/ClosingCTA gövde)
-      → `--gold`/`--navy` token mantığıyla tokenize.
+- [ ] **Harita "veri yok" dolgusu** diverging-nötr grisinden ayrışsın + seçim kartı MoM rengi
+      harita nötr bandıyla (±%2) hizalansın (il-devir final review minörü).
+- [ ] **Marka age yolunda pairs-by-n cache katmanı** (düşük öncelik — sorgular ~70ms'ye indi).
+- [ ] **CSP nonce.**
 
 ---
 
