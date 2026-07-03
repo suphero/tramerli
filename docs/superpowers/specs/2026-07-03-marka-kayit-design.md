@@ -18,7 +18,13 @@
   auth'suz, aynı SDMX-JSON). Hangi kaynağın kullanıldığı status/log'da görünür. Bu karar tüm
   TÜİK akışları için geçerlidir (ayrı görev; marka planından bağımsız teslim edilir).
 
-## Eşleme kararı (kullanıcı sorusunun cevabı — D1 tablosu GEREKMEZ)
+## Eşleme kararı — GÜNCELLEME (2026-07-03): v1 MAPPING'SİZ
+
+Kullanıcı kararı: liste HAM TÜİK verisiyle çıkar (ad + değerler payload'dan; link yok).
+`lib/tuik-brands.ts`, TSB linkleri ve JEEP notu **ertelenen opsiyonel Faz 2**'dir — aşağıdaki
+eşleme analizi o faz için kayıttır, v1 kapsamında DEĞİLDİR.
+
+## Eşleme analizi (Faz 2 için kayıt — D1 tablosu GEREKMEZ)
 
 - Lokal TSB listesiyle ölçüldü: 56 markanın **53'ü** normalize ad eşleşmesiyle otomatik eşleşti.
   Elle override yalnız 3: `MERCEDES-BENZ→mercedes`, `DODGE→dodge-usa` (TSB adı "DODGE/USA"),
@@ -67,10 +73,8 @@ CREATE TABLE brand_stats (
 - Üst kartlar: toplam otomobil kaydı (`_T`, son ay + MoM) + lider marka.
 - **Sıralama tablosu (son ay):** sıra | marka | kayıt (formatNumber) | pay % (`değer/_T`,
   formatPercent) | MoM (formatSignedPercent) — 56 marka değer sırasına göre, `_O` "Diğer"
-  en sonda ayrık satır. Eşlenen markalar TSB hub'ına linkli (`/hesapla/{yıl}/{slug}` —
-  "değerini gör" niyet köprüsü), eşlenmeyenler düz metin. `note` alanı olan satırlarda link
-  yanında küçük gri açıklama (örn. JEEP → "(TSB: CHRYSLER)") — kullanıcı farklı başlıklı
-  hub'a ineceğini önceden görür.
+  en sonda ayrık satır. **v1: tüm satırlar linksiz ham TÜİK adı** (mapping Faz 2'de —
+  eklenirse eşlenen markalar TSB hub linki + `note` şeffaflığı kazanır).
 - Dataset JSON-LD (isAccessibleForFree; creator TÜİK); breadcrumb Ana sayfa→Piyasa→sayfa;
   sitemap +1; Piyasa istatistik alanına kart (mevcut desen: "MARKAYA GÖRE KAYIT · {dönem} /
   lider marka + değeri").
@@ -86,6 +90,6 @@ CREATE TABLE brand_stats (
 ## Test
 
 - Ingest: fixture'la 58 marka kodu, PN eleme kanıtı, pin'li değer, sentinel, mevcutlar bozulmadan.
-- Frontend: tuik-brands 58 kayıt + 53 otomatik/3 override pinleri + fail-loud sayım;
-  sayfa (sıralama, pay, Diğer sonda, linkli/linksiz satırlar, boş durum); Piyasa kartı; sitemap.
+- Frontend (v1): sayfa (sıralama, pay, Diğer sonda, boş durum — linksiz); Piyasa kartı; sitemap.
+  (tuik-brands testleri Faz 2 ile gelir.)
 - Görsel checkpoint: sayfa (desktop+mobil) gerçek lokal veriyle.
