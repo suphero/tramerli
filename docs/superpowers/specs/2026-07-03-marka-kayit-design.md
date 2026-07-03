@@ -21,8 +21,11 @@
 
 - Lokal TSB listesiyle ölçüldü: 56 markanın **53'ü** normalize ad eşleşmesiyle otomatik eşleşti.
   Elle override yalnız 3: `MERCEDES-BENZ→mercedes`, `DODGE→dodge-usa` (TSB adı "DODGE/USA"),
-  `JEEP→chrysler` (Cherokee/Wrangler/Compass TSB'de CHRYSLER altında — doğrulandı).
-- Statik `lib/tuik-brands.ts`: `{ code: string; name: string; tsbSlug: string | null }[]`
+  `JEEP→chrysler` — DİKKAT: JEEP ayrı bir markadır (Stellantis kardeşi), TSB kendi
+  şemsiyesinde CHRYSLER altında listeler (300C'lerle Jeep Avenger/Grand Cherokee aynı marka
+  kodunda — doğrulandı). Link korunur ama satırda şeffaflık notu gösterilir.
+- Statik `lib/tuik-brands.ts`: `{ code: string; name: string; tsbSlug: string | null; note?: string }[]`
+  (JEEP kaydında `note: "TSB'de CHRYSLER altında"`)
   (58 kayıt; `_T`/`_O` tsbSlug=null). Fixture'dan üreten tek seferlik komut + fail-loud test:
   TÜİK listeye marka eklerse test kırılır (sessiz kayma yok). Eşleşmeyen marka LİNKSİZ düz
   metin olarak listede kalır.
@@ -64,8 +67,9 @@ CREATE TABLE brand_stats (
 - **Sıralama tablosu (son ay):** sıra | marka | kayıt (formatNumber) | pay % (`değer/_T`,
   formatPercent) | MoM (formatSignedPercent) — 56 marka değer sırasına göre, `_O` "Diğer"
   en sonda ayrık satır. Eşlenen markalar TSB hub'ına linkli (`/hesapla/{yıl}/{slug}` —
-  "değerini gör" niyet köprüsü), eşlenmeyenler düz metin. JEEP→CHRYSLER linki not düşülür
-  (kullanıcı CHRYSLER hub'ına iner — modeller gerçekten orada).
+  "değerini gör" niyet köprüsü), eşlenmeyenler düz metin. `note` alanı olan satırlarda link
+  yanında küçük gri açıklama (örn. JEEP → "(TSB: CHRYSLER)") — kullanıcı farklı başlıklı
+  hub'a ineceğini önceden görür.
 - Dataset JSON-LD (isAccessibleForFree; creator TÜİK); breadcrumb Ana sayfa→Piyasa→sayfa;
   sitemap +1; Piyasa istatistik alanına kart (mevcut desen: "MARKAYA GÖRE KAYIT · {dönem} /
   lider marka + değeri").
