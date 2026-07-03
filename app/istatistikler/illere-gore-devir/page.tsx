@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ProvinceSection } from "@/components/ProvinceSection";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // D1'den canlı okunur (il kesiti cached 6s) — bkz. CLAUDE.md rendering modeli.
 export const dynamic = "force-dynamic";
@@ -11,12 +12,11 @@ const TITLE = "İllere Göre İkinci El Araç Devir İstatistikleri | Tramerli";
 const DESCRIPTION =
   "81 ilin aylık ikinci el araç devir (el değiştirme) sayıları — Türkiye haritası, il araması ve sıralanabilir tablo. TÜİK verisiyle aylık güncellenir.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: `${SITE_URL}/istatistikler/illere-gore-devir` },
-  openGraph: { title: TITLE, description: DESCRIPTION, siteName: SITE_NAME, locale: "tr_TR", type: "website" },
-};
+  path: "/istatistikler/illere-gore-devir",
+});
 
 export default async function Page() {
   // Async server bileşeni JSX'e gömme (bkz. [slug] sayfasındaki not) — doğrudan await.

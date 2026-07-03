@@ -3,13 +3,14 @@ import Link from "next/link";
 import { GUIDES } from "@/lib/guides";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: `Tramer ve Araç Değeri Rehberi | ${SITE_NAME}`,
   description:
     "Tramer nedir, nasıl sorgulanır, aracın değerini ne kadar düşürür? Tramerli rehberleriyle öğrenin; aracınızın güncel değerini ücretsiz hesaplayın.",
-  alternates: { canonical: "/rehber" },
-};
+  path: "/rehber",
+});
 
 export default function Page() {
   return (

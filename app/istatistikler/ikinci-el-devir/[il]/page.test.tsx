@@ -43,6 +43,13 @@ function ldScripts(container: HTMLElement): string[] {
 }
 
 describe("il sayfası — /istatistikler/ikinci-el-devir/[il]", () => {
+  it("generateMetadata: og:url matches canonical and og image is present", async () => {
+    const md = await generateMetadata({ params: Promise.resolve({ il: "ankara" }) });
+    expect(md.alternates?.canonical).toBe("/istatistikler/ikinci-el-devir/ankara");
+    expect(md.openGraph?.url).toBe("/istatistikler/ikinci-el-devir/ankara");
+    expect((md.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+  });
+
   it("renders h1, latest value, MoM, Türkiye payı, breadcrumb and cross-links for istanbul", async () => {
     const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
     render(ui);

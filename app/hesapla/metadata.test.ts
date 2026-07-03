@@ -8,4 +8,10 @@ describe("/hesapla metadata", () => {
     );
     expect(String(metadata.description)).toContain("güncel piyasa değerini");
   });
+
+  it("og:url matches canonical and og image is present", () => {
+    expect(metadata.alternates?.canonical).toBe("/hesapla");
+    expect(metadata.openGraph?.url).toBe("/hesapla");
+    expect((metadata.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+  });
 });

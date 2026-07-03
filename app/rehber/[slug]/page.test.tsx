@@ -21,6 +21,9 @@ describe("rehber/[slug] page", () => {
     const meta = await generateMetadata({ params: Promise.resolve({ slug: "tramer-sorgulama" }) });
     expect(meta.title).toContain("Tramer Kaydı Nasıl Sorgulanır?");
     expect(meta.alternates?.canonical).toBe("/rehber/tramer-sorgulama");
+    // Ahrefs: og set edilmeyince layout'un og:url'ü (ana sayfa) miras kalıyordu.
+    expect(meta.openGraph?.url).toBe("/rehber/tramer-sorgulama");
+    expect((meta.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
   });
 
   it("calls notFound for an unknown slug", async () => {

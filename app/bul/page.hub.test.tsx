@@ -9,12 +9,18 @@ vi.mock("@/lib/catalog", () => ({
   ]),
 }));
 
-import Page from "./page";
+import Page, { metadata } from "./page";
 import { getStatsSeries } from "@/lib/catalog";
 import { STAT_PAGES } from "@/lib/stats-pages";
 import { FINDER_PRESETS } from "@/lib/presets";
 
 describe("bul çatı hub'ı", () => {
+  it("metadata: og:url matches canonical and og image is present", () => {
+    expect(metadata.alternates?.canonical).toBe("/bul");
+    expect(metadata.openGraph?.url).toBe("/bul");
+    expect((metadata.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+  });
+
   it("renders both sections: Araç Bulucu listeleri + Türkiye oto istatistikleri", async () => {
     const ui = await Page();
     render(ui);

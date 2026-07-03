@@ -7,6 +7,7 @@ import { summarizeStats, type StatSummary } from "@/lib/stats";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // İstatistik kartları D1'den okunur (cached 6s) — sayfa canlı render edilir.
 export const dynamic = "force-dynamic";
@@ -38,12 +39,12 @@ const AXIS_BADGE_CLASS: Record<FinderAxis, string> = {
   yas: "bg-secondary text-primary",
 };
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: `Piyasa — Araç Listeleri ve Türkiye Oto İstatistikleri | ${SITE_NAME}`,
   description:
     "Araç piyasası tek çatıda: TSB değer verisiyle araç listeleri (değerini koruyan, en değerli…) ve TÜİK ile aylık yeni kayıt / ikinci el devir istatistikleri.",
-  alternates: { canonical: "/bul" },
-};
+  path: "/bul",
+});
 
 export default async function Page() {
   // Her metrik için son durum (veri yoksa bölüm gizlenir).

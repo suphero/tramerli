@@ -13,7 +13,14 @@ vi.mock("@/lib/catalog", () => ({
   }),
 }));
 
-import Page from "./page";
+import Page, { generateMetadata } from "./page";
+
+it("generateMetadata: og:url matches canonical and og image is present", async () => {
+  const md = await generateMetadata({ params: Promise.resolve({ year: "2020" }) });
+  expect(md.alternates?.canonical).toBe("/hesapla/2020");
+  expect(md.openGraph?.url).toBe("/hesapla/2020");
+  expect((md.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+});
 
 it("year hub lists brands linking to brand hubs", async () => {
   const ui = await Page({ params: Promise.resolve({ year: "2020" }) });

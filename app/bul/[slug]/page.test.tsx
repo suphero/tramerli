@@ -28,6 +28,8 @@ describe("bul preset page metadata", () => {
     });
     expect(md.title).toMatch(/Reel/i);
     expect(md.alternates?.canonical).toBe("/bul/reel-degerini-koruyan-araclar");
+    // Ahrefs invariant'ı: og:url her sayfada canonical ile aynı olmalı.
+    expect(md.openGraph?.url).toBe("/bul/reel-degerini-koruyan-araclar");
   });
   it("returns empty metadata for an unknown slug", async () => {
     const md = await generateMetadata({ params: Promise.resolve({ slug: "yok" }) });

@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { formatNumber, formatPercent, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // Veri canlı D1'den okunur (81 il × aylık TÜİK güncellemesi) — hub'la aynı model.
 export const dynamic = "force-dynamic";
@@ -24,18 +25,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     `${province.name} ilinde her ay el değiştiren (devri yapılan) araç sayıları — TÜİK Motorlu ` +
     `Kara Taşıtları verisiyle. ${province.name} ikinci el araç pazarının aylık nabzı ve Türkiye ` +
     `genelindeki payı.`;
-  return {
+  return pageMetadata({
     title,
     description,
-    alternates: { canonical: `/istatistikler/ikinci-el-devir/${il}` },
-    // Next merge openGraph'ı bütün değiştirir — kalıtım alanları elle taşınır.
-    openGraph: {
-      siteName: SITE_NAME,
-      locale: "tr_TR",
-      type: "website",
-      url: `/istatistikler/ikinci-el-devir/${il}`,
-    },
-  };
+    path: `/istatistikler/ikinci-el-devir/${il}`,
+  });
 }
 
 export default async function Page({ params }: { params: Params }) {

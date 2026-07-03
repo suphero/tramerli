@@ -7,10 +7,16 @@ vi.mock("@/components/ProvinceSection", () => ({
   )),
 }));
 
-import Page from "./page";
+import Page, { metadata } from "./page";
 import { ProvinceSection } from "@/components/ProvinceSection";
 
 describe("illere-gore-devir sayfası", () => {
+  it("metadata: canonical relative path, og:url matches, og image present", () => {
+    expect(metadata.alternates?.canonical).toBe("/istatistikler/illere-gore-devir");
+    expect(metadata.openGraph?.url).toBe("/istatistikler/illere-gore-devir");
+    expect((metadata.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+  });
+
   it("H1 + bölüm + çapraz linkler + Dataset JSON-LD render eder", async () => {
     const { container } = render(await Page());
     expect(

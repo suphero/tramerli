@@ -5,6 +5,7 @@ import { getCatalogBrands, getYearSummary } from "@/lib/catalog";
 import { formatCurrency, formatMonthYear } from "@/lib/format";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // Rendered dynamically on every request — data is read live from the backend.
 // The Cloudflare deploy uses a read-only static-assets cache that can't store
@@ -15,14 +16,11 @@ type Params = Promise<{ year: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { year } = await params;
-  const canonicalPath = `/hesapla/${year}`;
-  return {
+  return pageMetadata({
     title: `${year} Model Araçların Güncel Piyasa Değeri | ${SITE_NAME}`,
     description: `${year} model araçların güncel piyasa değerlerini marka bazında inceleyin. TSB kasko baz değeri ve tramer etkisi hesaba katılmıştır.`,
-    alternates: {
-      canonical: canonicalPath,
-    },
-  };
+    path: `/hesapla/${year}`,
+  });
 }
 
 export default async function Page({ params }: { params: Params }) {

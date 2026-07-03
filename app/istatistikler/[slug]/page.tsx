@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 // Veri canlı D1'den okunur (aylık TÜİK güncellemesi cron'la düşer).
 export const dynamic = "force-dynamic";
@@ -24,18 +25,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const page = getStatPage(slug);
   if (!page) return {};
-  return {
+  return pageMetadata({
     title: page.title,
     description: page.description,
-    alternates: { canonical: `/istatistikler/${slug}` },
-    // Next merge openGraph'ı bütün değiştirir — kalıtım alanları elle taşınır.
-    openGraph: {
-      siteName: SITE_NAME,
-      locale: "tr_TR",
-      type: "website",
-      url: `/istatistikler/${slug}`,
-    },
-  };
+    path: `/istatistikler/${slug}`,
+  });
 }
 
 export default async function Page({ params }: { params: Params }) {

@@ -30,6 +30,15 @@ function ldScripts(container: HTMLElement): string[] {
 }
 
 describe("istatistik sayfası", () => {
+  it("generateMetadata: og:url matches canonical and og image is present", async () => {
+    const md = await generateMetadata({ params: Promise.resolve({ slug: "yeni-kayit" }) });
+    expect(md.alternates?.canonical).toBe("/istatistikler/yeni-kayit");
+    expect(md.openGraph?.url).toBe("/istatistikler/yeni-kayit");
+    // Ahrefs "Open Graph tags incomplete": openGraph'ı images'sız set etmek
+    // dosya-konvansiyonu og:image'ı da düşürüyordu.
+    expect((md.openGraph?.images as { url: string }[])[0].url).toBeTruthy();
+  });
+
   it("renders h1, latest value, changes, source stamp and cross-link", async () => {
     const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
     render(ui);
