@@ -12,10 +12,11 @@
   (güncel, 257 dönem)**.
 - MARKA boyutu: **58 değer** = `_T` (Toplam) + `_O` (Diğer) + **56 gerçek marka**, TÜİK sayısal
   kodlarıyla (örn. `12640`=BMW, `13210`=BYD; TOGG/TESLA/NETA dahil — güncel liste).
-- **Kaynak notu:** SDMX servisi (nsiws) kesintideyken portal API
-  (`veriportali.tuik.gov.tr/api/tr/dataflows/{FLOW}/file/json`) aynı SDMX-JSON'ı auth'suz
-  veriyor. Üretim ingest'i RESMÎ SDMX endpoint'inde kalır (token'lı, dokümante); portal
-  yalnız probe/fixture kaynağı (meta.test=true taşıyor, iç API değişebilir).
+- **Kaynak kararı (kullanıcı, 2026-07-03 — "hatalı erişim istemiyorum"):** ingest ÇİFT
+  KAYNAKLI olur: birincil resmî SDMX (`nsiws`, token'lı); yanıt JSON değilse/parse edilemezse
+  otomatik **portal fallback** (`veriportali.tuik.gov.tr/api/tr/dataflows/{FLOW}+V1.0/file/json`,
+  auth'suz, aynı SDMX-JSON). Hangi kaynağın kullanıldığı status/log'da görünür. Bu karar tüm
+  TÜİK akışları için geçerlidir (ayrı görev; marka planından bağımsız teslim edilir).
 
 ## Eşleme kararı (kullanıcı sorusunun cevabı — D1 tablosu GEREKMEZ)
 
