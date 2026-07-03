@@ -44,7 +44,10 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
       parkta X adet") — değer kaybı anlatısının doğal tamamlayıcısı.
 - [ ] **Markaya göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_MARKA_V2`).** "Türkiye'de en çok satan
       markalar" — aylık marka sıralaması sayfası + Piyasa kartı; TSB marka sayfalarıyla çapraz
-      link (kayıt istatistiği ↔ değer listeleri). Yeni ingest akışı + tablo gerekir.
+      link. Eşleme kararı (2026-07-03): D1 tablosu DEĞİL, statik `lib/tuik-brands.ts`
+      (normalize + elle override + eşleşmeyen linksiz; fail-loud test) — il haritası NE eşleme
+      deseni. Probe TÜİK kesintisi nedeniyle bekliyor; açılınca dataflow + `CL_MARKA` codelist
+      ikilisiyle yapılacak. Yeni ingest akışı + `brand_stats` tablosu gerekir.
 
 ### 🟡 Değer var, orta efor
 
@@ -99,6 +102,9 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 - [ ] **Harita "veri yok" dolgusu** diverging-nötr grisinden ayrışsın + seçim kartı MoM rengi
       harita nötr bandıyla (±%2) hizalansın (il-devir final review minörü).
 - [ ] **Marka age yolunda pairs-by-n cache katmanı** (düşük öncelik — sorgular ~70ms'ye indi).
+- [ ] **Ingest artımlı çekim (`startPeriod`).** Günlük cron 5 akışın tüm tarihini (~10MB)
+      indirip 56k satırı yeniden yazıyor; `?startPeriod=` son 2-3 ayla ~%99 küçültür. Backfill
+      `/all` yolunda kalır. Acil değil — resmî dokümanla doğrulandı (2026-07-03).
 - [ ] **CSP nonce.**
 
 ---
