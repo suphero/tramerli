@@ -125,7 +125,7 @@ export function ProvinceExplorer({
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("kayit")} className="py-1.5 text-right">
-                <button type="button" aria-label="Kayda göre sırala" className={headerBtn} onClick={() => toggleSort("kayit")}>
+                <button type="button" aria-label="Kayıt kolonuna göre sırala" className={headerBtn} onClick={() => toggleSort("kayit")}>
                   Kayıt
                 </button>
               </th>

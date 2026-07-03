@@ -115,7 +115,7 @@ describe("ProvinceExplorer", () => {
 
   it("clicking 'Kayıt' sorts by kayit desc (nulls last), second click reverses", () => {
     const { container } = renderExplorer();
-    const kayitBtn = tableScope(container).getByRole("button", { name: "Kayda göre sırala" });
+    const kayitBtn = tableScope(container).getByRole("button", { name: "Kayıt kolonuna göre sırala" });
     const kayitTh = kayitBtn.closest("th")!;
 
     fireEvent.click(kayitBtn);
@@ -185,7 +185,7 @@ describe("ProvinceExplorer — kayıt/park verisi yokken degrade", () => {
   it("Kayıt ve Likidite kolon başlıkları yine görünür; hücreler '—'", () => {
     render(<ProvinceExplorer metrics={{ devir }} rows={rowsWithoutKayitPark} />);
 
-    expect(screen.getByRole("button", { name: "Kayda göre sırala" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kayıt kolonuna göre sırala" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Likiditeye göre sırala" })).toBeInTheDocument();
 
     const istanbulRow = screen.getByRole("link", { name: "İstanbul" }).closest("tr")!;

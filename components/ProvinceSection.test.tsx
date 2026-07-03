@@ -80,7 +80,7 @@ describe("ProvinceSection", () => {
     // Kayıt verisi hiç gelmediğinden haritanın metrik seçicisinde Kayıt butonu
     // yok (TurkeyMap kuralı); tablo başlığı artık ayrı aria-label taşır.
     expect(screen.queryByRole("button", { name: "Kayıt" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Kayda göre sırala" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kayıt kolonuna göre sırala" })).toBeInTheDocument();
   });
 
   it("park farklı dönemde: likidite tüm satırlarda null, devir/kayit yine dolu", async () => {
