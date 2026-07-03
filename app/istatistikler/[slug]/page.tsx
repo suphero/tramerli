@@ -148,6 +148,20 @@ export default async function Page({ params }: { params: Params }) {
         </Link>
       )}
 
+      {/* Yalnız yeni-kayit hub'ında — marka kırılımı bu sayfaya (toplam taşıt) özel, diğer
+          istatistik sayfalarına eklenmez (illere-gore-devir link kartı deseninin eşi). */}
+      {slug === "yeni-kayit" && (
+        <Link
+          href="/istatistikler/markaya-gore-kayit"
+          className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+        >
+          <p className="font-semibold text-foreground">Markalara göre kayıt →</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Yeni otomobil kayıtlarının markalara göre sıralaması ve payları.
+          </p>
+        </Link>
+      )}
+
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p className="text-muted-foreground">
           Bu sayfa piyasa hacmini gösterir; belirli bir aracın değerini merak ediyorsanız:
