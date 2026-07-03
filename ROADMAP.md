@@ -37,10 +37,7 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 
 ### 🟢 Yüksek öncelik
 
-- [ ] **"Kaydı silinen araçlar" sayfası — veri ZATEN D1'de.** `kayit_silinen` metriği
-      vehicle_stats'ta güncel duruyor (KAYDI_V1 akışından ingest ediliyor) ama sayfası yok.
-      STAT_PAGES'e üçüncü kayıt: "Türkiye'de trafikten çekilen/hurdaya ayrılan araç sayısı" —
-      mevcut istatistik şablonuyla ~saatlik iş, en yüksek getiri/emek.
+
 - [ ] **İllere göre yeni kayıt + likidite modu (`KAYDI_YAPILAN_IL_V2` + `ILLER_V3`).** İl
       altyapısının ikinci ve üçüncü metriği tek işte: ingest'e kayıt-il akışı + il park
       büyüklüğü (`ILLER_V3`); haritaya `[Devir | Değişim | Likidite]` modu (likidite =
