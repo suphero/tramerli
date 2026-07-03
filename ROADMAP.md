@@ -38,11 +38,7 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 ### 🟢 Yüksek öncelik
 
 
-- [ ] **İllere göre yeni kayıt + likidite modu (`KAYDI_YAPILAN_IL_V2` + `ILLER_V3`).** İl
-      altyapısının ikinci ve üçüncü metriği tek işte: ingest'e kayıt-il akışı + il park
-      büyüklüğü (`ILLER_V3`); haritaya `[Devir | Değişim | Likidite]` modu (likidite =
-      devir ÷ park — "hangi ilde pazar dönüyor", kimsede olmayan karşılaştırma) ve il
-      sayfalarına "parkın %X'i bu ay el değiştirdi" satırı. Altyapı hazır, en ucuz büyük iş.
+
 - [ ] **Araç parkının yaş dağılımı (`MODEL_YIL_V2`).** "Türkiye'de ortalama araç yaşı" sayfası
       (gerçek arama niyeti) + yaşa göre değer kaybı sayfalarına park bağlamı ("2015 model
       parkta X adet") — değer kaybı anlatısının doğal tamamlayıcısı.
