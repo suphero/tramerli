@@ -54,6 +54,24 @@ it("caps the sibling-model list and links to the brand hub when a brand has many
   expect(screen.getByRole("link", { name: /tüm modeller/i })).toHaveAttribute("href", "/hesapla/2020/bmw");
 });
 
+// Ahrefs: 1.156 sayfa "tek dofollow iç link" — kardeş listesi hep listenin İLK
+// 18'ini gösterince linkler kataloğun başında yoğunlaşıyordu. Pencere mevcut
+// modelin etrafından alınırsa her model komşularından da link alır ve iç
+// linkler tüm kataloğa dağılır.
+it("sibling links form a window around the current model, not the list head", async () => {
+  const many = Array.from({ length: 205 }, (_, i) => ({ code: 1000 + i, name: `MODEL ${i}`, slug: `model-${i}` }));
+  many[100] = { code: 520, name: "520I", slug: "520i" }; // current vehicle mid-list
+  vi.mocked(catalog.getCatalogModels).mockResolvedValueOnce(many);
+
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
+  render(ui);
+
+  const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+  expect(hrefs).toContain("/hesapla/2020/bmw/model-99");   // immediate neighbours
+  expect(hrefs).toContain("/hesapla/2020/bmw/model-101");
+  expect(hrefs).not.toContain("/hesapla/2020/bmw/model-1"); // not the list head
+});
+
 it("clamps t params dated before the vehicle year before hydrating the calculator", async () => {
   const ui = await Page({
     params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }),
@@ -62,6 +80,42 @@ it("clamps t params dated before the vehicle year before hydrating the calculato
   render(ui);
   const props = vi.mocked(VehicleCalculator).mock.calls.at(-1)?.[0];
   expect(props?.initialTramers).toEqual([{ date: "2024-01-01", amount: 10000 }]);
+});
+
+// Ahrefs: "Title too long" — the old "… Kaç Para Eder? Güncel Tramerli Değeri | Tramerli"
+// tail pushed every leaf title past 60 chars and repeated the brand name. The compact
+// form mirrors the site-wide "kaç para eder?" voice (H1 and /hesapla heading).
+it("generateMetadata builds the compact Kaç Para Eder? title without the redundant tail", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({}),
+  });
+  expect(md.title).toBe("2020 BMW 320i Kaç Para Eder? | Tramerli");
+  // Ahrefs: "Meta description too long" — the tail is tightened and ends with a CTA.
+  expect(md.description).toBe(
+    "2020 BMW 320i güncel piyasa değeri ₺1.650.000. TSB kasko bazlı, tramer etkili değeri ücretsiz hesaplayın."
+  );
+});
+
+// Ahrefs: "Structured data has schema.org validation error" — `priceValidFrom` is not a
+// schema.org property (Offer has validFrom/priceValidUntil). Product also needs brand +
+// image for rich results.
+it("Product JSON-LD is schema.org-valid: validFrom, brand and image — no priceValidFrom", async () => {
+  const ui = await Page({ params: Promise.resolve({ year: "2020", brand: "bmw", model: "520i" }), searchParams: Promise.resolve({}) });
+  const { container } = render(ui);
+  const scripts = Array.from(container.querySelectorAll('script[type="application/ld+json"]'))
+    .map((s) => JSON.parse(s.textContent!));
+  const product = scripts.find((d) => d["@type"] === "Product");
+  expect(product).toBeDefined();
+  expect(product.offers.validFrom).toBe("2026-06-01");
+  expect(product.offers.priceValidUntil).toBe("2026-07-01");
+  expect(product.offers).not.toHaveProperty("priceValidFrom");
+  expect(product.brand).toEqual({ "@type": "Brand", name: "BMW" });
+  expect(product.image).toContain("/api/og?year=2020&brand=bmw&model=520i");
 });
 
 it("generateMetadata sets the dynamic og image for the vehicle", async () => {

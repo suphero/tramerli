@@ -43,8 +43,8 @@ export async function generateMetadata(
   const qs = serializeTramerParams(parseTramerParams(sp.t));
   const ogUrl = `/api/og?year=${year}&brand=${v.brand.slug}&model=${v.model.slug}${qs ? `&${qs}` : ""}`;
   return {
-    title: `${year} ${v.brand.name} ${v.model.name} Kaç Para Eder? Güncel Tramerli Değeri | ${SITE_NAME}`,
-    description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko baz alınarak hesaplanan tramer etkili araç değeri.`,
+    title: `${year} ${v.brand.name} ${v.model.name} Kaç Para Eder? | ${SITE_NAME}`,
+    description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko bazlı, tramer etkili değeri ücretsiz hesaplayın.`,
     alternates: {
       canonical: canonicalPath, // canonical TEMİZ kalır — t taşınmaz
     },
@@ -86,7 +86,21 @@ export default async function Page({ params, searchParams }: { params: Params; s
   ]);
 
   const siblingModels = catalogModels.filter((m) => m.slug !== v.model.slug);
-  const shownSiblings = siblingModels.slice(0, MAX_SIBLING_MODELS);
+  // Pencere mevcut modelin ETRAFINDAN alınır, listenin başından değil: her
+  // model komşularından link alır ve iç linkler tüm kataloğa dağılır (aksi
+  // hâlde 19.+ sıradaki modeller yalnız hub'dan tek link alıyordu).
+  const idx = catalogModels.findIndex((m) => m.slug === v.model.slug);
+  const windowStart = Math.max(
+    0,
+    Math.min(
+      (idx < 0 ? 0 : idx) - Math.floor(MAX_SIBLING_MODELS / 2),
+      catalogModels.length - (MAX_SIBLING_MODELS + 1),
+    ),
+  );
+  const shownSiblings = catalogModels
+    .slice(windowStart, windowStart + MAX_SIBLING_MODELS + 1)
+    .filter((m) => m.slug !== v.model.slug)
+    .slice(0, MAX_SIBLING_MODELS);
   const hasMoreSiblings = siblingModels.length > shownSiblings.length;
 
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
@@ -97,13 +111,19 @@ export default async function Page({ params, searchParams }: { params: Params; s
     name: `${v.year} ${v.brand.name} ${v.model.name}`,
     description: `${v.year} ${v.brand.name} ${v.model.name} güncel piyasa değeri`,
     url: `${SITE_URL}${canonicalPath}`,
+    image: `${SITE_URL}/api/og?year=${v.year}&brand=${v.brand.slug}&model=${v.model.slug}`,
+    brand: { "@type": "Brand", name: v.brand.name },
     offers: {
       "@type": "Offer",
       price: v.current_price,
       priceCurrency: "TRY",
-      priceValidFrom: v.price_valid_from,
+      // schema.org'da Offer'ın `priceValidFrom` diye bir property'si yok —
+      // geçerlilik başlangıcı `validFrom` ile ifade edilir (Ahrefs bunu her
+      // leaf sayfada validation error olarak işaretliyordu).
+      validFrom: v.price_valid_from,
       priceValidUntil: v.price_valid_to,
       availability: "https://schema.org/InStock",
+      url: `${SITE_URL}${canonicalPath}`,
     },
   };
 
