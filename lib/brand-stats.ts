@@ -2,7 +2,7 @@
 // sayfanın/hub kartının ihtiyaç duyduğu şekle çevirir — D1'e dokunmaz, testte
 // D1 kurulumu gerekmez (bkz. lib/stats.ts summarizeStats aynı ailede).
 import type { BrandStatRow } from "@/lib/db";
-import { brandName } from "@/lib/tuik-brand-names";
+import { brandName, TUIK_BRAND_NAMES } from "@/lib/tuik-brand-names";
 
 const TOTAL_CODE = "_T";
 const OTHER_CODE = "_O";
@@ -18,11 +18,14 @@ export type BrandStatsSummary = {
   period: number;
   total: number | null;
   totalMom: number | null;
-  /** 56 marka, value DESC — _T ve _O HARİÇ. */
+  /** Her zaman TUIK_BRAND_NAMES'in 56 gerçek markası (∪ snapshot'taki bilinmeyen
+   *  kodlar), value DESC — _T ve _O HARİÇ. Snapshot'ta satırı olmayan marka 0
+   *  ile temsil edilir: TÜİK yalnız kaydı yapılan markaları yayımlar, 0-kayıt
+   *  ay "eksik veri" değil gerçek 0'dır (kontrolör doğrulaması: Σ+_O == _T tam). */
   brandRows: RankedBrandRow[];
   /** "_O" (Diğer) — akışta yoksa null. */
   otherRow: RankedBrandRow | null;
-  /** brandRows[0] — akışta gerçek marka yoksa null. */
+  /** brandRows[0] — o ay hiç kaydı olan gerçek marka yoksa null. */
   leader: RankedBrandRow | null;
   /** %1 bütünlük kuralı geçtiyse true — false ise pay kolonu render edilmemeli. */
   showShare: boolean;
@@ -58,15 +61,35 @@ export function summarizeBrandStats(rows: BrandStatRow[]): BrandStatsSummary | n
   const total = totalRow ? totalRow.value : null;
   const totalMom = totalRow ? momFor(totalRow.code, totalRow.value) : null;
 
-  const brandRows = latestRows
-    .filter((r) => r.code !== TOTAL_CODE && r.code !== OTHER_CODE)
-    .map(toRanked)
+  // Satır tabanı: statik listenin 56 gerçek markası ∪ snapshot'taki bilinmeyen
+  // kodlar (TÜİK yeni marka eklerse satır elenmez). Snapshot'ta olmayan marka
+  // value=0 alır; MoM önceki dönemden gelir — önceki ayda değeri varsa gerçek
+  // −%100 düşüş, o da yoksa null ("—"). 0'lılar value DESC ile doğal dibe iner
+  // (sort stabil, taban alfabetik olduğundan eşit değerler ada göre kalır).
+  const latestByCode = new Map(latestRows.map((r) => [r.code, r.value]));
+  const baseCodes = TUIK_BRAND_NAMES
+    .filter((b) => b.code !== TOTAL_CODE && b.code !== OTHER_CODE)
+    .map((b) => b.code);
+  const known = new Set(baseCodes);
+  for (const r of latestRows) {
+    if (r.code !== TOTAL_CODE && r.code !== OTHER_CODE && !known.has(r.code)) {
+      known.add(r.code);
+      baseCodes.push(r.code);
+    }
+  }
+  const brandRows = baseCodes
+    .map((code) => {
+      const value = latestByCode.get(code) ?? 0;
+      return { code, name: brandName(code), value, mom: momFor(code, value) };
+    })
     .sort((a, b) => b.value - a.value);
 
   const otherSrc = latestRows.find((r) => r.code === OTHER_CODE);
   const otherRow = otherSrc ? toRanked(otherSrc) : null;
 
-  const leader = brandRows[0] ?? null;
+  // 0-dolgu tabanı yüzünden brandRows asla boş değil — lider yalnız gerçek
+  // kayıt varsa anlamlı (0'lı lider /bul kartında yanıltıcı olurdu).
+  const leader = brandRows[0] && brandRows[0].value > 0 ? brandRows[0] : null;
 
   let showShare = false;
   if (total !== null && total > 0) {

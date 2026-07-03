@@ -160,6 +160,10 @@ export default async function Page() {
           </div>
 
           <p className="text-xs text-muted-foreground">
+            O ay hiç kaydı olmayan markalar 0 ile gösterilir — TÜİK yalnız kaydı yapılan
+            markaları yayımlar; tablo toplamının bütünlüğü ayrıca doğrulanır.
+          </p>
+          <p className="text-xs text-muted-foreground">
             Kaynak: TÜİK, Motorlu Kara Taşıtları · {formatPeriod(summary.period)}
           </p>
         </>

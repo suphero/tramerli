@@ -70,6 +70,34 @@ describe("markaya-gore-kayit sayfası", () => {
     expect(within(table).queryByText("Toplam")).not.toBeInTheDocument();
   });
 
+  it("eksiksizlik: tablo her zaman tam 56 marka satırı + Diğer (0'lılar dahil, pinli)", async () => {
+    render(await Page());
+    const table = screen.getByRole("table");
+    // 1 başlık satırı + 56 marka + 1 Diğer = 58.
+    expect(within(table).getAllByRole("row")).toHaveLength(58);
+  });
+
+  it("snapshot'ta olmayan marka 0 ile ve dipte gösterilir (MoM '—')", async () => {
+    render(await Page());
+    const table = screen.getByRole("table");
+    // TOGG mock snapshot'ta yok → 0-dolgu satırı.
+    const toggRow = within(table).getByText("TOGG").closest("tr") as HTMLElement;
+    const cells = within(toggRow).getAllByRole("cell");
+    expect(cells[2].textContent).toBe("0"); // kayıt
+    expect(cells[4].textContent).toBe("—"); // MoM: iki dönemde de satırı yok
+    // Dipte: 0'lı TOGG satırı, değerli BMW satırından sonra gelir.
+    const rows = within(table).getAllByRole("row");
+    const idxOf = (name: string) => rows.findIndex((r) => within(r).queryByText(name) !== null);
+    expect(idxOf("TOGG")).toBeGreaterThan(idxOf("BMW"));
+    // Diğer yine en sonda (son veri satırı).
+    expect(idxOf("Diğer")).toBe(rows.length - 1);
+  });
+
+  it("tablo altında 0-kayıt açıklama notu render edilir", async () => {
+    render(await Page());
+    expect(screen.getByText(/hiç kaydı olmayan markalar 0 ile gösterilir/i)).toBeInTheDocument();
+  });
+
   it("pay kolonu bütünlük kuralı DEVREDEyken render edilir (Σ+Diğer == _T)", async () => {
     render(await Page());
     const table = screen.getByRole("table");
