@@ -63,21 +63,20 @@ describe("markaya-gore-kayit sayfası", () => {
     expect(screen.getAllByText(formatNumber(160)).length).toBeGreaterThan(0);
   });
 
-  it("tablo: markalar değere göre DESC sıralanır, Diğer en sonda ayrık, Toplam satır değil", async () => {
+  it("tablo: markalar değere göre DESC sıralanır, Diğer tabloda YOK (v1.1 madde 2), Toplam satır değil", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    const names = within(table)
-      .getAllByText(/^(FORD|BMW|Diğer)$/)
-      .map((el) => el.textContent);
-    expect(names).toEqual(["FORD", "BMW", "Diğer"]);
+    const names = within(table).getAllByText(/^(FORD|BMW)$/).map((el) => el.textContent);
+    expect(names).toEqual(["FORD", "BMW"]);
+    expect(within(table).queryByText("Diğer")).not.toBeInTheDocument();
     expect(within(table).queryByText("Toplam")).not.toBeInTheDocument();
   });
 
-  it("eksiksizlik (v1.1, isim-anahtarlı): tablo snapshot'ta görülen TÜM markaları gösterir — statik liste yok", async () => {
+  it("eksiksizlik (v1.1, isim-anahtarlı): tablo snapshot'ta görülen gerçek markaları gösterir, Diğer hariç — statik liste yok", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    // 1 başlık satırı + FORD + BMW + TOGG (0-dolgu) + 1 Diğer = 5.
-    expect(within(table).getAllByRole("row")).toHaveLength(5);
+    // 1 başlık satırı + FORD + BMW + TOGG (0-dolgu) = 4 (Diğer artık ayrı satır değil).
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
   });
 
   it("önceki dönemde vardı, bu dönem satırsız marka 0 ile ve dipte gösterilir (gerçek −%100 MoM)", async () => {
@@ -88,17 +87,22 @@ describe("markaya-gore-kayit sayfası", () => {
     const cells = within(toggRow).getAllByRole("cell");
     expect(cells[2].textContent).toBe("0"); // kayıt
     expect(cells[4].textContent).toBe(formatSignedPercent(-1)); // gerçek −%100, "—" değil
-    // Dipte: 0'lı TOGG satırı, değerli BMW satırından sonra gelir.
+    // Dipte: 0'lı TOGG satırı, değerli BMW satırından sonra gelir (son veri satırı).
     const rows = within(table).getAllByRole("row");
     const idxOf = (name: string) => rows.findIndex((r) => within(r).queryByText(name) !== null);
     expect(idxOf("TOGG")).toBeGreaterThan(idxOf("BMW"));
-    // Diğer yine en sonda (son veri satırı).
-    expect(idxOf("Diğer")).toBe(rows.length - 1);
+    expect(idxOf("TOGG")).toBe(rows.length - 1);
   });
 
-  it("tablo altında 0-kayıt açıklama notu render edilir", async () => {
+  it("Diğer dipnotu: küçük hacimli markaların toplulaştırıldığı ve listelenmediği açıklanır", async () => {
     render(await Page());
-    expect(screen.getByText(/hiç kaydı olmayan markalar 0 ile gösterilir/i)).toBeInTheDocument();
+    expect(screen.getByText(/"Diğer".*toplulaştırılır/i)).toBeInTheDocument();
+    expect(screen.getByText(/ayrı satır olarak listelenmez/i)).toBeInTheDocument();
+  });
+
+  it("0-satır kuralı dipnotu: bu ay kaydı olmayan markalar listelenmez", async () => {
+    render(await Page());
+    expect(screen.getByText(/bu ay kaydı olmayan markalar listelenmez/i)).toBeInTheDocument();
   });
 
   it("pay kolonu bütünlük kuralı DEVREDEyken render edilir (Σ+Diğer == _T)", async () => {
@@ -142,6 +146,20 @@ describe("markaya-gore-kayit sayfası", () => {
     expect(dataset.isAccessibleForFree).toBe(true);
     expect((dataset.creator as { name: string }).name).toContain("TÜİK");
     expect(dataset.license).toBeUndefined();
+  });
+
+  it("v1.1 madde 1: marka adı DOĞRUDAN snapshot'tan gelir — statik eşleme/çeviri yok", async () => {
+    // Gerçek dünyada olmayan uydurma bir ad kullanılır: eğer statik bir
+    // lib/tuik-brand-names.ts eşlemesi devrede olsaydı bu ad ya değişir ya da
+    // düşerdi. Ham haliyle görünmesi, ekranın rows.name'e sadık kaldığını kanıtlar.
+    vi.mocked(getBrandStatsSnapshot).mockResolvedValueOnce([
+      { name: "Toplam", code: "_T", period: 202605, value: 300 },
+      { name: "TESTMARKA-XYZ", code: "77777", period: 202605, value: 100 },
+      { name: "BMW", code: "12640", period: 202605, value: 200 }, // lider (kart TESTMARKA-XYZ'yi de basmasın diye)
+    ]);
+    render(await Page());
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("TESTMARKA-XYZ")).toBeInTheDocument();
   });
 
   it("genel yeni-kayıt sayfasına çapraz link render eder", async () => {

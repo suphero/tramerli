@@ -134,34 +134,17 @@ export default async function Page() {
                     </td>
                   </tr>
                 ))}
-                {summary.otherRow && (
-                  <tr className="border-t-2 border-border text-muted-foreground">
-                    <td className="py-1.5 pr-2">—</td>
-                    <td className="py-1.5 font-medium">{summary.otherRow.name}</td>
-                    <td className="py-1.5 text-right tabular-nums">{formatNumber(summary.otherRow.value)}</td>
-                    {summary.showShare && (
-                      <td className="py-1.5 text-right tabular-nums">
-                        {summary.total !== null ? formatPercent(summary.otherRow.value / summary.total) : "—"}
-                      </td>
-                    )}
-                    <td className="py-1.5 text-right tabular-nums">
-                      {summary.otherRow.mom !== null ? (
-                        <span className={summary.otherRow.mom < 0 ? "text-destructive" : "text-[#1F7A54]"}>
-                          {formatSignedPercent(summary.otherRow.mom)}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            O ay hiç kaydı olmayan markalar 0 ile gösterilir — TÜİK yalnız kaydı yapılan
-            markaları yayımlar; tablo toplamının bütünlüğü ayrıca doğrulanır.
+            Küçük hacimli markalar TÜİK tarafından &quot;Diğer&quot; başlığı altında
+            toplulaştırılır ve ayrı satır olarak listelenmez; payı hesaba yine de dahildir.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Bu ay kaydı olmayan markalar listelenmez; yalnızca önceki ay kaydı olup bu ay
+            sıfıra düşen markalar 0 ile ve gerçek değişim yüzdesiyle gösterilmeye devam eder.
           </p>
           <p className="text-xs text-muted-foreground">
             Kaynak: TÜİK, Motorlu Kara Taşıtları · {formatPeriod(summary.period)}

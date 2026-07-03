@@ -71,6 +71,75 @@ describe("summarizeBrandStats", () => {
     });
   });
 
+  describe("v1.1 madde 2: Diğer HER ZAMAN brandRows'un dışında, ayrı alanda", () => {
+    it("Diğer brandRows'a hiç girmez — otherRow'da kalır, pay paydası yine _T", () => {
+      const rows: BrandStatRow[] = [
+        { name: "Toplam", code: "_T", period: 202605, value: 330 },
+        { name: "FORD", code: "16750", period: 202605, value: 160 },
+        { name: "BMW", code: "12640", period: 202605, value: 120 },
+        { name: "Diğer", code: "_O", period: 202605, value: 50 },
+      ];
+      const s = summarizeBrandStats(rows)!;
+      expect(s.brandRows.some((r) => r.name === "Diğer")).toBe(false);
+      expect(s.otherRow).toEqual({ code: "_O", name: "Diğer", value: 50, mom: null });
+      // Bütünlük toplamı Diğer'i içermeye devam eder (paydan gizli olsa da hesaba dahil).
+      expect(s.showShare).toBe(true);
+    });
+  });
+
+  describe("v1.1 madde 3: 0-satır kuralı — görünür ⇔ value>0 VEYA prev>0", () => {
+    it("her iki dönemde de 0/yok olan marka tabana HİÇ girmez (TOGG gibi tek-dönemli düşüşten farklı)", () => {
+      const rows: BrandStatRow[] = [
+        { name: "Toplam", code: "_T", period: 202605, value: 330 },
+        { name: "FORD", code: "16750", period: 202605, value: 160 },
+        { name: "BMW", code: "12640", period: 202605, value: 120 },
+        { name: "Diğer", code: "_O", period: 202605, value: 50 },
+        // ZERO: bu dönem açıkça 0, önceki dönemde hiç satırı yok — her iki dönemde de 0/yok.
+        { name: "ZERO", code: "99999", period: 202605, value: 0 },
+      ];
+      const s = summarizeBrandStats(rows)!;
+      expect(s.brandRows.some((r) => r.name === "ZERO")).toBe(false);
+      expect(s.brandRows.map((r) => r.name)).toEqual(["FORD", "BMW"]);
+    });
+
+    it("her iki dönemde de AÇIKÇA 0 olan marka (iki satır, ikisi de value=0) tabana girmez", () => {
+      const rows: BrandStatRow[] = [
+        { name: "Toplam", code: "_T", period: 202605, value: 330 },
+        { name: "FORD", code: "16750", period: 202605, value: 160 },
+        { name: "BMW", code: "12640", period: 202605, value: 120 },
+        { name: "Diğer", code: "_O", period: 202605, value: 50 },
+        { name: "ZERO", code: "99999", period: 202605, value: 0 },
+        { name: "ZERO", code: "99999", period: 202604, value: 0 },
+      ];
+      const s = summarizeBrandStats(rows)!;
+      expect(s.brandRows.some((r) => r.name === "ZERO")).toBe(false);
+    });
+
+    it("−%100'e düşen marka (prev>0, bu dönem 0) GÖRÜNÜR kalır — gerçek düşüş sinyali", () => {
+      const rows: BrandStatRow[] = [
+        { name: "Toplam", code: "_T", period: 202605, value: 330 },
+        { name: "FORD", code: "16750", period: 202605, value: 160 },
+        { name: "BMW", code: "12640", period: 202605, value: 120 },
+        { name: "Diğer", code: "_O", period: 202605, value: 50 },
+        { name: "TOGG", code: "33430", period: 202604, value: 200 },
+      ];
+      const s = summarizeBrandStats(rows)!;
+      const togg = s.brandRows.find((r) => r.name === "TOGG")!;
+      expect(togg).toEqual({ code: "33430", name: "TOGG", value: 0, mom: -1 });
+    });
+
+    it("bu dönem 0, önceki dönem de 0 (açık satırlarla) → leader hesabı etkilenmez, boş taban yine leader null üretir", () => {
+      const s = summarizeBrandStats([
+        { name: "Toplam", code: "_T", period: 202605, value: 0 },
+        { name: "Diğer", code: "_O", period: 202605, value: 0 },
+        { name: "ZERO", code: "99999", period: 202605, value: 0 },
+        { name: "ZERO", code: "99999", period: 202604, value: 0 },
+      ])!;
+      expect(s.brandRows).toHaveLength(0);
+      expect(s.leader).toBeNull();
+    });
+  });
+
   it("total + totalMom bir önceki dönemden hesaplanır (Toplam adıyla eşleştirilir)", () => {
     const rows: BrandStatRow[] = [
       { name: "Toplam", code: "_T", period: 202604, value: 300 },
