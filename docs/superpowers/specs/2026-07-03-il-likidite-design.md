@@ -12,9 +12,10 @@
   dilimli (mevcut eleme kuralı), 2005-01 → **2025-12 (≈5 ay geride)**.
 - `DF_MOTORLU_KARA_TASIT_ILLER_V3` → metric **`park`** (il park stoku): REF_AREA 82, aylık,
   U_MKTS, UNIT {PN, PT} → PN, AY yalnız tekil 12 ay, 2005-01 → **2025-12**.
-- Devir (mevcut): 2026-05'e güncel. **Sonuç:** kayıt/park bayat olabilir → UI'da mod-başına
-  dönem damgası ZORUNLU; kayıt haritada MOD OLMAZ (yıllık bağlam olarak sunulur), TÜİK aylık
-  ritme dönerse mod olarak açmak tek satır.
+- **DÜZELTME (Task 1 bulgusu, fixture'dan doğrulandı):** İlk probe TIME_PERIOD listesini
+  kronolojik sanıp son dönemi 2025-12 okudu; liste sırasızmış. İki akış da gerçekte
+  **2026-05'e güncel** (257 dönem) — devirle aynı tazelik. Tazelik kademesi İPTAL:
+  kayıt haritada TAM MOD olur, likidite pay/payda aynı dönemdendir (bileşik damga gerekmez).
 
 ## Plan A — Ingest (tramelri-ingest; migration GEREKMEZ — tablo metrik-boyutlu)
 
@@ -38,28 +39,29 @@
   (eski anahtar değişir; cache doğal tazelenir). Yeni: `getProvinceYearTotal(code, metric="kayit")`
   → son TAKVİM yılının 12 ay toplamı + o yıl (il sayfası bağlam bloğu; tek sorgu SUM).
 
-### Harita: Likidite modu
-- `TurkeyMap` üçüncü mod: **[Devir sayısı | Aylık değişim | Likidite]**.
-  Likidite = `devir[code] / park[code]` (park>0; yoksa "veri yok"). Props genelleşir:
-  `parkData?: Record<string, number>` + `stamps: { devir: string; park?: string }`
-  (biçim: `formatPeriod`). Park verisi yoksa Likidite butonu görünmez.
-- Renk: likidite tek-yön skala (quantile 5, mevcut navy ailesi); legend `formatPercent`
-  1 basamak (örn. %1,8 – %2,4). Seçim kartında likidite satırı: "Parkın %X'i el değiştirdi".
-- **Dönem damgası:** switch'in hemen altında aktif modun kaynağı:
-  Devir/Değişim → `Devir · {Mayıs 2026}`; Likidite → `Devir {Mayıs 2026} ÷ Park {Aralık 2025}`.
-- Hub tablosuna 4. sıralanabilir kolon: **Likidite** (formatPercent; park yoksa "—").
+### Harita: metrik + görünüm yapısı (tazelik düzeltmesiyle genişledi)
+- **Metrik seçici:** `[Devir | Kayıt | Likidite]`; **ikincil toggle:** `[Sayı | Aylık değişim]`
+  yalnız Devir/Kayıt'ta görünür (Likidite tek görünüm). Props genelleşir: metrik başına
+  `{ data, prevData? }` + `parkData` likidite için; tek dönem damgası switch altında
+  (`{Mayıs 2026}` — üç metrik de aynı dönemden; ayrışırsa metrik başına damga).
+- Likidite = `devir[code] / park[code]` (park>0; yoksa "veri yok"); tek-yön quantile 5 skala,
+  legend `formatPercent` 1 basamak; seçim kartında "Parkın %X'i el değiştirdi".
+- Kayıt modu devirle aynı skalalar/davranış. Park verisi yoksa Likidite butonu görünmez;
+  kayıt verisi yoksa Kayıt butonu görünmez (degrade).
+- Hub tablosuna kolonlar: **Kayıt** ve **Likidite** (ikisi de sıralanabilir; veri yoksa "—").
 
 ### İl sayfası bağlam blokları
-- Mevcut seri/pay bloğunun altına iki satırlık "park & kayıt" kutusu:
-  - `Park büyüklüğü: {formatNumber(park)} taşıt ({formatPeriod(parkPeriod)}) — bu ay parkın
-    %X'i el değiştirdi.` (X = il devir son ay ÷ park; park dönemi damgalı)
-  - `{yıl} yılında {il}'de trafiğe {formatNumber(toplam)} yeni araç kaydoldu.`
-    (getProvinceYearTotal; kayıt verisi yıl-bazlı sunulur, aylık tazelik İDDİA EDİLMEZ)
+- Mevcut seri/pay bloğunun altına "kayıt & park" kutusu (hepsi güncel aylık veri):
+  - `Bu ay {il}'de trafiğe {formatNumber(kayit)} yeni araç kaydoldu.` (+ MoM %)
+  - `Park büyüklüğü: {formatNumber(park)} taşıt — bu ay parkın %X'i el değiştirdi.`
+    (X = devir ÷ park, aynı dönem)
   - Veri yoksa ilgili satır gizlenir; blok tamamen boşsa render edilmez.
+  - `getProvinceYearTotal` İPTAL (yıllık bağlam yerine güncel aylık satırlar).
 
 ### Hata yönetimi / dürüstlük
-- Her gösterimde kaynağın kendi dönemi yazılır; farklı dönemli metrikler tek damga altında
-  birleştirilmez. Likidite payda dönemi ≠ pay dönemi olduğu sürece bileşik damga kullanılır.
+- Her gösterimde dönem damgası yazılır. Metrikler ayrışırsa (bir akış geç yayımlanırsa)
+  metrik başına damga gösterilir ve likidite yalnız İKİ metrik AYNI dönemdeyse hesaplanır
+  (değilse buton gizlenir) — dürüstlük kuralı koddadır, varsayım değil.
 - park=0 ya da eksik il → likidite "veri yok" (NEUTRAL_FILL ayrışması roadmap'teki
   teknik-temizlik maddesiyle birlikte ele alınabilir).
 
