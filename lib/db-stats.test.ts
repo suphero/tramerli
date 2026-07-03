@@ -4,7 +4,7 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
   .join("\n");
 
@@ -45,11 +45,11 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('park', 'TR100', 202604, 9000), ('park', 'TR100', 202605, 9100),
       ('park', 'TR510', 202604, 4000), ('park', 'TR510', 202605, 4050),
       ('park', 'TR310', 202604, 2000), ('park', 'TR310', 202605, 2050);
-    INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
-      ('kayit_marka', '_T', 202604, 300), ('kayit_marka', '12640', 202604, 100),
-      ('kayit_marka', '16750', 202604, 150), ('kayit_marka', '_O', 202604, 50),
-      ('kayit_marka', '_T', 202605, 330), ('kayit_marka', '12640', 202605, 120),
-      ('kayit_marka', '16750', 202605, 160), ('kayit_marka', '_O', 202605, 50);
+    INSERT INTO brand_stats (metric, brand_name, brand_code, period, value) VALUES
+      ('kayit_marka', 'Toplam', '_T', 202604, 300), ('kayit_marka', 'BMW', '12640', 202604, 100),
+      ('kayit_marka', 'FORD', '16750', 202604, 150), ('kayit_marka', 'Diğer', '_O', 202604, 50),
+      ('kayit_marka', 'Toplam', '_T', 202605, 330), ('kayit_marka', 'BMW', '12640', 202605, 120),
+      ('kayit_marka', 'FORD', '16750', 202605, 160), ('kayit_marka', 'Diğer', '_O', 202605, 50);
   `);
 }
 
@@ -257,17 +257,17 @@ describe("province_stats sorguları", () => {
 });
 
 describe("brand_stats sorguları", () => {
-  it("brandStatsSnapshot: son İKİ dönemin tüm satırları, period DESC + brand_code ASC", async () => {
+  it("brandStatsSnapshot: son İKİ dönemin tüm satırları, period DESC + brand_name ASC", async () => {
     const rows = await db.brandStatsSnapshot(D1 as never);
     expect(rows).toEqual([
-      { code: "12640", period: 202605, value: 120 },
-      { code: "16750", period: 202605, value: 160 },
-      { code: "_O", period: 202605, value: 50 },
-      { code: "_T", period: 202605, value: 330 },
-      { code: "12640", period: 202604, value: 100 },
-      { code: "16750", period: 202604, value: 150 },
-      { code: "_O", period: 202604, value: 50 },
-      { code: "_T", period: 202604, value: 300 },
+      { name: "BMW", code: "12640", period: 202605, value: 120 },
+      { name: "Diğer", code: "_O", period: 202605, value: 50 },
+      { name: "FORD", code: "16750", period: 202605, value: 160 },
+      { name: "Toplam", code: "_T", period: 202605, value: 330 },
+      { name: "BMW", code: "12640", period: 202604, value: 100 },
+      { name: "Diğer", code: "_O", period: 202604, value: 50 },
+      { name: "FORD", code: "16750", period: 202604, value: 150 },
+      { name: "Toplam", code: "_T", period: 202604, value: 300 },
     ]);
   });
 
@@ -276,19 +276,19 @@ describe("brand_stats sorguları", () => {
     beforeEach(() => {
       single = makeTestD1(schema, (s: ReturnType<typeof makeTestD1>["_sqlite"]) => {
         s.exec(`
-          INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
-            ('kayit_marka', '_T', 202605, 90),
-            ('kayit_marka', '12640', 202605, 60),
-            ('kayit_marka', '_O', 202605, 30);
+          INSERT INTO brand_stats (metric, brand_name, brand_code, period, value) VALUES
+            ('kayit_marka', 'Toplam', '_T', 202605, 90),
+            ('kayit_marka', 'BMW', '12640', 202605, 60),
+            ('kayit_marka', 'Diğer', '_O', 202605, 30);
         `);
       });
     });
     it("brandStatsSnapshot: yalnız o dönemin satırları döner", async () => {
       const rows = await db.brandStatsSnapshot(single as never);
       expect(rows).toEqual([
-        { code: "12640", period: 202605, value: 60 },
-        { code: "_O", period: 202605, value: 30 },
-        { code: "_T", period: 202605, value: 90 },
+        { name: "BMW", code: "12640", period: 202605, value: 60 },
+        { name: "Diğer", code: "_O", period: 202605, value: 30 },
+        { name: "Toplam", code: "_T", period: 202605, value: 90 },
       ]);
     });
   });

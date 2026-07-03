@@ -8,10 +8,10 @@ vi.mock("@/lib/catalog", () => ({
     { period: 202605, value: 159623 },
   ]),
   getBrandStatsSnapshot: vi.fn().mockResolvedValue([
-    { code: "_T", period: 202605, value: 330 },
-    { code: "16750", period: 202605, value: 160 }, // FORD — lider
-    { code: "12640", period: 202605, value: 120 }, // BMW
-    { code: "_O", period: 202605, value: 50 },
+    { name: "Toplam", code: "_T", period: 202605, value: 330 },
+    { name: "FORD", code: "16750", period: 202605, value: 160 }, // lider
+    { name: "BMW", code: "12640", period: 202605, value: 120 },
+    { name: "Diğer", code: "_O", period: 202605, value: 50 },
   ]),
 }));
 

@@ -315,7 +315,11 @@ export async function provinceSnapshot(db: D1Database, metric: string = "devir")
   return results;
 }
 
-export type BrandStatRow = { code: string; period: number; value: number };
+// v1.1 (spec "v1.1 Revizyonu" madde 1): brand_stats'ın adları artık VERİDEN gelir
+// (statik lib/tuik-brand-names.ts silindi) — brand_name PK'nın parçası ve NOT NULL,
+// brand_code yalnız bilgi amaçlı (NULL olabilir). `name` alanı ekranın HER ZAMAN
+// gösterdiği ham TÜİK etiketidir.
+export type BrandStatRow = { name: string; code: string | null; period: number; value: number };
 
 const BRAND_STATS_METRIC = "kayit_marka";
 
@@ -332,9 +336,9 @@ export async function brandStatsSnapshot(db: D1Database): Promise<BrandStatRow[]
   const periods = periodRows.map((r) => r.period);
   const placeholders = periods.map(() => "?").join(", ");
   const { results } = await db
-    .prepare(`SELECT brand_code AS code, period, value FROM brand_stats
+    .prepare(`SELECT brand_name AS name, brand_code AS code, period, value FROM brand_stats
               WHERE metric = ? AND period IN (${placeholders})
-              ORDER BY period DESC, brand_code ASC`)
+              ORDER BY period DESC, brand_name ASC`)
     .bind(BRAND_STATS_METRIC, ...periods).all<BrandStatRow>();
   return results;
 }

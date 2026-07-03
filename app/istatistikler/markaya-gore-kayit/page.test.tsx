@@ -7,14 +7,17 @@ import { formatNumber, formatPercent, formatSignedPercent } from "@/lib/format";
 // hoisted olduğundan array literal doğrudan factory içinde tanımlanır.
 vi.mock("@/lib/catalog", () => ({
   getBrandStatsSnapshot: vi.fn().mockResolvedValue([
-    { code: "_T", period: 202605, value: 330 },
-    { code: "16750", period: 202605, value: 160 }, // FORD — lider
-    { code: "12640", period: 202605, value: 120 }, // BMW
-    { code: "_O", period: 202605, value: 50 }, // Diğer
-    { code: "_T", period: 202604, value: 300 },
-    { code: "16750", period: 202604, value: 150 },
-    { code: "12640", period: 202604, value: 100 },
-    { code: "_O", period: 202604, value: 50 },
+    { name: "Toplam", code: "_T", period: 202605, value: 330 },
+    { name: "FORD", code: "16750", period: 202605, value: 160 }, // lider
+    { name: "BMW", code: "12640", period: 202605, value: 120 },
+    { name: "Diğer", code: "_O", period: 202605, value: 50 },
+    { name: "Toplam", code: "_T", period: 202604, value: 300 },
+    { name: "FORD", code: "16750", period: 202604, value: 150 },
+    { name: "BMW", code: "12640", period: 202604, value: 100 },
+    { name: "Diğer", code: "_O", period: 202604, value: 50 },
+    // TOGG: önceki dönemde satırı var, bu dönem yok — 0-dolgu + gerçek −%100 MoM sinyali
+    // (isim-anahtarlı taban: statik liste yok, yalnız snapshot'ta görülen adlar).
+    { name: "TOGG", code: "33430", period: 202604, value: 200 },
   ]),
 }));
 
@@ -70,21 +73,21 @@ describe("markaya-gore-kayit sayfası", () => {
     expect(within(table).queryByText("Toplam")).not.toBeInTheDocument();
   });
 
-  it("eksiksizlik: tablo her zaman tam 56 marka satırı + Diğer (0'lılar dahil, pinli)", async () => {
+  it("eksiksizlik (v1.1, isim-anahtarlı): tablo snapshot'ta görülen TÜM markaları gösterir — statik liste yok", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    // 1 başlık satırı + 56 marka + 1 Diğer = 58.
-    expect(within(table).getAllByRole("row")).toHaveLength(58);
+    // 1 başlık satırı + FORD + BMW + TOGG (0-dolgu) + 1 Diğer = 5.
+    expect(within(table).getAllByRole("row")).toHaveLength(5);
   });
 
-  it("snapshot'ta olmayan marka 0 ile ve dipte gösterilir (MoM '—')", async () => {
+  it("önceki dönemde vardı, bu dönem satırsız marka 0 ile ve dipte gösterilir (gerçek −%100 MoM)", async () => {
     render(await Page());
     const table = screen.getByRole("table");
-    // TOGG mock snapshot'ta yok → 0-dolgu satırı.
+    // TOGG: yalnız 202604'te satırı var, 202605'te yok → 0-dolgu, gerçek düşüş sinyali.
     const toggRow = within(table).getByText("TOGG").closest("tr") as HTMLElement;
     const cells = within(toggRow).getAllByRole("cell");
     expect(cells[2].textContent).toBe("0"); // kayıt
-    expect(cells[4].textContent).toBe("—"); // MoM: iki dönemde de satırı yok
+    expect(cells[4].textContent).toBe(formatSignedPercent(-1)); // gerçek −%100, "—" değil
     // Dipte: 0'lı TOGG satırı, değerli BMW satırından sonra gelir.
     const rows = within(table).getAllByRole("row");
     const idxOf = (name: string) => rows.findIndex((r) => within(r).queryByText(name) !== null);
@@ -108,10 +111,10 @@ describe("markaya-gore-kayit sayfası", () => {
 
   it("pay kolonu bütünlük kuralı DEVRE DIŞIYKEN (>%1 sapma) tamamen gizlenir", async () => {
     vi.mocked(getBrandStatsSnapshot).mockResolvedValueOnce([
-      { code: "_T", period: 202605, value: 1000 }, // satır toplamı (160+120+50=330) çok uzak
-      { code: "16750", period: 202605, value: 160 },
-      { code: "12640", period: 202605, value: 120 },
-      { code: "_O", period: 202605, value: 50 },
+      { name: "Toplam", code: "_T", period: 202605, value: 1000 }, // satır toplamı (160+120+50=330) çok uzak
+      { name: "FORD", code: "16750", period: 202605, value: 160 },
+      { name: "BMW", code: "12640", period: 202605, value: 120 },
+      { name: "Diğer", code: "_O", period: 202605, value: 50 },
     ]);
     render(await Page());
     const table = screen.getByRole("table");

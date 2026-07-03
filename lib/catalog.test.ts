@@ -5,7 +5,7 @@ import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import { getVehicle, getCatalogBrands, getCatalogYears, getBrandStatsSnapshot } from "./catalog";
 import * as svc from "@/lib/catalog-service";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
   .join("\n");
 function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
@@ -70,14 +70,14 @@ describe("catalog client", () => {
 
   it("getBrandStatsSnapshot reads brand_stats via the db layer (cached() passthrough under vitest)", async () => {
     testDb._sqlite.exec(`
-      INSERT INTO brand_stats (metric, brand_code, period, value) VALUES
-        ('kayit_marka', '_T', 202605, 300), ('kayit_marka', '12640', 202605, 250), ('kayit_marka', '_O', 202605, 50);
+      INSERT INTO brand_stats (metric, brand_name, brand_code, period, value) VALUES
+        ('kayit_marka', 'Toplam', '_T', 202605, 300), ('kayit_marka', 'BMW', '12640', 202605, 250), ('kayit_marka', 'Diğer', '_O', 202605, 50);
     `);
     const rows = await getBrandStatsSnapshot();
     expect(rows).toEqual([
-      { code: "12640", period: 202605, value: 250 },
-      { code: "_O", period: 202605, value: 50 },
-      { code: "_T", period: 202605, value: 300 },
+      { name: "BMW", code: "12640", period: 202605, value: 250 },
+      { name: "Diğer", code: "_O", period: 202605, value: 50 },
+      { name: "Toplam", code: "_T", period: 202605, value: 300 },
     ]);
   });
 
