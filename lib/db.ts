@@ -282,35 +282,36 @@ export async function vehicleStatsBreakdown(
 
 export type ProvinceStatRow = { code: string; period: number; value: number };
 
-/** İlin TÜİK devir serisi (metric sabit 'devir'), period ASC. */
-export async function provinceSeries(db: D1Database, code: string): Promise<StatPoint[]> {
+/** İlin TÜİK serisi (metric: 'devir' | 'kayit' | 'park', varsayılan 'devir'), period ASC. */
+export async function provinceSeries(db: D1Database, code: string, metric: string = "devir"): Promise<StatPoint[]> {
   const { results } = await db
-    .prepare("SELECT period, value FROM province_stats WHERE metric = 'devir' AND province_code = ? ORDER BY period ASC")
-    .bind(code).all<StatPoint>();
+    .prepare("SELECT period, value FROM province_stats WHERE metric = ? AND province_code = ? ORDER BY period ASC")
+    .bind(metric, code).all<StatPoint>();
   return results;
 }
 
-/** province_stats'taki 'devir' serisinin en güncel dönemi; veri yoksa null. */
-export async function provinceLatestPeriod(db: D1Database): Promise<number | null> {
-  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM province_stats WHERE metric = 'devir'");
+/** province_stats'taki verilen metriğin (varsayılan 'devir') en güncel dönemi; veri yoksa null. */
+export async function provinceLatestPeriod(db: D1Database, metric: string = "devir"): Promise<number | null> {
+  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM province_stats WHERE metric = ?", metric);
   return p > 0 ? p : null;
 }
 
 /** Son İKİ dönemin (max + bir önceki DISTINCT period) tüm il satırları — harita
- *  hub'ının mutlak/değişim modları için tek kesit. Yalnız bir dönem varsa yalnızca
- *  o dönem döner (değişim modu üst katmanda gizlenir). */
-export async function provinceSnapshot(db: D1Database): Promise<ProvinceStatRow[]> {
+ *  hub'ının mutlak/değişim modları için tek kesit, verilen metriğe (varsayılan
+ *  'devir') filtreli. Yalnız bir dönem varsa yalnızca o dönem döner (değişim
+ *  modu üst katmanda gizlenir). */
+export async function provinceSnapshot(db: D1Database, metric: string = "devir"): Promise<ProvinceStatRow[]> {
   const { results: periodRows } = await db
-    .prepare("SELECT DISTINCT period FROM province_stats WHERE metric = 'devir' ORDER BY period DESC LIMIT 2")
-    .all<{ period: number }>();
+    .prepare("SELECT DISTINCT period FROM province_stats WHERE metric = ? ORDER BY period DESC LIMIT 2")
+    .bind(metric).all<{ period: number }>();
   if (periodRows.length === 0) return [];
   const periods = periodRows.map((r) => r.period);
   const placeholders = periods.map(() => "?").join(", ");
   const { results } = await db
     .prepare(`SELECT province_code AS code, period, value FROM province_stats
-              WHERE metric = 'devir' AND period IN (${placeholders})
+              WHERE metric = ? AND period IN (${placeholders})
               ORDER BY period DESC, province_code ASC`)
-    .bind(...periods).all<ProvinceStatRow>();
+    .bind(metric, ...periods).all<ProvinceStatRow>();
   return results;
 }
 

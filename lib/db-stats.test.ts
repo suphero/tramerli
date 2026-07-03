@@ -37,6 +37,14 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('devir', 'TR100', 202603, 1000), ('devir', 'TR100', 202604, 1100), ('devir', 'TR100', 202605, 1200),
       ('devir', 'TR510', 202603, 500),  ('devir', 'TR510', 202604, 550),  ('devir', 'TR510', 202605, 600),
       ('devir', 'TR310', 202603, 300),  ('devir', 'TR310', 202604, 330),  ('devir', 'TR310', 202605, 360);
+    INSERT INTO province_stats (metric, province_code, period, value) VALUES
+      ('kayit', 'TR100', 202604, 40), ('kayit', 'TR100', 202605, 45),
+      ('kayit', 'TR510', 202604, 20), ('kayit', 'TR510', 202605, 22),
+      ('kayit', 'TR310', 202604, 10), ('kayit', 'TR310', 202605, 12);
+    INSERT INTO province_stats (metric, province_code, period, value) VALUES
+      ('park', 'TR100', 202604, 9000), ('park', 'TR100', 202605, 9100),
+      ('park', 'TR510', 202604, 4000), ('park', 'TR510', 202605, 4050),
+      ('park', 'TR310', 202604, 2000), ('park', 'TR310', 202605, 2050);
   `);
 }
 
@@ -154,6 +162,56 @@ describe("province_stats sorguları", () => {
       { code: "TR310", period: 202604, value: 330 },
       { code: "TR510", period: 202604, value: 550 },
     ]);
+  });
+
+  describe("metric parametresi (kayit/park)", () => {
+    it("provinceSeries: metric='kayit' serisi period ASC, devir'den bağımsız", async () => {
+      const rows = await db.provinceSeries(D1 as never, "TR100", "kayit");
+      expect(rows).toEqual([
+        { period: 202604, value: 40 },
+        { period: 202605, value: 45 },
+      ]);
+    });
+    it("provinceSeries: metric filtresi sızdırmaz — devir sorgusu kayit satırı döndürmez", async () => {
+      const devir = await db.provinceSeries(D1 as never, "TR100", "devir");
+      const kayit = await db.provinceSeries(D1 as never, "TR100", "kayit");
+      // kayit değerleri (40/45) devir sonucunda hiç yok; period sayısı da farklı (3 vs 2).
+      expect(devir).toHaveLength(3);
+      expect(devir.some((r) => kayit.some((k) => k.value === r.value))).toBe(false);
+    });
+    it("provinceSeries: metric argümanı verilmezse varsayılan 'devir' — geriye uyumlu", async () => {
+      const withDefault = await db.provinceSeries(D1 as never, "TR100");
+      const explicit = await db.provinceSeries(D1 as never, "TR100", "devir");
+      expect(withDefault).toEqual(explicit);
+      expect(withDefault).toEqual([
+        { period: 202603, value: 1000 },
+        { period: 202604, value: 1100 },
+        { period: 202605, value: 1200 },
+      ]);
+    });
+    it("provinceLatestPeriod: metric='park' son dönem", async () => {
+      expect(await db.provinceLatestPeriod(D1 as never, "park")).toBe(202605);
+    });
+    it("provinceLatestPeriod: metric argümanı verilmezse varsayılan 'devir' — geriye uyumlu", async () => {
+      expect(await db.provinceLatestPeriod(D1 as never)).toBe(await db.provinceLatestPeriod(D1 as never, "devir"));
+    });
+    it("provinceSnapshot: metric='park' yalnız park satırlarını döner, kayit sızdırmaz", async () => {
+      const rows = await db.provinceSnapshot(D1 as never, "park");
+      expect(rows).toEqual([
+        { code: "TR100", period: 202605, value: 9100 },
+        { code: "TR310", period: 202605, value: 2050 },
+        { code: "TR510", period: 202605, value: 4050 },
+        { code: "TR100", period: 202604, value: 9000 },
+        { code: "TR310", period: 202604, value: 2000 },
+        { code: "TR510", period: 202604, value: 4000 },
+      ]);
+      expect(rows.some((r) => r.value === 40 || r.value === 45)).toBe(false);
+    });
+    it("provinceSnapshot: metric argümanı verilmezse varsayılan 'devir' — geriye uyumlu", async () => {
+      const withDefault = await db.provinceSnapshot(D1 as never);
+      const explicit = await db.provinceSnapshot(D1 as never, "devir");
+      expect(withDefault).toEqual(explicit);
+    });
   });
 
   describe("tek dönem varken", () => {
