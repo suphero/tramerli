@@ -299,7 +299,7 @@ export function TurkeyMap({
               <p className="mt-1 text-sm text-muted-foreground">Veri yok</p>
             ) : (
               <p className="mt-1 text-sm text-foreground">
-                Parkın {formatPercent(visibleLikidite)}&apos;i el değiştirdi
+                Aylık devir oranı {formatPercent(visibleLikidite)} (devir ÷ park)
               </p>
             )
           ) : visibleValue === undefined ? (

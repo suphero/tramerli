@@ -100,11 +100,11 @@ describe("il sayfası — /istatistikler/ikinci-el-devir/[il]", () => {
       const ui = await Page({ params: Promise.resolve({ il: "istanbul" }) });
       render(ui);
       expect(
-        screen.getByText(/Bu ay İstanbul'de trafiğe 8\.800 yeni araç kaydoldu\./)
+        screen.getByText(/Bu ay İstanbul ilinde trafiğe 8\.800 yeni araç kaydoldu\./)
       ).toBeInTheDocument();
       expect(screen.getByText(/önceki aya göre \+%10,00/)).toBeInTheDocument();
       expect(
-        screen.getByText(/Park büyüklüğü: 500\.000 taşıt — bu ay parkın %3'i el değiştirdi\./)
+        screen.getByText(/Park büyüklüğü: 500\.000 taşıt · aylık devir oranı %3 \(devir ÷ park\)\./)
       ).toBeInTheDocument();
     });
 

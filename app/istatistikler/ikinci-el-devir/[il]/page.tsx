@@ -135,15 +135,15 @@ export default async function Page({ params }: { params: Params }) {
             <div className="rounded-xl border border-border bg-card p-4 space-y-1.5 text-sm text-foreground">
               {kayitSon && (
                 <p>
-                  Bu ay {province.name}&apos;de trafiğe {formatNumber(kayitSon.value)} yeni araç kaydoldu.
+                  Bu ay {province.name} ilinde trafiğe {formatNumber(kayitSon.value)} yeni araç kaydoldu.
                   {kayitMom !== null && ` (önceki aya göre ${formatSignedPercent(kayitMom)})`}
                   {kayitSon.period !== latest.period && ` (${formatPeriod(kayitSon.period)})`}
                 </p>
               )}
               {showParkRow && parkSon && (
                 <p>
-                  Park büyüklüğü: {formatNumber(parkSon.value)} taşıt — bu ay parkın{" "}
-                  {formatPercent(latest.value / parkSon.value)}&apos;i el değiştirdi.
+                  Park büyüklüğü: {formatNumber(parkSon.value)} taşıt · aylık devir oranı{" "}
+                  {formatPercent(latest.value / parkSon.value)} (devir ÷ park).
                 </p>
               )}
             </div>

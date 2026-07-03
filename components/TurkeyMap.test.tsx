@@ -173,13 +173,13 @@ describe("TurkeyMap — likidite", () => {
     );
   }
 
-  it("değeri devir/park oranından hesaplar ve seçim kartında 'Parkın %X'i el değiştirdi' gösterir", () => {
+  it("değeri devir/park oranından hesaplar ve seçim kartında aylık devir oranını gösterir", () => {
     const { container } = renderLikidite();
     const istanbulPath = container.querySelector('path[data-code="TR100"]')!;
     fireEvent.click(istanbulPath);
     expect(screen.getByText("İstanbul")).toBeInTheDocument();
     // 15000 / 58000 = %25,9 (formatPercent, 1 decimal).
-    expect(screen.getByText("Parkın %25,9'i el değiştirdi")).toBeInTheDocument();
+    expect(screen.getByText("Aylık devir oranı %25,9 (devir ÷ park)")).toBeInTheDocument();
   });
 
   it("park verisi olmayan il (Ankara) 'Veri yok' gösterir", () => {
