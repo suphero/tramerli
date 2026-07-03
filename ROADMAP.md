@@ -42,12 +42,7 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 - [ ] **Araç parkının yaş dağılımı (`MODEL_YIL_V2`).** "Türkiye'de ortalama araç yaşı" sayfası
       (gerçek arama niyeti) + yaşa göre değer kaybı sayfalarına park bağlamı ("2015 model
       parkta X adet") — değer kaybı anlatısının doğal tamamlayıcısı.
-- [ ] **Markaya göre yeni kayıt (`DF_MOTORLU_KARA_TASIT_MARKA_V2`).** "Türkiye'de en çok satan
-      markalar" — aylık marka sıralaması sayfası + Piyasa kartı; TSB marka sayfalarıyla çapraz
-      link. Eşleme kararı (2026-07-03): D1 tablosu DEĞİL, statik `lib/tuik-brands.ts`
-      (normalize + elle override + eşleşmeyen linksiz; fail-loud test) — il haritası NE eşleme
-      deseni. Probe TÜİK kesintisi nedeniyle bekliyor; açılınca dataflow + `CL_MARKA` codelist
-      ikilisiyle yapılacak. Yeni ingest akışı + `brand_stats` tablosu gerekir.
+
 
 ### 🟡 Değer var, orta efor
 
