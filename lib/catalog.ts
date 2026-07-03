@@ -146,10 +146,12 @@ export const getModelYearPrices = cache(async (brandCode: number, modelCode: num
 
 export type { ProvinceStatRow } from "@/lib/db";
 
-export const getProvinceSeries = cache(async (code: string): Promise<StatPoint[]> => {
-  return cached(`province-series-${code}`, CATALOG_TTL_SECONDS, () => svcDb.provinceSeries(getDb(), code));
+export const getProvinceSeries = cache(async (code: string, metric: string = "devir"): Promise<StatPoint[]> => {
+  return cached(`province-series-${metric}-${code}`, CATALOG_TTL_SECONDS, () =>
+    svcDb.provinceSeries(getDb(), code, metric)
+  );
 });
 
-export const getProvinceSnapshot = cache(async (): Promise<svcDb.ProvinceStatRow[]> => {
-  return cached("province-snapshot", CATALOG_TTL_SECONDS, () => svcDb.provinceSnapshot(getDb()));
+export const getProvinceSnapshot = cache(async (metric: string = "devir"): Promise<svcDb.ProvinceStatRow[]> => {
+  return cached(`province-snapshot-${metric}`, CATALOG_TTL_SECONDS, () => svcDb.provinceSnapshot(getDb(), metric));
 });

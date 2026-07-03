@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { formatNumber, formatSignedPercent } from "@/lib/format";
+import { formatNumber, formatPercent, formatSignedPercent } from "@/lib/format";
 import { slugify } from "@/lib/slug";
+import type { Snap } from "@/components/TurkeyMap";
 
 // Harita yalnız hub'da kullanılır ve <100KB de olsa gömülü path verisi client
 // bundle'ını şişirir — next/dynamic + ssr:false ile tembel yüklenir (spec).
@@ -13,20 +14,29 @@ const TurkeyMap = dynamic(() => import("@/components/TurkeyMap").then((m) => m.T
   ssr: false,
 });
 
-/** Server'ın (ProvinceSection) hazırladığı serializable satır — 81 adet, ada göre tr-TR sıralı. */
+/** Server'ın (ProvinceSection) hazırladığı serializable satır — 81 adet, ada göre tr-TR sıralı.
+ *  `kayit`/`likidite` ilgili akış (henüz) yoksa veya dönemler ayrışıyorsa null — tablo "—" gösterir. */
 export type ProvinceRow = {
   code: string;
   name: string;
   slug: string;
   value: number | null;
   mom: number | null;
+  kayit: number | null;
+  likidite: number | null;
 };
 
-type SortKey = "name" | "value" | "mom";
+type SortKey = "name" | "value" | "mom" | "kayit" | "likidite";
 type SortDir = "asc" | "desc";
 
 /** İlk tık yönü: ad alfabetik başlar, sayısal kolonlar büyükten küçüğe başlar. */
-const DEFAULT_DIR: Record<SortKey, SortDir> = { name: "asc", value: "desc", mom: "desc" };
+const DEFAULT_DIR: Record<SortKey, SortDir> = {
+  name: "asc",
+  value: "desc",
+  mom: "desc",
+  kayit: "desc",
+  likidite: "desc",
+};
 
 /**
  * Hub'ın client bileşeni: haritayı tembel yükler, il arama kutusu + sıralanabilir
@@ -35,12 +45,10 @@ const DEFAULT_DIR: Record<SortKey, SortDir> = { name: "asc", value: "desc", mom:
  * yalnız hydration sonrası state ile çalışır.
  */
 export function ProvinceExplorer({
-  data,
-  prevData,
+  metrics,
   rows,
 }: {
-  data: Record<string, number>;
-  prevData: Record<string, number>;
+  metrics: { devir: Snap; kayit?: Snap; park?: Snap };
   rows: ProvinceRow[];
 }) {
   const [query, setQuery] = useState("");
@@ -86,7 +94,7 @@ export function ProvinceExplorer({
 
   return (
     <div>
-      <TurkeyMap data={data} prevData={prevData} />
+      <TurkeyMap metrics={metrics} />
       <div className="mt-4">
         <Input
           type="search"
@@ -98,22 +106,32 @@ export function ProvinceExplorer({
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="sr-only">81 ilin ikinci el araç devir istatistikleri</caption>
+          <caption className="sr-only">81 ilin aylık devir, kayıt ve likidite istatistikleri</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs">
               <th scope="col" aria-sort={ariaSort("name")} className="py-1.5">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("name")}>
+                <button type="button" aria-label="İl adına göre sırala" className={headerBtn} onClick={() => toggleSort("name")}>
                   İl
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("value")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("value")}>
-                  Son ay
+                <button type="button" aria-label="Devire göre sırala" className={headerBtn} onClick={() => toggleSort("value")}>
+                  Devir
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("mom")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("mom")}>
+                <button type="button" aria-label="Değişime göre sırala" className={headerBtn} onClick={() => toggleSort("mom")}>
                   Değişim
+                </button>
+              </th>
+              <th scope="col" aria-sort={ariaSort("kayit")} className="py-1.5 text-right">
+                <button type="button" aria-label="Kayıt kolonuna göre sırala" className={headerBtn} onClick={() => toggleSort("kayit")}>
+                  Kayıt
+                </button>
+              </th>
+              <th scope="col" aria-sort={ariaSort("likidite")} className="py-1.5 text-right">
+                <button type="button" aria-label="Likiditeye göre sırala" className={headerBtn} onClick={() => toggleSort("likidite")}>
+                  Likidite
                 </button>
               </th>
             </tr>
@@ -121,7 +139,7 @@ export function ProvinceExplorer({
           <tbody>
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={3} className="py-3 text-center text-muted-foreground">
+                <td colSpan={5} className="py-3 text-center text-muted-foreground">
                   Sonuç yok
                 </td>
               </tr>
@@ -147,6 +165,12 @@ export function ProvinceExplorer({
                     ) : (
                       "—"
                     )}
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    {r.kayit !== null ? formatNumber(r.kayit) : "—"}
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    {r.likidite !== null ? formatPercent(r.likidite) : "—"}
                   </td>
                 </tr>
               ))
