@@ -48,7 +48,7 @@ describe("il sayfası — /istatistikler/ikinci-el-devir/[il]", () => {
 
     expect(screen.getByRole("link", { name: /tüm illere göre devir/i })).toHaveAttribute(
       "href",
-      "/istatistikler/ikinci-el-devir"
+      "/istatistikler/illere-gore-devir"
     );
     expect(screen.getByRole("link", { name: /araç piyasası ve listeler/i })).toHaveAttribute("href", "/bul");
   });

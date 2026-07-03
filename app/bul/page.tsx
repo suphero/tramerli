@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FINDER_PRESETS, type FinderAxis } from "@/lib/presets";
 import { STAT_PAGES } from "@/lib/stats-pages";
-import { getStatsSeries } from "@/lib/catalog";
+import { getStatsSeries, getProvinceSnapshot } from "@/lib/catalog";
 import { summarizeStats, type StatSummary } from "@/lib/stats";
 import { formatNumber, formatSignedPercent, formatPeriod } from "@/lib/format";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -53,6 +53,9 @@ export default async function Page() {
     const summary = summarizeStats(series);
     if (summary.latest) stats.push({ slug: p.slug, shortLabel: p.shortLabel, summary });
   }
+  // İl haritası kartı — il kesiti varsa gösterilir.
+  const provinceSnapshot = await getProvinceSnapshot().catch(() => []);
+  const provinceLatest = provinceSnapshot.length > 0 ? Math.max(...provinceSnapshot.map((r) => r.period)) : null;
 
   return (
     <main className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
@@ -146,6 +149,18 @@ export default async function Page() {
                 )}
               </Link>
             ))}
+            {provinceLatest !== null && (
+              <Link
+                href="/istatistikler/illere-gore-devir"
+                className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  İllere göre devir · {formatPeriod(provinceLatest)}
+                </p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">81 il</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Harita, arama ve il tablosu →</p>
+              </Link>
+            )}
           </div>
           <p className="px-1 text-xs text-muted-foreground">Kaynak: TÜİK, Motorlu Kara Taşıtları.</p>
         </section>

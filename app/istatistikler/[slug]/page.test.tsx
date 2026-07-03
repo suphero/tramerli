@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Page, { generateMetadata } from "./page";
-import { getStatsSeries, getStatsBreakdown, getProvinceSnapshot } from "@/lib/catalog";
+import { getStatsSeries, getStatsBreakdown} from "@/lib/catalog";
 
 function ldScripts(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((s) => s.innerHTML);
@@ -77,23 +77,19 @@ describe("istatistik sayfası", () => {
     expect(md.title).toMatch(/İkinci El Araç Devir/);
   });
 
-  it("ikinci-el-devir hub: snapshot doluysa 'İllere göre devir' bölümü render olur (81 il, İstanbul linki)", async () => {
-    vi.mocked(getProvinceSnapshot).mockResolvedValueOnce([
-      { code: "TR100", period: 202605, value: 15000 },
-      { code: "TR100", period: 202604, value: 14000 },
-    ]);
+  it("ikinci-el-devir hub: il haritası artık ayrı sayfada — link kartı render olur", async () => {
     const ui = await Page({ params: Promise.resolve({ slug: "ikinci-el-devir" }) });
     render(ui);
-    expect(screen.getByRole("heading", { level: 2, name: "İllere göre devir" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "İstanbul" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /İllere göre devir/ })).toHaveAttribute(
       "href",
-      "/istatistikler/ikinci-el-devir/istanbul"
+      "/istatistikler/illere-gore-devir"
     );
+    expect(screen.queryByRole("heading", { level: 2, name: "İllere göre devir" })).not.toBeInTheDocument();
   });
 
-  it("diğer istatistik sayfaları il bölümünü hiç render etmez", async () => {
+  it("diğer istatistik sayfaları il link kartını render etmez", async () => {
     const ui = await Page({ params: Promise.resolve({ slug: "yeni-kayit" }) });
     render(ui);
-    expect(screen.queryByRole("heading", { level: 2, name: "İllere göre devir" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /İllere göre devir/ })).toBeNull();
   });
 });

@@ -134,7 +134,7 @@ export default async function Page({ params }: { params: Params }) {
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p>
           <Link
-            href="/istatistikler/ikinci-el-devir"
+            href="/istatistikler/illere-gore-devir"
             className="font-semibold text-primary hover:underline"
           >
             ← Tüm illere göre devir
