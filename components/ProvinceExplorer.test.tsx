@@ -95,7 +95,7 @@ describe("ProvinceExplorer", () => {
 
   it("clicking 'Devir' sorts by value desc (nulls last), second click reverses, aria-sort tracks", () => {
     const { container } = renderExplorer();
-    const devirBtn = tableScope(container).getByRole("button", { name: "Devir" });
+    const devirBtn = tableScope(container).getByRole("button", { name: "Devire göre sırala" });
     const devirTh = devirBtn.closest("th")!;
 
     fireEvent.click(devirBtn);
@@ -109,13 +109,13 @@ describe("ProvinceExplorer", () => {
 
   it("clicking 'Değişim' sorts by MoM desc (nulls last)", () => {
     const { container } = renderExplorer();
-    fireEvent.click(screen.getByRole("button", { name: "Değişim" }));
+    fireEvent.click(screen.getByRole("button", { name: "Değişime göre sırala" }));
     expect(bodyRowNames(container)).toEqual(["İstanbul", "Ankara", "İzmir", "Edirne"]);
   });
 
   it("clicking 'Kayıt' sorts by kayit desc (nulls last), second click reverses", () => {
     const { container } = renderExplorer();
-    const kayitBtn = tableScope(container).getByRole("button", { name: "Kayıt" });
+    const kayitBtn = tableScope(container).getByRole("button", { name: "Kayda göre sırala" });
     const kayitTh = kayitBtn.closest("th")!;
 
     fireEvent.click(kayitBtn);
@@ -129,7 +129,7 @@ describe("ProvinceExplorer", () => {
 
   it("clicking 'Likidite' sorts by likidite desc (nulls last), second click reverses", () => {
     const { container } = renderExplorer();
-    const likiditeBtn = tableScope(container).getByRole("button", { name: "Likidite" });
+    const likiditeBtn = tableScope(container).getByRole("button", { name: "Likiditeye göre sırala" });
     const likiditeTh = likiditeBtn.closest("th")!;
 
     fireEvent.click(likiditeBtn);
@@ -143,7 +143,7 @@ describe("ProvinceExplorer", () => {
 
   it("default sort is name asc (tr-TR) with aria-sort on the İl header; clicking İl reverses it", () => {
     const { container } = renderExplorer();
-    const ilBtn = screen.getByRole("button", { name: "İl" });
+    const ilBtn = screen.getByRole("button", { name: "İl adına göre sırala" });
     const ilTh = ilBtn.closest("th")!;
 
     expect(ilTh).toHaveAttribute("aria-sort", "ascending");
@@ -156,8 +156,8 @@ describe("ProvinceExplorer", () => {
 
   it("sorting a different column clears aria-sort from the previous one", () => {
     const { container } = renderExplorer();
-    const ilTh = screen.getByRole("button", { name: "İl" }).closest("th")!;
-    fireEvent.click(tableScope(container).getByRole("button", { name: "Devir" }));
+    const ilTh = screen.getByRole("button", { name: "İl adına göre sırala" }).closest("th")!;
+    fireEvent.click(tableScope(container).getByRole("button", { name: "Devire göre sırala" }));
     expect(ilTh).not.toHaveAttribute("aria-sort");
   });
 
@@ -185,8 +185,8 @@ describe("ProvinceExplorer — kayıt/park verisi yokken degrade", () => {
   it("Kayıt ve Likidite kolon başlıkları yine görünür; hücreler '—'", () => {
     render(<ProvinceExplorer metrics={{ devir }} rows={rowsWithoutKayitPark} />);
 
-    expect(screen.getByRole("button", { name: "Kayıt" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Likidite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kayda göre sırala" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Likiditeye göre sırala" })).toBeInTheDocument();
 
     const istanbulRow = screen.getByRole("link", { name: "İstanbul" }).closest("tr")!;
     // Devir + Değişim dolu, Kayıt + Likidite "—".

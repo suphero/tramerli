@@ -78,8 +78,9 @@ describe("ProvinceSection", () => {
     expect(within(istanbulRow).getAllByText("—")).toHaveLength(1);
 
     // Kayıt verisi hiç gelmediğinden haritanın metrik seçicisinde Kayıt butonu
-    // yok (TurkeyMap kuralı) — sayfada geriye tek "Kayıt" adaşı (tablo başlığı) kalır.
-    expect(screen.getAllByRole("button", { name: "Kayıt" })).toHaveLength(1);
+    // yok (TurkeyMap kuralı); tablo başlığı artık ayrı aria-label taşır.
+    expect(screen.queryByRole("button", { name: "Kayıt" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Kayda göre sırala" })).toBeInTheDocument();
   });
 
   it("park farklı dönemde: likidite tüm satırlarda null, devir/kayit yine dolu", async () => {
@@ -96,8 +97,9 @@ describe("ProvinceSection", () => {
     expect(within(istanbulRow).getAllByText("—")).toHaveLength(1);
 
     // Haritanın metrik seçicisinde Likidite butonu yok (TurkeyMap kuralı — B2
-    // regresyon kontrolü) — sayfada geriye tek "Likidite" adaşı (tablo başlığı) kalır.
-    expect(screen.getAllByRole("button", { name: "Likidite" })).toHaveLength(1);
+    // regresyon kontrolü); tablo başlığı ayrı aria-label taşır.
+    expect(screen.queryByRole("button", { name: "Likidite" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Likiditeye göre sırala" })).toBeInTheDocument();
   });
 
   it("returns null (no section) when the devir snapshot is empty", async () => {

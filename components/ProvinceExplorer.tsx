@@ -106,31 +106,31 @@ export function ProvinceExplorer({
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="sr-only">81 ilin ikinci el araç devir istatistikleri</caption>
+          <caption className="sr-only">81 ilin aylık devir, kayıt ve likidite istatistikleri</caption>
           <thead>
             <tr className="border-b border-border text-left text-xs">
               <th scope="col" aria-sort={ariaSort("name")} className="py-1.5">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("name")}>
+                <button type="button" aria-label="İl adına göre sırala" className={headerBtn} onClick={() => toggleSort("name")}>
                   İl
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("value")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("value")}>
+                <button type="button" aria-label="Devire göre sırala" className={headerBtn} onClick={() => toggleSort("value")}>
                   Devir
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("mom")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("mom")}>
+                <button type="button" aria-label="Değişime göre sırala" className={headerBtn} onClick={() => toggleSort("mom")}>
                   Değişim
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("kayit")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("kayit")}>
+                <button type="button" aria-label="Kayda göre sırala" className={headerBtn} onClick={() => toggleSort("kayit")}>
                   Kayıt
                 </button>
               </th>
               <th scope="col" aria-sort={ariaSort("likidite")} className="py-1.5 text-right">
-                <button type="button" className={headerBtn} onClick={() => toggleSort("likidite")}>
+                <button type="button" aria-label="Likiditeye göre sırala" className={headerBtn} onClick={() => toggleSort("likidite")}>
                   Likidite
                 </button>
               </th>

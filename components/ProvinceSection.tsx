@@ -46,6 +46,9 @@ export async function ProvinceSection() {
   // (aksi halde metrik başına damga gerekirdi — burada tek gösterge "—" ile susar,
   // TurkeyMap de kendi Likidite butonunu aynı kuralla ayrıca gizler).
   const likiditeReady = !!parkSnap && parkSnap.period === devirSnap.period;
+  // Aynı kural kayıt kolonu için: tablo tek damga bağlamında yaşar, dönem ayrışırsa
+  // kolon "—" susar (harita metrik-başına damgasıyla göstermeye devam eder).
+  const kayitReady = !!kayitSnap && kayitSnap.period === devirSnap.period;
 
   // Tablo her zaman 81 satır — PROVINCES tam listesi üzerinden üretilir, snapshot'lar
   // yalnız değerleri doldurur (eksik iller "—" gösterir, satır kaybolmaz).
@@ -53,9 +56,9 @@ export async function ProvinceSection() {
     const value = devirSnap.data[p.code] ?? null;
     const prevValue = devirSnap.prevData[p.code];
     const mom = value !== null && prevValue ? (value - prevValue) / prevValue : null;
-    const kayit = kayitSnap?.data[p.code] ?? null;
+    const kayit = kayitReady ? (kayitSnap!.data[p.code] ?? null) : null;
     const parkValue = likiditeReady ? parkSnap!.data[p.code] : undefined;
-    const likidite = value !== null && parkValue ? value / parkValue : null;
+    const likidite = value !== null && parkValue && parkValue > 0 ? value / parkValue : null;
     return { code: p.code, name: p.name, slug: p.slug, value, mom, kayit, likidite };
   });
 
@@ -69,7 +72,7 @@ export async function ProvinceSection() {
           İllere göre devir
         </h2>
         <p className="text-sm text-muted-foreground">
-          81 ilin aylık devir sayıları ve bir önceki aya göre değişimi.
+          81 ilin aylık devir, kayıt ve likidite (devir ÷ park) istatistikleri.
         </p>
       </div>
       <ProvinceExplorer metrics={{ devir: devirSnap, kayit: kayitSnap, park: parkSnap }} rows={rows} />
