@@ -140,10 +140,15 @@ describe("markaya-gore-kayit sayfası", () => {
       { name: "BMW", code: "12640", period: 202605, value: 120 },
       { name: "Diğer", code: "_O", period: 202605, value: 50 },
     ]);
+    // Bu senaryo brand-stats'ın bütünlük warn'ını BİLEREK tetikler — sustur (CI stderr
+    // gürültüsü olmasın), sonra sinyalin gerçekten çalıştığını doğrula.
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(await Page());
     const table = screen.getByRole("table");
     expect(within(table).queryByRole("columnheader", { name: /pay/i })).not.toBeInTheDocument();
     expect(within(table).queryByText(formatPercent(160 / 1000))).not.toBeInTheDocument();
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 
   it("boş snapshot → 'Veri hazırlanıyor' durumu (çökme yok)", async () => {

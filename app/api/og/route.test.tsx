@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // NOTE: mockImplementation needs a `function` (not an arrow fn) here — under
 // vitest 4.x an arrow-function implementation isn't constructible, so the

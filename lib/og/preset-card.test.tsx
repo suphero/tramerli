@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildPresetCard, type PresetCardRow } from "@/lib/og/preset-card";

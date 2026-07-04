@@ -1,8 +1,22 @@
-import { describe, it, expect, vi } from "vitest";
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { summarizeBrandStats } from "@/lib/brand-stats";
 import type { BrandStatRow } from "@/lib/db";
 
 describe("summarizeBrandStats", () => {
+  // Bütünlük sapması (>%1) uyarısı GERÇEK bir prod tanı sinyali: Σ(marka)+Diğer, _T'ye
+  // uymuyorsa veri pipeline'ı bozuk demektir. Buradaki bazı testler bu sapmayı BİLEREK
+  // tetikliyor — console.warn'ı spy'layıp sustur (aksi halde geçen testler stderr'e
+  // "[markaya-gore-kayit] bütünlük sapması" basıp CI logunu kirletiyor). Sinyalin
+  // gerçekten çalıştığı aşağıdaki pinli testte warnSpy ile AYRICA doğrulanır.
+  let warnSpy: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warnSpy.mockRestore();
+  });
+
   it("boş snapshot → null", () => {
     expect(summarizeBrandStats([])).toBeNull();
   });
@@ -207,11 +221,9 @@ describe("summarizeBrandStats", () => {
       { name: "FORD", code: "16750", period: 202605, value: 160 },
       { name: "Diğer", code: "_O", period: 202605, value: 50 },
     ];
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const s = summarizeBrandStats(rows)!;
     expect(s.showShare).toBe(false);
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    warnSpy.mockRestore();
   });
 
   it("%1 sınırında (tam %1) DEVREDE kalır — eşitlik dahil", () => {

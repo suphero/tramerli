@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { PROVINCES, provinceBySlug, provinceByCode } from "@/lib/provinces";
 import { PROVINCE_PATHS } from "@/components/turkey-map-paths";

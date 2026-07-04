@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear, MAX_URL_TRAMERS } from "@/lib/share";
 

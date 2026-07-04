@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { WhyTramerli } from "@/components/landing/WhyTramerli";
@@ -15,7 +15,7 @@ vi.mock("@/lib/catalog", () => ({
 }));
 
 describe("Landing sections", () => {
-  it("Hero shows the headline, the vehicle form, and the tramer note", () => {
+  it("Hero shows the headline, the vehicle form, and the tramer note", async () => {
     render(<Hero />);
     expect(screen.getByRole("heading", { name: /kaç para eder/i })).toBeInTheDocument();
     // Form artık butonsuz; yıl seçimiyle render olduğunu doğrula.
@@ -23,6 +23,9 @@ describe("Landing sections", () => {
     expect(screen.getByText(/açılan sayfada ekleyebilirsiniz/i)).toBeInTheDocument();
     // Eski metin-link CTA kaldırıldı.
     expect(screen.queryByRole("link", { name: /ücretsiz hesapla/i })).toBeNull();
+    // Hero içindeki VehicleSelect mount'ta getYears().then(setYears) yapıyor —
+    // bekleyen async setState'i act içinde boşalt ("not wrapped in act" uyarısı).
+    await act(async () => {});
   });
   it("HowItWorks lists the three steps", () => {
     render(<HowItWorks />);

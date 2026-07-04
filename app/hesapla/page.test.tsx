@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import Page from "@/app/hesapla/page";
+
+// Araç seçimi useTramerCalculation'ı debounce (350ms) ile tetikliyor; testin son
+// assertion'ından SONRA çözülen calc setState'i act dışında kalıp "not wrapped in act"
+// uyarısı basıyor. Test bitmeden bekleyen calc'i act içinde settle et.
+const settleCalc = () => act(async () => { await new Promise((r) => setTimeout(r, 400)); });
 
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012]),
@@ -20,6 +25,10 @@ async function selectFullVehicle() {
   fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
   fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
   fireEvent.click(await screen.findByRole("option", { name: "147" }));
+  // Araç tamamlanınca Page'in getPriceHistory effect'i setHistory'i async (microtask)
+  // günceller; bu erken güncelleme settleCalc'ten ÖNCE act dışında kalıyordu — burada
+  // boşalt ("An update to Page inside a test was not wrapped in act").
+  await act(async () => {});
 }
 
 describe("Hesapla page", () => {
@@ -32,12 +41,14 @@ describe("Hesapla page", () => {
     expect(window.location.pathname).toBe("/hesapla"); // partial
     await selectFullVehicle();
     await waitFor(() => expect(window.location.pathname).toBe("/hesapla/2012/alfa/147"));
+    await settleCalc();
   });
 
   it("auto-shows the result once a full vehicle is selected", async () => {
     render(<Page />);
     await selectFullVehicle();
     await waitFor(() => screen.getByText(/381\.938/));
+    await settleCalc();
   });
 
   it("adding a tramer row syncs the t param into the URL", async () => {
@@ -51,6 +62,7 @@ describe("Hesapla page", () => {
     fireEvent.change(screen.getByLabelText("Tutar"), { target: { value: "50000" } });
 
     await waitFor(() => expect(window.location.search).toContain("t=2024-01-01%3A50000"));
+    await settleCalc();
   });
 
   it("collapses the dropdowns to a compact vehicle name after selection, reopening with 'değiştir'", async () => {
@@ -62,5 +74,6 @@ describe("Hesapla page", () => {
     // "değiştir" resets the selection and brings the dropdowns back.
     fireEvent.click(screen.getByRole("button", { name: /değiştir/i }));
     expect(screen.getByLabelText("Yıl")).toBeInTheDocument();
+    await settleCalc();
   });
 });

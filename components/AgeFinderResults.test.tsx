@@ -35,8 +35,12 @@ function row(i: number): AgeModelRow {
   };
 }
 
-function rowsOf(count: number): AgeModelRow[] {
-  return Array.from({ length: count }, (_, i) => row(i));
+// start: sayfalama offset'i — load-more 2. sayfayı offset=25 ile ister, o yüzden 2.
+// sayfa satırları marka-25.. olmalı (marka-0..'la ÇAKIŞMASIN). Aksi halde append edilen
+// liste aynı (year,brand,model) anahtarını iki kez içerir → React "duplicate key" uyarısı
+// (gerçek prod sayfalaması offset'li farklı satır döndürdüğü için bu yalnız fixture kusuruydu).
+function rowsOf(count: number, start = 0): AgeModelRow[] {
+  return Array.from({ length: count }, (_, i) => row(start + i));
 }
 
 describe("AgeFinderResults", () => {
@@ -100,7 +104,10 @@ describe("AgeFinderResults", () => {
 
   it("shows 'Daha fazla göster' for a full first page and carries n/m/l/sort on load-more", async () => {
     render(<AgeFinderResults preset={preset} initialRows={rowsOf(25)} initialN={2} initialMetric="tutar" />);
-    searchAgeMock.mockResolvedValue(rowsOf(10));
+    searchAgeMock.mockResolvedValue(rowsOf(10, 25)); // 2. sayfa (offset=25): marka-25..34 — 1. sayfayla çakışmaz
+    // Regresyon guard'ı: append edilen 2. sayfa 1. sayfayla çakışan React key üretmemeli
+    // (üretirse React console.error'a "Encountered two children with the same key" basar).
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await userEvent.click(screen.getByRole("button", { name: /Daha fazla göster/ }));
 
@@ -116,5 +123,8 @@ describe("AgeFinderResults", () => {
         })
       );
     });
+    expect(await screen.findByText(/Marka34/)).toBeInTheDocument(); // 2. sayfa (marka-25..34) render oldu
+    expect(errSpy.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+    errSpy.mockRestore();
   });
 });

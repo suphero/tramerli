@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { getYears, getBrands, getModels, calculate } from "@/lib/api";
 
