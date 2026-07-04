@@ -22,16 +22,21 @@ it("auto-calculates for the fixed car using its codes on mount", async () => {
     expect.objectContaining({ brand_code: 3, model_code: 520, year: 2020 })));
 });
 
-it("shows the fixed vehicle's name and a 'değiştir' link to the selection page", () => {
+it("shows the fixed vehicle's name and a 'değiştir' link to the selection page", async () => {
   render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
   expect(screen.getByText(/2020 BMW 520I/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /değiştir/i })).toHaveAttribute("href", "/hesapla");
+  // Mount'ta debounce'lu auto-calc (useTramerCalculation) async setState yapıyor — act
+  // içinde boşalt (aksi halde "not wrapped in act" uyarısı). Sonucu test etmiyoruz,
+  // yalnız bekleyen güncellemeyi settle ediyoruz.
+  await waitFor(() => expect(calculate).toHaveBeenCalled());
 });
 
-it("shows icon-only share buttons next to the vehicle title, not the old labeled buttons", () => {
+it("shows icon-only share buttons next to the vehicle title, not the old labeled buttons", async () => {
   render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
   expect(screen.getByRole("button", { name: "Linki kopyala" })).toBeInTheDocument();
   expect(screen.queryByText("Linki kopyala")).toBeNull();
+  await waitFor(() => expect(calculate).toHaveBeenCalled());
 });
 
 const history = [
@@ -75,10 +80,12 @@ describe("VehicleCalculator value chart", () => {
 const brand = { code: 3, name: "ALFA", slug: "alfa-romeo" };
 const model = { code: 143, name: "Giulia", slug: "giulia" };
 
-it("initialTramers seed the tramer rows and the share URL", () => {
+it("initialTramers seed the tramer rows and the share URL", async () => {
   render(<VehicleCalculator year={2020} brand={brand} model={model} priceHistory={[]}
     initialTramers={[{ date: "2024-01-01", amount: 50000 }]} />);
   expect(screen.getByLabelText("Tutar")).toHaveValue(50000);
   // replaceState effect runs synchronously with render() (RTL wraps in act()).
   expect(window.location.search).toContain("t=2024-01-01%3A50000");
+  // Mount'ta debounce'lu auto-calc'in async setState'ini act içinde settle et.
+  await waitFor(() => expect(calculate).toHaveBeenCalled());
 });

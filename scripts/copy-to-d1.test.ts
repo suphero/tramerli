@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { fieldToSqlLiteral, tsvToInserts } from "./copy-to-d1.mjs";
 

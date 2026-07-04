@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { FINDER_PRESETS, PRESET_SLUGS, getPreset } from "@/lib/presets";
 

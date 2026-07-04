@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import Page from "@/app/page";
+
+// Page -> Hero -> VehicleSelect mount'ta getYears().then(setYears) (async) yapıyor;
+// testler onunla etkileşmiyor ama bekleyen setState act dışında kalmasın diye render
+// sonrası bu tick'i boşaltıyoruz ("not wrapped in act" uyarısı).
+const flushMount = () => act(async () => {});
 
 // Hero artık VehicleQuickForm -> VehicleSelect içerdiği için Page render'ı
 // useRouter + katalog/API'yi tetikler. Mock'la.
@@ -19,16 +24,17 @@ vi.mock("@/components/BrowseByYear", () => ({
 }));
 
 describe("Landing page", () => {
-  it("renders the hero and a CTA to /hesapla", () => {
+  it("renders the hero and a CTA to /hesapla", async () => {
     render(<Page />);
     expect(screen.getByRole("heading", { name: /kaç para eder/i })).toBeInTheDocument();
     expect(screen.getByText(/Resmî TSB ve TÜİK verileriyle/i)).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: /hesapla/i }).some((a) => a.getAttribute("href") === "/hesapla")
     ).toBe(true);
+    await flushMount();
   });
 
-  it("includes valuation-intent FAQ questions", () => {
+  it("includes valuation-intent FAQ questions", async () => {
     render(<Page />);
     expect(screen.getByText("Araç değerleme nasıl yapılır?")).toBeInTheDocument();
     expect(
@@ -37,9 +43,10 @@ describe("Landing page", () => {
     expect(
       screen.getByText("Tramer kaydı olan araç alınır mı?")
     ).toBeInTheDocument();
+    await flushMount();
   });
 
-  it("exposes Araç Değerleme in the WebApplication JSON-LD", () => {
+  it("exposes Araç Değerleme in the WebApplication JSON-LD", async () => {
     const { container } = render(<Page />);
     const ld = Array.from(
       container.querySelectorAll('script[type="application/ld+json"]')
@@ -51,5 +58,6 @@ describe("Landing page", () => {
     // description'ında geçer; FAQ cevapları "aracınızın güncel piyasa değerini"
     // dediği için bu assertion description'ı gerçekten WebApplication'a bağlar.
     expect(ld).toContain("tramer düşülmüş güncel piyasa değerini");
+    await flushMount();
   });
 });

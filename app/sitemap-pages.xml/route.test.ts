@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { GET } from "@/app/sitemap-pages.xml/route";
 import { GUIDE_SLUGS } from "@/lib/guides";

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import { VehicleQuickForm } from "@/components/VehicleQuickForm";
 
 const push = vi.fn();
@@ -29,6 +29,9 @@ describe("VehicleQuickForm", () => {
     fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
 
     expect(push).not.toHaveBeenCalled();
+    // Marka seçimi getModels().then(setModels) tetikliyor — bekleyen async setState'i
+    // act içinde boşalt (aksi halde "not wrapped in act" uyarısı).
+    await act(async () => {});
   });
 
   it("navigates to the vehicle page as soon as a model is selected", async () => {

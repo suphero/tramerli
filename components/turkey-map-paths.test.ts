@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { PROVINCE_PATHS, TURKEY_MAP_VIEWBOX } from "@/components/turkey-map-paths";
 
