@@ -69,13 +69,14 @@ export async function searchVehicles(params: Record<string, string | number>): P
     yearMin: num("year_min"), yearMax: num("year_max"),
     priceMin: num("price_min"), priceMax: num("price_max"),
     limit: num("limit") ?? 50, offset: num("offset") ?? 0,
+    basis: params.basis === "usd" ? "usd" : "enflasyon",
   };
   // Only the filterless `/bul` presets (no year/price range) are cacheable —
   // they're the hot, full-latest-period-scan queries. Filtered/interactive
   // finder queries stay live.
   const isFilterless = f.yearMin == null && f.yearMax == null && f.priceMin == null && f.priceMax == null;
   if (!isFilterless) return svc.searchSlugged(getDb(), f);
-  const key = `search-${f.sort ?? "price_desc"}-${f.limit ?? ""}-${f.offset ?? ""}`;
+  const key = `search-${f.sort ?? "price_desc"}-${f.basis}-${f.limit ?? ""}-${f.offset ?? ""}`;
   return cached(key, CATALOG_TTL_SECONDS, () => svc.searchSlugged(getDb(), f));
 }
 

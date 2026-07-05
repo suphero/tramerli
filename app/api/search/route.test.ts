@@ -64,4 +64,11 @@ describe("search route validation", () => {
     expect(await res.json()).toEqual([]);
     expect(searchAgeModelsSlugged).not.toHaveBeenCalled();
   });
+
+  it("basis=usd filtresini kabul eder, geçersiz basis 400", async () => {
+    const ok = await get("?sort=retention_desc&basis=usd");
+    expect(ok.status).toBe(200);
+    const bad = await get("?sort=retention_desc&basis=eur");
+    expect(bad.status).toBe(400);
+  });
 });

@@ -29,6 +29,12 @@ export async function GET(req: Request) {
   const limit = Math.min(limitRaw && limitRaw > 0 ? limitRaw : 25, 100);
   const offset = offsetRaw && offsetRaw > 0 ? offsetRaw : 0;
 
+  const basisRaw = u.searchParams.get("basis");
+  if (basisRaw !== null && basisRaw !== "enflasyon" && basisRaw !== "usd") {
+    return NextResponse.json({ error: "invalid basis" }, { status: 400 });
+  }
+  const basis = basisRaw === "usd" ? "usd" : "enflasyon";
+
   if (AGE_SORTS.has(sort as AgeSort)) {
     const nRaw = u.searchParams.get("n");
     const n = nRaw === null ? 1 : Number(nRaw);
@@ -51,6 +57,6 @@ export async function GET(req: Request) {
     return NextResponse.json(rows);
   }
 
-  const f: SearchFilters = { sort, yearMin, yearMax, priceMin, priceMax, limit, offset };
+  const f: SearchFilters = { sort, yearMin, yearMax, priceMin, priceMax, limit, offset, basis };
   return NextResponse.json(await searchSlugged(getDb(), f));
 }
