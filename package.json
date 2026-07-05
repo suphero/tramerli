@@ -12,7 +12,9 @@
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test",
     "preview": "npm run build && opennextjs-cloudflare preview",
-    "deploy": "npm run check && npm run build && opennextjs-cloudflare deploy"
+    "migrate": "wrangler d1 migrations apply tramerli --remote",
+    "migrate:local": "wrangler d1 migrations apply tramerli --local",
+    "deploy": "npm run check && npm run build && npm run migrate && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.9",
