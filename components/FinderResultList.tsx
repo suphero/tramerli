@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { FinderRow } from "@/lib/catalog";
+import type { Basis } from "@/lib/presets";
 import { formatCurrency, formatSignedPercent } from "@/lib/format";
 
 // Pure presentational list. Pagination ("Daha fazla göster") lives in the
@@ -7,10 +8,13 @@ import { formatCurrency, formatSignedPercent } from "@/lib/format";
 export function FinderResultList({
   rows,
   axis,
+  basis = "enflasyon",
 }: {
   rows: FinderRow[];
   axis: "reel" | "fiyat";
+  basis?: Basis;
 }) {
+  const changeLabel = basis === "usd" ? "USD" : "reel";
   if (rows.length === 0) {
     return (
       <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -51,7 +55,7 @@ export function FinderResultList({
                       (r.real_change < 0 ? "text-destructive" : "text-[#1F7A54]")
                     }
                   >
-                    reel {formatSignedPercent(r.real_change)}
+                    {changeLabel} {formatSignedPercent(r.real_change)}
                   </span>
                   <span className="block text-[11px] text-muted-foreground">
                     nom {formatSignedPercent(r.nominal_change)}

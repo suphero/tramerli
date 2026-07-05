@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { searchVehicles, type FinderRow } from "@/lib/api";
 import { FinderResultList } from "@/components/FinderResultList";
-import type { FinderSort } from "@/lib/presets";
+import type { FinderSort, Basis } from "@/lib/presets";
 
 // One page = one backend fetch. The detail page server-renders the first page
 // (crawlable); "Daha fazla göster" fetches the next page from /catalog/search
@@ -14,10 +14,12 @@ export function FinderResults({
   initialRows,
   axis,
   sort,
+  basis = "enflasyon",
 }: {
   initialRows: FinderRow[];
   axis: "reel" | "fiyat";
   sort: FinderSort;
+  basis?: Basis;
 }) {
   const [rows, setRows] = useState<FinderRow[]>(initialRows);
   const [loading, setLoading] = useState(false);
@@ -28,7 +30,7 @@ export function FinderResults({
     if (loading || done) return;
     setLoading(true);
     try {
-      const next = await searchVehicles({ sort, limit: PAGE, offset: rows.length });
+      const next = await searchVehicles({ sort, basis, limit: PAGE, offset: rows.length });
       setRows((prev) => [...prev, ...next]);
       if (next.length < PAGE) setDone(true);
     } catch {
@@ -40,7 +42,7 @@ export function FinderResults({
 
   return (
     <div className="space-y-3">
-      <FinderResultList rows={rows} axis={axis} />
+      <FinderResultList rows={rows} axis={axis} basis={basis} />
       {!done && (
         <button
           type="button"

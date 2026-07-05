@@ -26,4 +26,12 @@ describe("FinderResultList", () => {
     render(<FinderResultList rows={[row]} axis="fiyat" />);
     expect(screen.queryByText(/reel/i)).not.toBeInTheDocument();
   });
+  it("shows 'USD' label when basis='usd'", () => {
+    render(<FinderResultList rows={[row]} axis="reel" basis="usd" />);
+    expect(screen.getByText(/USD/)).toBeInTheDocument();
+  });
+  it("shows 'reel' label when basis='enflasyon'", () => {
+    render(<FinderResultList rows={[row]} axis="reel" basis="enflasyon" />);
+    expect(screen.getByText(/reel/)).toBeInTheDocument();
+  });
 });
