@@ -10,6 +10,7 @@ import {
   formatPeriod,
   formatNumber,
   formatDecimal1,
+  formatUsd,
 } from "@/lib/format";
 
 // Intl can emit narrow/non-breaking spaces; normalize before asserting.
@@ -103,4 +104,10 @@ it("formatSignedPercent: her zaman 2 basamak (x,xx)", () => {
   expect(formatSignedPercent(0.0091)).toBe("+%0,91");
   expect(formatSignedPercent(-0.2)).toBe("−%20,00");
   expect(formatSignedPercent(-0.123)).toBe("−%12,30");
+});
+
+describe("formatUsd", () => {
+  it("formats whole USD as $12.500 (tr grouping)", () => {
+    expect(formatUsd(12500)).toBe("$12.500");
+  });
 });

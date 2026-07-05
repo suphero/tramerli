@@ -121,3 +121,15 @@ const oneDecimal = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, ma
 export function formatDecimal1(value: number): string {
   return oneDecimal.format(value);
 }
+
+const usd = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+/** Whole-USD, tr-TR grouping with $ sign, e.g. 12500 -> "$12.500". */
+export function formatUsd(value: number): string {
+  // Intl "USD" tr-TR "$12.500" verir (bazı ortamlarda "US$"); NBSP/uzun ön ek gelirse normalize et.
+  return usd.format(value).replace(/^US\$\s?/, "$").replace(/ /g, "");
+}
