@@ -99,9 +99,10 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
     cardRows = card.rows;
     stampLabel = card.stampLabel;
   } else {
+    const basis = preset.basis ?? "enflasyon";
     let rows;
     try {
-      rows = await searchVehicles({ sort: preset.sort, limit: 10, offset: 0 });
+      rows = await searchVehicles({ sort: preset.sort, basis, limit: 10, offset: 0 });
     } catch {
       // Spec: D1 kesintisi de 404 — yarım kart yerine görselsiz karta düş.
       return NextResponse.json({ error: "no rows" }, { status: 404 });
@@ -110,7 +111,7 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
 
     stampLabel =
       preset.axis === "reel"
-        ? `Kaynak: TSB kasko + TÜİK TÜFE · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
+        ? `Kaynak: TSB kasko + ${basis === "usd" ? "TCMB USD/TRY" : "TÜİK TÜFE"} · ${formatPeriod(rows[0].start_period)} → ${formatPeriod(rows[0].end_period)}`
         : `Kaynak: TSB Kasko Değer Listesi · ${formatPeriod(rows[0].end_period)}`;
 
     cardRows = rows.map((r, i) => ({
@@ -122,7 +123,7 @@ async function presetImage(u: URL, slug: string): Promise<Response> {
   }
 
   const res = new ImageResponse(
-    buildPresetCard({ title: preset.h1, axis: preset.axis, rows: cardRows, stampLabel }),
+    buildPresetCard({ title: preset.h1, axis: preset.axis, basis: preset.basis ?? "enflasyon", rows: cardRows, stampLabel }),
     {
       width: 1200, height: 630, fonts: ogFonts(),
       headers: { "Cache-Control": `public, max-age=${OG_TTL_SECONDS}` },

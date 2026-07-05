@@ -115,13 +115,13 @@ describe("og route preset branch", () => {
     const res = await get("?preset=reel-degerini-koruyan-araclar");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
-    expect(searchVehicles).toHaveBeenCalledWith({ sort: "retention_desc", limit: 10, offset: 0 });
+    expect(searchVehicles).toHaveBeenCalledWith({ sort: "retention_desc", basis: "enflasyon", limit: 10, offset: 0 });
   });
   it("preset param wins: vehicle params are ignored, getVehicle never called", async () => {
     const res = await get("?preset=en-yuksek-degerli-araclar&year=2020&brand=x&model=y");
     expect(res.status).toBe(200);
     expect(getVehicle).not.toHaveBeenCalled();
-    expect(searchVehicles).toHaveBeenCalledWith({ sort: "price_desc", limit: 10, offset: 0 });
+    expect(searchVehicles).toHaveBeenCalledWith({ sort: "price_desc", basis: "enflasyon", limit: 10, offset: 0 });
   });
   it("200 regardless of junk params tacked onto a preset URL — cache key is canonical", async () => {
     const res1 = await get("?preset=en-yuksek-degerli-araclar&junk=1");

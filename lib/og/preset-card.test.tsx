@@ -52,4 +52,14 @@ describe("buildPresetCard", () => {
     expect(html).toContain("A".repeat(44) + "…");
     expect(html).not.toContain("A".repeat(45));
   });
+
+  it("usd basis kartında $ etiketi + TCMB damgası", () => {
+    const html = renderToStaticMarkup(
+      buildPresetCard({ title: "Dolar bazında değer koruyan araçlar", axis: "reel", basis: "usd",
+        rows: [{ rank: 1, label: "2020 Ford Focus", price: 135000, realChange: -0.10 }],
+        stampLabel: "Kaynak: TSB kasko + TCMB USD/TRY · Mayıs 2025 → Mayıs 2026" })
+    );
+    expect(html).toContain("USD");                 // "$/USD" etiketi
+    expect(html).toContain("TCMB USD/TRY");
+  });
 });

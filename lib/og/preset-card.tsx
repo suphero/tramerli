@@ -5,6 +5,7 @@ export type PresetCardRow = { rank: number; label: string; price: number; realCh
 export type PresetCardProps = {
   title: string;
   axis: "reel" | "fiyat" | "yas";
+  basis?: "enflasyon" | "usd";
   rows: PresetCardRow[];
   stampLabel: string;
 };
@@ -38,7 +39,7 @@ export function buildPresetCard(p: PresetCardProps): ReactElement {
             {p.axis === "reel" ? (
               // İşaret→renk kuralı FinderResultList ile aynı; tonlar koyu zemine uyarlı.
               <span style={{ display: "flex", fontWeight: 700, color: r.realChange < 0 ? "#F87171" : "#34D399" }}>
-                reel {formatSignedPercent(r.realChange)}
+                {p.basis === "usd" ? "USD" : "reel"} {formatSignedPercent(r.realChange)}
               </span>
             ) : p.axis === "yas" ? (
               // Aynı işaret→renk kuralı; "reel" öneki yok — yaş farkı ölçüsü ayrı bir metrik.
