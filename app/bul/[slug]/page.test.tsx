@@ -164,3 +164,15 @@ it("reel sayfası yas listesine crossRef linki verir", async () => {
     screen.getByRole("link", { name: "Yaşa göre değer kaybı en düşük araçlar" })
   ).toHaveAttribute("href", "/bul/yasa-gore-deger-kaybi-en-dusuk-araclar");
 });
+
+it("USD koruyan sayfası switch + USD disclaimer render eder", async () => {
+  const ui = await Page({
+    params: Promise.resolve({ slug: "dolar-bazinda-deger-koruyan-araclar" }),
+    searchParams: Promise.resolve({}),
+  });
+  render(ui);
+  expect(screen.getByRole("group", { name: "Değer merceği" })).toBeInTheDocument();
+  // Basis-aware kaynak damgası + italic disclaimer (+ preset intro) reference TCMB USD/TRY.
+  expect(screen.getAllByText(/TCMB USD\/TRY/).length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByText(/piyasa satış fiyatı değildir/)).toBeInTheDocument();
+});

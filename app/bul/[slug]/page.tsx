@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPreset } from "@/lib/presets";
+import { BasisSwitch } from "@/components/BasisSwitch";
 import { searchVehicles, getAgeRows } from "@/lib/catalog";
 import type { AgeModelRowOut, AgeBrandRowOut } from "@/lib/catalog-service";
 import type { AgeSort } from "@/lib/db";
@@ -113,7 +114,8 @@ export default async function Page({ params, searchParams }: { params: Params; s
     );
   }
 
-  const rows = await searchVehicles({ sort: preset.sort, limit: 25, offset: 0 });
+  const basis = preset.basis ?? "enflasyon";
+  const rows = await searchVehicles({ sort: preset.sort, basis, limit: 25, offset: 0 });
 
   const url = `${SITE_URL}/bul/${slug}`;
   const itemListJsonLd = {
@@ -148,16 +150,19 @@ export default async function Page({ params, searchParams }: { params: Params; s
       />
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{preset.h1}</h1>
+        {preset.axis === "reel" && <BasisSwitch slug={slug} />}
         {window && (
           <p className="text-xs text-muted-foreground">
-            <span className="font-semibold text-secondary-foreground">{window}</span> · 12 aylık reel
-            değişim · kaynak: TSB kasko + TÜİK genel TÜFE
+            <span className="font-semibold text-secondary-foreground">{window}</span> · 12 aylık{" "}
+            {basis === "usd" ? "USD-bazlı" : "reel"} değişim · kaynak: TSB kasko +{" "}
+            {basis === "usd" ? "TCMB USD/TRY" : "TÜİK genel TÜFE"}
           </p>
         )}
         {preset.axis === "reel" && (
           <p className="text-xs italic text-muted-foreground">
-            Reel değer = TSB kasko referans değerinin TÜİK genel TÜFE ile düzeltilmiş hâli; piyasa satış
-            fiyatı değildir. Tutarlar en güncel TÜFE ayının parasıyla.
+            {basis === "usd"
+              ? "USD değeri = TSB kasko referans değerinin her ayın TCMB USD/TRY kuruyla dolara çevrilmiş hâli; piyasa satış fiyatı değildir."
+              : "Reel değer = TSB kasko referans değerinin TÜİK genel TÜFE ile düzeltilmiş hâli; piyasa satış fiyatı değildir. Tutarlar en güncel TÜFE ayının parasıyla."}
           </p>
         )}
         <p className="text-[15px] leading-relaxed text-muted-foreground">{preset.intro}</p>
@@ -175,7 +180,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
         )}
       </header>
 
-      <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} />
+      <FinderResults initialRows={rows} axis={preset.axis} sort={preset.sort} basis={basis} />
 
       <PresetShareActions slug={slug} title={preset.h1} />
 
