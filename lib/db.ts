@@ -25,6 +25,7 @@ export type YearSummaryRow = {
 export type SearchFilters = {
   sort: string; yearMin?: number | null; yearMax?: number | null;
   priceMin?: number | null; priceMax?: number | null; limit: number; offset: number;
+  basis?: "enflasyon" | "usd";
 };
 export type SearchRow = {
   year: number; brand: Brand; model: Model; price: number;
@@ -42,11 +43,14 @@ export const latestPricePeriod = cache(async (db: D1Database): Promise<number | 
   return p > 0 ? p : null;
 });
 
-export async function latestCommonPeriod(db: D1Database): Promise<number | null> {
+export async function latestCommonPeriod(
+  db: D1Database, basis: "enflasyon" | "usd" = "enflasyon"
+): Promise<number | null> {
+  const table = basis === "usd" ? "fx_index" : "cpi_index";
   const p = await scalarInt(
     db,
     `SELECT COALESCE(MAX(ip.period),0) AS v FROM insurance_prices ip
-     WHERE EXISTS (SELECT 1 FROM cpi_index c WHERE c.period = ip.period)`
+     WHERE EXISTS (SELECT 1 FROM ${table} c WHERE c.period = ip.period)`
   );
   return p > 0 ? p : null;
 }
@@ -190,16 +194,22 @@ export async function cpiIndex(db: D1Database, period: number): Promise<number |
   return row ? row.idx : null;
 }
 
+export async function fxIndex(db: D1Database, period: number): Promise<number | null> {
+  const row = await db.prepare("SELECT usd FROM fx_index WHERE period = ?").bind(period).first<{ usd: number }>();
+  return row ? row.usd : null;
+}
+
 export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<SearchRow[]> {
   const dir = f.sort === "price_asc" || f.sort === "retention_asc" ? "ASC" : "DESC";
 
   if (f.sort === "retention_asc" || f.sort === "retention_desc") {
-    const pEnd = await latestCommonPeriod(db);
+    const basis = f.basis ?? "enflasyon";
+    const pEnd = await latestCommonPeriod(db, basis);
     if (pEnd === null) return [];
     const pStart = pEnd - 100;
-    const cpiEnd = await cpiIndex(db, pEnd);
-    const cpiStart = await cpiIndex(db, pStart);
-    if (!cpiEnd || !cpiStart) return [];
+    const baseEnd = basis === "usd" ? await fxIndex(db, pEnd) : await cpiIndex(db, pEnd);
+    const baseStart = basis === "usd" ? await fxIndex(db, pStart) : await cpiIndex(db, pStart);
+    if (!baseEnd || !baseStart) return [];
     const { results } = await db
       .prepare(`SELECT b.code AS bcode, b.name AS bname, m.code AS mcode, m.name AS mname,
                        e.year, e.price, st.price AS startPrice
@@ -225,7 +235,7 @@ export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<
       const ratio = r.price / r.startPrice;
       return {
         year: r.year, brand: { code: r.bcode, name: r.bname }, model: { code: r.mcode, name: r.mname },
-        price: r.price, nominalChange: ratio - 1, realChange: ratio * (cpiStart / cpiEnd) - 1,
+        price: r.price, nominalChange: ratio - 1, realChange: ratio * (baseStart / baseEnd) - 1,
         startPrice: r.startPrice, endPeriod: pEnd, startPeriod: pStart,
       };
     });

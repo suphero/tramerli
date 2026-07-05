@@ -5,7 +5,7 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql", "0009_fx_index.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
   .join("\n");
 
@@ -34,6 +34,7 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       (3, 143, 2020, 202405, '2024-05-01', '2024-06-01', 135000),
       (3, 200, 2020, 202405, '2024-05-01', '2024-06-01', 90000);
     INSERT INTO cpi_index (period, idx) VALUES (202305, 1000.0), (202401, 1000.0), (202405, 1350.0);
+    INSERT INTO fx_index (period, usd) VALUES (202305, 20.0), (202401, 20.0), (202405, 30.0);
   `);
 }
 
@@ -69,5 +70,20 @@ describe("lib/db raw queries", () => {
     expect(focus.nominalChange).toBeCloseTo(0.35, 10);
     expect(focus.realChange).toBeCloseTo(0, 10);
     expect(focus.startPrice).toBe(100000);
+  });
+  it("retention usd basis: reel değişimi USD çarpanıyla hesaplar, sıra korunur", async () => {
+    // Focus: price 100000→135000 (ratio 1.35). usd 20→30 → USD change = 1.35*(20/30)-1 = -0.10
+    const rows = await db.searchVehicles(D1 as never, { sort: "retention_desc", basis: "usd", limit: 25, offset: 0 });
+    const focus = rows.find((r) => r.model.name === "Focus")!;
+    expect(focus.realChange).toBeCloseTo(-0.10, 6);   // USD bazında değişim
+    expect(focus.nominalChange).toBeCloseTo(0.35, 6);  // nominal ₺ değişmez
+    // enflasyon (cpi 1000→1350): 1.35*(1000/1350)-1 = 0 → USD ile enflasyon FARKLI yüzde, AYNI sıra
+    const infl = await db.searchVehicles(D1 as never, { sort: "retention_desc", basis: "enflasyon", limit: 25, offset: 0 });
+    expect(infl.map((r) => r.model.name)).toEqual(rows.map((r) => r.model.name));
+  });
+  it("fx yoksa usd basis boş döner (fail-soft)", async () => {
+    await D1.prepare("DELETE FROM fx_index").run();
+    const rows = await db.searchVehicles(D1 as never, { sort: "retention_desc", basis: "usd", limit: 25, offset: 0 });
+    expect(rows).toEqual([]);
   });
 });
