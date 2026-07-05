@@ -114,3 +114,10 @@ const plainNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 })
 export function formatNumber(value: number): string {
   return plainNumber.format(value);
 }
+
+const oneDecimal = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Tek ondalıklı sayı (tr-TR), örn. 14.32 -> "14,3" — ortalama yaş gibi ondalıklar için. */
+export function formatDecimal1(value: number): string {
+  return oneDecimal.format(value);
+}

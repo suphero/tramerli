@@ -9,10 +9,19 @@ import {
   formatSignedPercent,
   formatPeriod,
   formatNumber,
+  formatDecimal1,
 } from "@/lib/format";
 
 // Intl can emit narrow/non-breaking spaces; normalize before asserting.
 const norm = (s: string) => s.replace(/\s/g, " ");
+
+describe("formatDecimal1", () => {
+  it("tek ondalık tr-TR (virgül ayracı)", () => {
+    expect(formatDecimal1(14.32)).toBe("14,3");
+    expect(formatDecimal1(7.5)).toBe("7,5");
+    expect(formatDecimal1(10)).toBe("10,0");
+  });
+});
 
 describe("formatCurrency", () => {
   it("formats whole TRY with no decimals", () => {

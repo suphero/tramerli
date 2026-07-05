@@ -189,6 +189,11 @@ export default async function Page() {
             Aracınız kaç para eder? →
           </Link>
         </p>
+        <p>
+          <Link href="/istatistikler/ortalama-arac-yasi" className="font-semibold text-gold-deep hover:underline">
+            Türkiye&apos;de ortalama araç yaşı →
+          </Link>
+        </p>
       </section>
     </main>
   );

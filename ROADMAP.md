@@ -35,15 +35,6 @@ Detaylı tasarımlar `docs/superpowers/specs/`, planlar `docs/superpowers/plans/
 
 Her biri kendi spec → plan → uygulama döngüsünü alır.
 
-### 🟢 Yüksek öncelik
-
-
-
-- [ ] **Araç parkının yaş dağılımı (`MODEL_YIL_V2`).** "Türkiye'de ortalama araç yaşı" sayfası
-      (gerçek arama niyeti) + yaşa göre değer kaybı sayfalarına park bağlamı ("2015 model
-      parkta X adet") — değer kaybı anlatısının doğal tamamlayıcısı.
-
-
 ### 🟡 Değer var, orta efor
 
 - [ ] **Yakıt cinsi / EV trendi (`DF_MOTORLU_KARA_TASIT_YAKIT_CINSI_V4` +
@@ -55,6 +46,8 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 - [ ] **"Değer kaybı" alt-hesaplayıcısı.** Km-bandı bilinçli (15k–160k); kazazede persona. Yeni
       niyet kümesi. Dürüstlük şart: "ön-tahmin, resmî değil; eksper tespiti gerekir." Mevcut TSB
       değeri üzerine basit bir km/hasar düzeltmesi; cevaptan sonra ek araç.
+      _Birlikte:_ "2015 model parkta X adet" park bağlamı (leaf sayfalara) bu işle gelir —
+      `model_year_stats` altyapısı hazır (2026-07-05, ortalama-araç-yaşı sayfasıyla eklendi).
 
 ### 🟠 Düşük öncelik / koşullu
 
@@ -76,21 +69,6 @@ Her biri kendi spec → plan → uygulama döngüsünü alır.
 - [ ] **"Değer değişince haber ver."** TSB dönemi değişince e-posta/bildirim — geri-dönüş motoru.
       Opt-in, asla cevabı kilitleyen kapı değil. E-posta altyapısı gerektirir; gelir-modelsiz erken
       aşamada ağır — sonraya.
-
-
-### 🔴 Bloke / mantıklı değil (kayıt için)
-
-- [ ] **Piyasa-fiyat bağlamı ("benzer ilanlar şu aralıkta").** Kullanıcının en çok istediği; AMA
-      ilan-fiyatı scraping'i yasal (Rekabet Kurulu + ToS) ve teknik (Cloudflare anti-bot) çıkmaz —
-      bkz. veri kaynağı kararı. **Yalnızca** resmî API/ortaklık çıkarsa açılır.
-- [ ] **Donanım / motor varyantı karşılaştırma.** Spec verisi ücretli veya TR-dışı (araştırma).
-      Önce kontrol: TSB verisi zaten motor varyantı taşıyorsa mevcut veriyle kısmen yapılabilir;
-      yoksa veri-bloke, ertele.
-
-- [ ] **Değerlendirildi, eklenmeyecek (2026-07-03 TÜİK katalog taraması):** `IBBS_*` (bölge
-      düzeyi — il verimiz varken kaba), `TASIT_KILOMETRE_*` yaş/cins kırılımları (mobilite
-      istatistiği, niyet bağı yok; yakıt-km yalnız EV sayfasına yardımcı). Kaza kümesi kararı
-      yukarıda (🟠).
 
 ### Teknik temizlik (küçük, fırsat buldukça)
 

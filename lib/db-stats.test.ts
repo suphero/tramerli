@@ -5,7 +5,7 @@ import path from "node:path";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
 import * as db from "@/lib/db";
 
-const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql"]
+const schema = ["0001_init.sql", "0002_idx_ip_period_year.sql", "0003_vehicle_stats.sql", "0004_idx_ip_period_covering.sql", "0005_province_stats.sql", "0006_brand_stats.sql", "0007_brand_stats_names.sql", "0008_model_year_stats.sql"]
   .map((f) => readFileSync(path.resolve(__dirname, "../d1/migrations/", f), "utf8"))
   .join("\n");
 
@@ -51,6 +51,10 @@ function seed(s: ReturnType<typeof makeTestD1>["_sqlite"]) {
       ('kayit_marka', 'FORD', '16750', 202604, 150), ('kayit_marka', 'Diğer', '_O', 202604, 50),
       ('kayit_marka', 'Toplam', '_T', 202605, 330), ('kayit_marka', 'BMW', '12640', 202605, 120),
       ('kayit_marka', 'FORD', '16750', 202605, 160), ('kayit_marka', 'Diğer', '_O', 202605, 50);
+    INSERT INTO model_year_stats (vehicle_type, model_year, period, value) VALUES
+      ('otomobil','_T',2025,1000),('otomobil','1983_',2025,100),('otomobil','2024',2025,300),('otomobil','2025',2025,200),
+      ('otomobil','_T',2024,900),('otomobil','2024',2024,250),
+      ('toplam','_T',2025,2000);
   `);
 }
 
@@ -90,6 +94,22 @@ describe("yaş kesiti sorguları", () => {
     expect(rows).toContainEqual({ year: 2025, price: 800000 });
     expect(rows).toContainEqual({ year: 2025, price: 400000 });
     expect(rows).not.toContainEqual({ year: 2025, price: 790000 }); // eski dönem dışarıda
+  });
+});
+
+describe("model_year_stats sorguları", () => {
+  it("modelYearStats: tüm satırları döner (vehicleType alanıyla)", async () => {
+    const rows = await db.modelYearStats(D1 as never);
+    expect(rows.length).toBe(7);
+    expect(rows[0]).toHaveProperty("vehicleType");
+    expect(rows.find((r) => r.vehicleType === "otomobil" && r.modelYear === "_T" && r.period === 2025)?.value).toBe(1000);
+  });
+  it("modelYearLatestPeriod: en güncel veri yılı 2025", async () => {
+    expect(await db.modelYearLatestPeriod(D1 as never)).toBe(2025);
+  });
+  it("modelYearLatestPeriod: veri yoksa null", async () => {
+    const empty = makeTestD1(schema);
+    expect(await db.modelYearLatestPeriod(empty as never)).toBeNull();
   });
 });
 

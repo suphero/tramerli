@@ -343,6 +343,24 @@ export async function brandStatsSnapshot(db: D1Database): Promise<BrandStatRow[]
   return results;
 }
 
+export type ModelYearStatRow = { vehicleType: string; modelYear: string; period: number; value: number };
+
+/** Araç parkı model-yılı satırlarının TAMAMI (period+model_year ASC) — yıllık, ~2.4k satır.
+ *  Trend için tam seri gerektiğinden snapshot'la sınırlanmaz (province/brand'in aksine). */
+export async function modelYearStats(db: D1Database): Promise<ModelYearStatRow[]> {
+  const { results } = await db
+    .prepare(`SELECT vehicle_type AS vehicleType, model_year AS modelYear, period, value
+              FROM model_year_stats ORDER BY period ASC, model_year ASC`)
+    .all<ModelYearStatRow>();
+  return results;
+}
+
+/** model_year_stats'taki en güncel veri yılı; veri yoksa null. */
+export async function modelYearLatestPeriod(db: D1Database): Promise<number | null> {
+  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM model_year_stats");
+  return p > 0 ? p : null;
+}
+
 /** Birden çok yılın marka listesi TEK sorguda (marka slug çözümü için).
  *  Sıra yıl içinde listBrands ile AYNI (ORDER BY b.name) — slug çakışma
  *  soneklerinin determinizmi buna dayanır. */

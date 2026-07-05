@@ -26,6 +26,7 @@ export function GET() {
     })),
     { loc: `${SITE_URL}/istatistikler/illere-gore-devir`, priority: "0.7" },
     { loc: `${SITE_URL}/istatistikler/markaya-gore-kayit`, priority: "0.7" },
+    { loc: `${SITE_URL}/istatistikler/ortalama-arac-yasi`, priority: "0.7" },
     // 81 il devir sayfası — hub'dan biraz daha düşük öncelik (spec).
     ...PROVINCES.map((p) => ({
       loc: `${SITE_URL}/istatistikler/ikinci-el-devir/${p.slug}`,

@@ -163,3 +163,10 @@ export type { BrandStatRow } from "@/lib/db";
 export const getBrandStatsSnapshot = cache(async (): Promise<svcDb.BrandStatRow[]> => {
   return cached("brand-stats-snapshot", CATALOG_TTL_SECONDS, () => svcDb.brandStatsSnapshot(getDb()));
 });
+
+export type { ModelYearStatRow } from "@/lib/db";
+
+// Yıllık veri → cache çok etkili; tek anahtar (tek akış). Tüm satırları döner (trend için).
+export const getModelYearStats = cache(async (): Promise<svcDb.ModelYearStatRow[]> => {
+  return cached("model-year-stats", CATALOG_TTL_SECONDS, () => svcDb.modelYearStats(getDb()));
+});
