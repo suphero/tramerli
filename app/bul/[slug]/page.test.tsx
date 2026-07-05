@@ -172,7 +172,8 @@ it("USD koruyan sayfası switch + USD disclaimer render eder", async () => {
   });
   render(ui);
   expect(screen.getByRole("group", { name: "Değer merceği" })).toBeInTheDocument();
-  // Basis-aware kaynak damgası + italic disclaimer (+ preset intro) reference TCMB USD/TRY.
+  // Basis-aware kaynak damgası reference TCMB USD/TRY.
   expect(screen.getAllByText(/TCMB USD\/TRY/).length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText(/piyasa satış fiyatı değildir/)).toBeInTheDocument();
+  // Assert on text unique to USD disclaimer (not in enflasyon branch).
+  expect(screen.getByText(/dolara çevrilmiş hâli/)).toBeInTheDocument();
 });
