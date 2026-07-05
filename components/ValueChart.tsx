@@ -200,7 +200,7 @@ function ChartTooltip({ active, payload, label, formatValue }: ChartTooltipProps
       {payload.map((p) => (
         <div key={String(p.dataKey)} className="flex justify-between gap-3">
           <span style={{ color: p.color }}>{String(p.name)}</span>
-          <span className="tabular-nums">{formatValue(Number(p.value))}</span>
+          <span className="tabular-nums">{p.value == null ? "—" : formatValue(Number(p.value))}</span>
         </div>
       ))}
     </div>
