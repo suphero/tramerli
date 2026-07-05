@@ -88,3 +88,7 @@ export function searchAge(params: Record<string, string | number>): Promise<AgeM
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
   return getJSON(`/search?${qs.toString()}`);
 }
+
+export function getFx(): Promise<Record<string, number>> {
+  return getJSON<Record<string, number>>("/fx");
+}

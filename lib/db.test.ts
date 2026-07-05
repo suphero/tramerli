@@ -86,4 +86,10 @@ describe("lib/db raw queries", () => {
     const rows = await db.searchVehicles(D1 as never, { sort: "retention_desc", basis: "usd", limit: 25, offset: 0 });
     expect(rows).toEqual([]);
   });
+  it("fxAll tüm fx_index satırlarını period ASC döndürür", async () => {
+    const all = await db.fxAll(D1 as never);
+    expect(all).toEqual([
+      { period: 202305, usd: 20.0 }, { period: 202401, usd: 20.0 }, { period: 202405, usd: 30.0 },
+    ]);
+  });
 });

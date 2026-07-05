@@ -171,3 +171,10 @@ export type { ModelYearStatRow } from "@/lib/db";
 export const getModelYearStats = cache(async (): Promise<svcDb.ModelYearStatRow[]> => {
   return cached("model-year-stats", CATALOG_TTL_SECONDS, () => svcDb.modelYearStats(getDb()));
 });
+
+export const getFxMap = cache(async (): Promise<Record<string, number>> => {
+  return cached("fx-map", CATALOG_TTL_SECONDS, async () => {
+    const rows = await svcDb.fxAll(getDb());
+    return Object.fromEntries(rows.map((r) => [String(r.period), r.usd]));
+  });
+});

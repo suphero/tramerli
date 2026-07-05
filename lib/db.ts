@@ -199,6 +199,12 @@ export async function fxIndex(db: D1Database, period: number): Promise<number | 
   return row ? row.usd : null;
 }
 
+export async function fxAll(db: D1Database): Promise<{ period: number; usd: number }[]> {
+  const { results } = await db.prepare("SELECT period, usd FROM fx_index ORDER BY period ASC")
+    .all<{ period: number; usd: number }>();
+  return results;
+}
+
 export async function searchVehicles(db: D1Database, f: SearchFilters): Promise<SearchRow[]> {
   const dir = f.sort === "price_asc" || f.sort === "retention_asc" ? "ASC" : "DESC";
 
