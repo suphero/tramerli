@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { ValueChart, paddedYDomain } from "@/components/ValueChart";
+import { ValueChart, paddedYDomain, periodKey, toUsdRows } from "@/components/ValueChart";
 
 describe("paddedYDomain", () => {
   it("pads by 5% of the min–max range (500k–1500k → 450k–1550k)", () => {
@@ -15,6 +15,31 @@ describe("paddedYDomain", () => {
   it("falls back to a value-relative band when all values are equal", () => {
     // range 0 → uses |max| (1,000,000) as the band; pad 50k
     expect(paddedYDomain([1000000, 1000000])).toEqual([950000, 1050000]);
+  });
+});
+
+describe("periodKey", () => {
+  it("periodKey valid_from date'ini YYYYMM'e çevirir", () => {
+    expect(periodKey("2024-05-01")).toBe("202405");
+  });
+});
+
+describe("toUsdRows", () => {
+  it("toUsdRows fiyatı dönemin fx'iyle böler; fx yoksa null bırakır", () => {
+    const rows = [{ period: "2024-05-01", tramersiz: 300000, tramerli: undefined }];
+    const fx = { "202405": 30 };
+    expect(toUsdRows(rows, fx)).toEqual([{ period: "2024-05-01", tramersiz: 10000, tramerli: undefined }]);
+    expect(toUsdRows([{ period: "2024-06-01", tramersiz: 300000 }], fx)[0].tramersiz).toBeNull();
+  });
+
+  it("tramerli fx varken böler, fx yoksa undefined kalır (tramersiz null olsa da)", () => {
+    const fx = { "202405": 30 };
+    expect(toUsdRows([{ period: "2024-05-01", tramersiz: 300000, tramerli: 270000 }], fx)).toEqual([
+      { period: "2024-05-01", tramersiz: 10000, tramerli: 9000 },
+    ]);
+    expect(
+      toUsdRows([{ period: "2024-06-01", tramersiz: 300000, tramerli: 270000 }], fx)[0].tramerli,
+    ).toBeUndefined();
   });
 });
 
@@ -77,5 +102,30 @@ describe("ValueChart", () => {
   it("renders nothing with fewer than two points", () => {
     const { container } = render(<ValueChart history={history.slice(0, 1)} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("hides the ₺|$ toggle when fxByPeriod is absent or empty", () => {
+    const { unmount } = render(<ValueChart history={history} />);
+    expect(screen.queryByRole("button", { name: "$" })).toBeNull();
+    unmount();
+    render(<ValueChart history={history} fxByPeriod={{}} />);
+    expect(screen.queryByRole("button", { name: "$" })).toBeNull();
+  });
+
+  it("shows the ₺|$ toggle when fxByPeriod is given and switches the table to USD", () => {
+    render(<ValueChart history={history} fxByPeriod={{ "202401": 30, "202402": 30 }} />);
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
+    expect(screen.getByText(/1\.000\.000/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "$" }));
+    expect(screen.queryByText(/1\.000\.000/)).toBeNull();
+    expect(screen.getByText("$33.333")).toBeInTheDocument();
+  });
+
+  it("shows a gap (—) for months missing from fxByPeriod in USD view", () => {
+    render(<ValueChart history={history} fxByPeriod={{ "202401": 30 }} />);
+    fireEvent.click(screen.getByRole("button", { name: /detay göster/i }));
+    fireEvent.click(screen.getByRole("button", { name: "$" }));
+    expect(screen.getByText("$33.333")).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(1);
   });
 });

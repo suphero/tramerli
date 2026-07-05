@@ -11,9 +11,31 @@ import {
   Tooltip,
 } from "recharts";
 import type { MonthPrice, MonthValue } from "@/lib/api";
-import { formatCurrency, formatMonthYear } from "@/lib/format";
+import { formatCurrency, formatUsd, formatMonthYear } from "@/lib/format";
 
 type Row = { period: string; tramersiz: number; tramerli?: number };
+
+// USD dönüşümünde fx'i eksik dönem tramersiz'i null olur (grafikte boşluk); tramerli
+// yoksa undefined kalır. Bu yüzden ayrı bir gösterim tipi (Row'un tramersiz'i number).
+type DisplayRow = { period: string; tramersiz: number | null; tramerli?: number };
+
+/** "2024-05-01" -> "202405" — valid_from date'ini getFxMap'in anahtar biçimine çevirir. */
+export function periodKey(iso: string): string {
+  return iso.slice(0, 7).replace("-", "");
+}
+
+/** Her satırın fiyatını o dönemin fx'iyle böler; fx yoksa tramersiz null (grafikte boşluk),
+ *  tramerli undefined kalır (yoktu veya fx eksik). */
+export function toUsdRows(rows: Row[], fx: Record<string, number>): DisplayRow[] {
+  return rows.map((r) => {
+    const k = fx[periodKey(r.period)];
+    return {
+      period: r.period,
+      tramersiz: k ? r.tramersiz / k : null,
+      tramerli: r.tramerli != null && k ? r.tramerli / k : undefined,
+    };
+  });
+}
 
 /**
  * Y ekseni alt/üst sınırını hesaplar: min ile max arasındaki farkın (range)
@@ -42,11 +64,14 @@ type ChartTooltipProps = {
 export function ValueChart({
   history,
   series,
+  fxByPeriod,
 }: {
   history: MonthPrice[];
   series?: MonthValue[];
+  fxByPeriod?: Record<string, number>;
 }) {
   const [showTable, setShowTable] = useState(false);
+  const [unit, setUnit] = useState<"try" | "usd">("try");
   if (!history || history.length < 2) return null;
 
   const tramerliByPeriod = new Map((series ?? []).map((s) => [s.period, s.tramerli]));
@@ -60,14 +85,21 @@ export function ValueChart({
     tramerli: tramerliByPeriod.get(h.period),
   }));
 
-  const values = rows.flatMap((r) => [r.tramersiz, r.tramerli]).filter((v): v is number => v != null);
+  const hasFx = !!fxByPeriod && Object.keys(fxByPeriod).length > 0;
+  const displayRows: DisplayRow[] = unit === "usd" && hasFx ? toUsdRows(rows, fxByPeriod!) : rows;
+  const formatValue = unit === "usd" && hasFx ? formatUsd : formatCurrency;
+  const currencySign = unit === "usd" && hasFx ? "$" : "₺";
+
+  const values = displayRows
+    .flatMap((r) => [r.tramersiz, r.tramerli])
+    .filter((v): v is number => v != null);
   const yDomain = paddedYDomain(values);
 
   return (
     <section aria-label="Değer-zaman grafiği" className="mt-5">
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 8, left: 0 }} accessibilityLayer>
+          <LineChart data={displayRows} margin={{ top: 8, right: 12, bottom: 8, left: 0 }} accessibilityLayer>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               dataKey="period"
@@ -78,11 +110,11 @@ export function ValueChart({
             <YAxis
               domain={yDomain}
               allowDataOverflow
-              tickFormatter={(v: number) => `₺${Math.round(v / 1000)}B`}
+              tickFormatter={(v: number) => `${currencySign}${Math.round(v / 1000)}B`}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               width={56}
             />
-            <Tooltip content={<ChartTooltip />} />
+            <Tooltip content={<ChartTooltip formatValue={formatValue} />} />
             <Line type="monotone" dataKey="tramersiz" name="Piyasa Değeri" stroke="var(--primary)" strokeWidth={2} dot={false} />
             {hasTramerli && (
               <Line type="monotone" dataKey="tramerli" name="Tramerli" stroke="var(--gold)" strokeWidth={2} dot={false} connectNulls />
@@ -91,7 +123,7 @@ export function ValueChart({
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex justify-center">
+      <div className="mt-4 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => setShowTable((v) => !v)}
@@ -101,6 +133,32 @@ export function ValueChart({
         >
           {showTable ? "Detayı gizle" : "Detay göster"}
         </button>
+        {hasFx && (
+          <div className="inline-flex gap-1 rounded-full border border-border bg-card p-1">
+            <button
+              type="button"
+              aria-pressed={unit === "try"}
+              onClick={() => setUnit("try")}
+              className={
+                "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors " +
+                (unit === "try" ? "bg-primary text-primary-foreground" : "text-primary hover:bg-secondary/60")
+              }
+            >
+              ₺
+            </button>
+            <button
+              type="button"
+              aria-pressed={unit === "usd"}
+              onClick={() => setUnit("usd")}
+              className={
+                "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors " +
+                (unit === "usd" ? "bg-primary text-primary-foreground" : "text-primary hover:bg-secondary/60")
+              }
+            >
+              $
+            </button>
+          </div>
+        )}
       </div>
 
       {showTable && (
@@ -114,13 +172,15 @@ export function ValueChart({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {displayRows.map((r) => (
               <tr key={r.period} className="border-b border-border/60">
                 <td className="py-1.5 text-muted-foreground">{formatMonthYear(r.period)}</td>
-                <td className="py-1.5 text-right tabular-nums">{formatCurrency(r.tramersiz)}</td>
+                <td className="py-1.5 text-right tabular-nums">
+                  {r.tramersiz != null ? formatValue(r.tramersiz) : "—"}
+                </td>
                 {hasTramerli && (
                   <td className="py-1.5 text-right tabular-nums text-gold-deep">
-                    {r.tramerli != null ? formatCurrency(r.tramerli) : "—"}
+                    {r.tramerli != null ? formatValue(r.tramerli) : "—"}
                   </td>
                 )}
               </tr>
@@ -132,7 +192,7 @@ export function ValueChart({
   );
 }
 
-function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
+function ChartTooltip({ active, payload, label, formatValue }: ChartTooltipProps & { formatValue: (v: number) => string }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
     <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow">
@@ -140,7 +200,7 @@ function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
       {payload.map((p) => (
         <div key={String(p.dataKey)} className="flex justify-between gap-3">
           <span style={{ color: p.color }}>{String(p.name)}</span>
-          <span className="tabular-nums">{formatCurrency(Number(p.value))}</span>
+          <span className="tabular-nums">{formatValue(Number(p.value))}</span>
         </div>
       ))}
     </div>
