@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { FINDER_PRESETS, PRESET_SLUGS, getPreset } from "@/lib/presets";
+import { FINDER_PRESETS, PRESET_SLUGS, getPreset, getBasisSwitch } from "@/lib/presets";
 
 const ALL_SORTS = new Set([
   "retention_desc",
@@ -12,9 +12,9 @@ const ALL_SORTS = new Set([
 ]);
 
 describe("finder presets", () => {
-  it("has 8 presets with unique slugs and valid sorts", () => {
-    expect(FINDER_PRESETS).toHaveLength(8);
-    expect(new Set(PRESET_SLUGS).size).toBe(8);
+  it("has 10 presets with unique slugs and valid sorts", () => {
+    expect(FINDER_PRESETS).toHaveLength(10);
+    expect(new Set(PRESET_SLUGS).size).toBe(10);
     for (const p of FINDER_PRESETS) expect(ALL_SORTS.has(p.sort)).toBe(true);
   });
 
@@ -82,5 +82,23 @@ describe("finder presets", () => {
     expect(getPreset("yasa-gore-deger-kaybi-en-yuksek-araclar")?.crossRef?.slug).toBe(
       "reel-deger-kaybeden-araclar"
     );
+  });
+
+  it("USD koruyan preset'i usd basis + doğru sort taşır", () => {
+    const p = getPreset("dolar-bazinda-deger-koruyan-araclar");
+    expect(p?.basis).toBe("usd");
+    expect(p?.sort).toBe("retention_desc");
+    expect(p?.axis).toBe("reel");
+  });
+
+  it("getBasisSwitch koruyan grubunda 2 seçenek, aktif işaretli", () => {
+    const sw = getBasisSwitch("reel-degerini-koruyan-araclar");
+    expect(sw?.map((o) => o.basis)).toEqual(["enflasyon", "usd"]);
+    expect(sw?.find((o) => o.basis === "enflasyon")?.active).toBe(true);
+    expect(sw?.find((o) => o.basis === "usd")?.slug).toBe("dolar-bazinda-deger-koruyan-araclar");
+  });
+
+  it("getBasisSwitch reel-olmayan slug'da null", () => {
+    expect(getBasisSwitch("en-yuksek-degerli-araclar")).toBeNull();
   });
 });

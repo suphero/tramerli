@@ -6,6 +6,7 @@ export type FinderSort =
   | "price_asc"
   | "age_drop_min"
   | "age_drop_max";
+export type Basis = "enflasyon" | "usd";
 
 export type FinderPreset = {
   slug: string;
@@ -13,6 +14,7 @@ export type FinderPreset = {
   sort: FinderSort;
   // Only meaningful on the "yas" axis — model-level rows vs. brand-level medians.
   level?: "model" | "marka";
+  basis?: Basis;
   title: string; // <title>
   h1: string;
   description: string; // meta description
@@ -36,6 +38,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     },
     axis: "reel",
     sort: "retention_desc",
+    basis: "enflasyon",
     title: "Reel Değerini En İyi Koruyan Araçlar | Tramerli",
     h1: "Reel değerini en iyi koruyan araçlar",
     description:
@@ -55,6 +58,7 @@ export const FINDER_PRESETS: FinderPreset[] = [
     },
     axis: "reel",
     sort: "retention_asc",
+    basis: "enflasyon",
     title: "Reel Değer Kaybeden Araçlar | Tramerli",
     h1: "Reel değer kaybeden araçlar",
     description:
@@ -63,6 +67,34 @@ export const FINDER_PRESETS: FinderPreset[] = [
     menuDesc: "Alım gücü olarak en çok gerileyen modeller.",
     intro:
       "Aşağıdaki modeller son 12 ayda reel (enflasyon-düzeltmeli) olarak en çok değer kaybedenler — nominal fiyatları artmış olsa bile alım gücü olarak gerilediler.",
+  },
+  {
+    slug: "dolar-bazinda-deger-koruyan-araclar",
+    axis: "reel",
+    sort: "retention_desc",
+    basis: "usd",
+    title: "Dolar Bazında Değerini En İyi Koruyan Araçlar | Tramerli",
+    h1: "Dolar bazında değerini en iyi koruyan araçlar",
+    description:
+      "TSB kasko değerinin her ayın TCMB USD/TRY kuruyla dolara çevrilmiş hâline göre son 12 ayda en az değer kaybeden araçlar. Kasko referansıdır, piyasa satış fiyatı değildir.",
+    menuTitle: "Dolar bazında değer koruyan araçlar",
+    menuDesc: "USD (TCMB kuru) bazında en az değer kaybeden modeller.",
+    intro:
+      "Nominal lira fiyatı artmış olsa bile bir araç dolar bazında değer kaybedebilir. Aşağıdaki modeller, TSB kasko değeri her ayın TCMB USD/TRY kuruyla dolara çevrildiğinde son 12 ayda değerini en iyi koruyanlar.",
+  },
+  {
+    slug: "dolar-bazinda-deger-kaybeden-araclar",
+    axis: "reel",
+    sort: "retention_asc",
+    basis: "usd",
+    title: "Dolar Bazında Değer Kaybeden Araçlar | Tramerli",
+    h1: "Dolar bazında değer kaybeden araçlar",
+    description:
+      "TSB kasko değerinin TCMB USD/TRY kuruyla dolara çevrilmiş hâline göre son 12 ayda en çok değer kaybeden araçlar. Kasko referansıdır, piyasa satış fiyatı değildir.",
+    menuTitle: "Dolar bazında değer kaybeden araçlar",
+    menuDesc: "USD (TCMB kuru) bazında en çok gerileyen modeller.",
+    intro:
+      "Aşağıdaki modeller son 12 ayda dolar bazında en çok değer kaybedenler — nominal lira fiyatları artmış olsa bile TCMB USD/TRY kuruyla dolara çevrildiğinde alım gücü olarak geriledi.",
   },
   {
     slug: "en-yuksek-degerli-araclar",
@@ -164,4 +196,20 @@ export const PRESET_SLUGS: string[] = FINDER_PRESETS.map((p) => p.slug);
 
 export function getPreset(slug: string): FinderPreset | undefined {
   return FINDER_PRESETS.find((p) => p.slug === slug);
+}
+
+type ReelFamily = { basis: Basis; label: string; koruyan: string; kaybeden: string };
+const REEL_FAMILIES: ReelFamily[] = [
+  { basis: "enflasyon", label: "Enflasyon", koruyan: "reel-degerini-koruyan-araclar", kaybeden: "reel-deger-kaybeden-araclar" },
+  { basis: "usd",       label: "USD",       koruyan: "dolar-bazinda-deger-koruyan-araclar", kaybeden: "dolar-bazinda-deger-kaybeden-araclar" },
+];
+
+export function getBasisSwitch(
+  slug: string,
+): { basis: Basis; label: string; slug: string; active: boolean }[] | null {
+  const dir: "koruyan" | "kaybeden" | null =
+    REEL_FAMILIES.some((f) => f.koruyan === slug) ? "koruyan" :
+    REEL_FAMILIES.some((f) => f.kaybeden === slug) ? "kaybeden" : null;
+  if (!dir) return null;
+  return REEL_FAMILIES.map((f) => ({ basis: f.basis, label: f.label, slug: f[dir], active: f[dir] === slug }));
 }
