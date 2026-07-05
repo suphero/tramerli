@@ -10,14 +10,15 @@ import type { YearPrice } from "@/lib/depreciation";
  *  segmented geçiş. İkisinden biri <2 noktaysa buton çubuğu görünmez (tek grafik);
  *  ikisi de <2 noktaysa hiçbir şey render edilmez. */
 export function ChartSwitcher({
-  history, series, yearPrices, highlightYear,
+  history, series, yearPrices, highlightYear, fxByPeriod,
 }: {
   history: MonthPrice[]; series?: MonthValue[]; yearPrices?: YearPrice[]; highlightYear?: number;
+  fxByPeriod?: Record<string, number>;
 }) {
   const hasAge = (yearPrices?.length ?? 0) >= 2;
   const hasZaman = (history?.length ?? 0) >= 2;
   const [view, setView] = useState<"zaman" | "yas">("zaman");
-  if (!hasAge && hasZaman) return <ValueChart history={history} series={series} />;
+  if (!hasAge && hasZaman) return <ValueChart history={history} series={series} fxByPeriod={fxByPeriod} />;
   if (hasAge && !hasZaman) {
     return <DepreciationChart series={yearPrices!} highlightYear={highlightYear} label="Yıllara göre güncel değer" />;
   }
@@ -42,7 +43,7 @@ export function ChartSwitcher({
         </div>
       </div>
       {view === "zaman" ? (
-        <ValueChart history={history} series={series} />
+        <ValueChart history={history} series={series} fxByPeriod={fxByPeriod} />
       ) : (
         <DepreciationChart series={yearPrices!} highlightYear={highlightYear} label="Yıllara göre güncel değer" />
       )}

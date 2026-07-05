@@ -40,3 +40,12 @@ it("renders nothing when both series have <2 points", () => {
   const { container } = render(<ChartSwitcher history={[history[0]]} yearPrices={[yearPrices[0]]} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+it("fxByPeriod verilince ₺/$ toggle görünür", () => {
+  const fxHistory = [
+    { period: "2024-04-01", price: 300000, valid_from: "2024-04-01", valid_to: "2024-05-01" },
+    { period: "2024-05-01", price: 330000, valid_from: "2024-05-01", valid_to: "2024-06-01" },
+  ];
+  render(<ChartSwitcher history={fxHistory} fxByPeriod={{ "202404": 32, "202405": 33 }} />);
+  expect(screen.getByRole("button", { name: "$" })).toBeInTheDocument();
+});

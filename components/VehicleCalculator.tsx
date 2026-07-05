@@ -7,6 +7,7 @@ import { ChartSwitcher } from "@/components/ChartSwitcher";
 import { ShareActions } from "@/components/ShareActions";
 import {
   getPriceHistory,
+  getFx,
   type Tramer,
   type CalcRequest,
   type CalcResult,
@@ -31,11 +32,13 @@ interface VehicleCalculatorProps {
   priceHistory?: MonthPrice[];
   initialTramers?: Tramer[];
   yearPrices?: YearPrice[];
+  fxByPeriod?: Record<string, number>;
 }
 
-export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices }: VehicleCalculatorProps) {
+export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices, fxByPeriod }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>(initialTramers ?? []);
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
+  const [fx, setFx] = useState<Record<string, number>>(fxByPeriod ?? {});
 
   useEffect(() => {
     if (priceHistory && priceHistory.length > 0) return;
@@ -47,6 +50,20 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
       active = false;
     };
   }, [year, brand.slug, model.slug, priceHistory]);
+
+  // Standalone /hesapla akışında sunucu fx'i geçmez (leaf'ten farklı olarak) —
+  // burada client'tan çek. Leaf sayfası zaten dolu bir fxByPeriod verir, o zaman
+  // bu effect no-op kalır (fail-soft: fx alınamazsa toggle basitçe görünmez).
+  useEffect(() => {
+    if (fxByPeriod && Object.keys(fxByPeriod).length > 0) return;
+    let active = true;
+    getFx()
+      .then((m) => active && setFx(m))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fxByPeriod]);
 
   const onTramersChange = useCallback((t: Tramer[]) => setTramers(t), []);
 
@@ -125,7 +142,7 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
         </Alert>
       )}
 
-      <ChartSwitcher history={history} series={result?.monthly} yearPrices={yearPrices} highlightYear={year} />
+      <ChartSwitcher history={history} series={result?.monthly} yearPrices={yearPrices} highlightYear={year} fxByPeriod={fx} />
     </>
   );
 }
