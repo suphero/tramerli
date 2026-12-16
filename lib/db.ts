@@ -68,10 +68,13 @@ export const listBrands = cache(async (db: D1Database, year: number): Promise<Br
   const period = await latestPricePeriod(db);
   if (period === null) return [];
   const { results } = await db
-    .prepare(`SELECT DISTINCT b.code, b.name FROM brands b
-              JOIN insurance_prices ip ON ip.brand_code = b.code
-              WHERE ip.year = ? AND ip.period = ? ORDER BY b.name`)
-    .bind(year, period).all<Brand>();
+    // EXISTS: marka başına tek index probu (~200 satır). JOIN + DISTINCT aynı sonucu
+    // yılın TÜM fiyat satırlarını gezerek üretiyordu (~10k satır/çağrı, D1 faturası).
+    .prepare(`SELECT b.code, b.name FROM brands b
+              WHERE EXISTS (SELECT 1 FROM insurance_prices ip
+                            WHERE ip.period = ? AND ip.year = ? AND ip.brand_code = b.code)
+              ORDER BY b.name`)
+    .bind(period, year).all<Brand>();
   return results;
 });
 
@@ -133,7 +136,10 @@ export async function brandYears(db: D1Database, brandCode: number): Promise<num
   const period = await latestPricePeriod(db);
   if (period === null) return [];
   const { results } = await db
-    .prepare("SELECT DISTINCT year FROM insurance_prices WHERE brand_code = ? AND period = ? ORDER BY year")
+    // INDEXED BY şart: planner aksi hâlde sıralamadan kaçmak için idx_ip_period_year_brand'i
+    // seçip dönemin tamamını (~80k satır) tarıyor. 0004 index'i düşerse bilinçli fail-loud.
+    .prepare(`SELECT DISTINCT year FROM insurance_prices INDEXED BY idx_ip_period_covering
+              WHERE brand_code = ? AND period = ? ORDER BY year`)
     .bind(brandCode, period).all<{ year: number }>();
   return results.map((r) => r.year);
 }
@@ -421,7 +427,8 @@ export async function brandPricesByYear(db: D1Database, brandCode: number): Prom
   const period = await latestPricePeriod(db);
   if (period === null) return [];
   const { results } = await db
-    .prepare(`SELECT year, price FROM insurance_prices
+    // INDEXED BY gerekçesi brandYears ile aynı.
+    .prepare(`SELECT year, price FROM insurance_prices INDEXED BY idx_ip_period_covering
               WHERE brand_code = ? AND period = ? ORDER BY year ASC`)
     .bind(brandCode, period).all<YearPriceRow>();
   return results;

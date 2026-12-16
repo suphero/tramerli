@@ -93,3 +93,31 @@ describe("lib/db raw queries", () => {
     ]);
   });
 });
+
+// D1 okunan satır başına faturalanır: bu sıcak sorgular dönemin/yılın tamamını taramamalı.
+describe("query plans stay selective", () => {
+  async function plansOf(run: (d: never) => Promise<unknown>): Promise<string> {
+    const sqls: string[] = [];
+    const spy = { ...D1, prepare: (sql: string) => { sqls.push(sql); return D1.prepare(sql); } };
+    await run(spy as never);
+    const sql = sqls.at(-1)!;
+    const args = Array.from({ length: sql.split("?").length - 1 }, () => 1);
+    const rows = D1._sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args) as { detail: string }[];
+    return rows.map((r) => r.detail).join("\n");
+  }
+  it("listBrands seeks insurance_prices by period + year + brand", async () => {
+    expect(await plansOf((d) => db.listBrands(d, 2020)))
+      .toMatch(/idx_ip_period_year_brand \(period=\? AND year=\? AND brand_code=\?\)/);
+  });
+  it("brandYears and brandPricesByYear seek by period + brand", async () => {
+    const seek = /idx_ip_period_covering \(period=\? AND brand_code=\?\)/;
+    expect(await plansOf((d) => db.brandYears(d, 3))).toMatch(seek);
+    expect(await plansOf((d) => db.brandPricesByYear(d, 3))).toMatch(seek);
+  });
+  it("listBrands hides a brand that has no price in that year at the latest period", async () => {
+    D1._sqlite.exec(`INSERT INTO brands (code, name) VALUES (4, 'Audi');
+      INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price)
+      VALUES (4, 1, 2020, 202401, '2024-01-01', '2024-02-01', 1)`);
+    expect(await db.listBrands(D1 as never, 2020)).toEqual([{ code: 3, name: "Ford" }]);
+  });
+});
