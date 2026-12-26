@@ -20,7 +20,22 @@ Cloudflare Workers analitiği, 2026-12-19 ile 12-26 arası:
 | İstek | 502.846 (tam günlerde 55 bin ile 101 bin arası) |
 | CPU P50 / P75 / P99 (başarılı istekler) | 33,5 ms / 54,9 ms / 379 ms |
 
-Koddan görülen nedenler (route bazlı CPU verisine erişilemedi, bu yüzden payları bilinmiyor):
+Route kırılımı, 2026-12-26 yaklaşık 10.05 ile 10.15 UTC arası, canlı loglardan 570 saniyelik örnek. Cache
+açıldıktan sonra alındı; cache'ten verilen yanıtlar Worker'ı çalıştırmadığı için burada yoktur:
+
+| Route | İstek | CPU P50 / P95 | CPU payı |
+|---|---|---|---|
+| Araç sayfası | 290 | 40 ms / 278 ms | %85,8 |
+| `/api/og` | 6 | 174 ms / 281 ms | %4,4 |
+| `POST /api/calculate` | 9 | 42 ms / 132 ms | %2,0 |
+| Diğer (çoğu Next sayfa geçişi) | 112 | 8-46 ms (P50) | %7,8 |
+| Toplam | 417 | | 27,6 CPU-saniye |
+
+Araç sayfası ile hesaplama API'si birlikte CPU'nun %87,8'i, yani faz 1'in sırası doğru. 290 araç sayfasına
+karşılık 9 hesaplama çağrısı, bu isteklerin çoğunun JavaScript çalıştırmayan botlardan geldiğini
+düşündürüyor. Botlar çok sayıda farklı aracı gezdiği için cache burada az yakalar; asıl kazanç Blood'dan beklenir.
+
+Koddan görülen nedenler:
 
 1. Veri ayda bir değişiyor, ama veri sayfalarının hepsi `force-dynamic`: aynı HTML her istekte React ile
    baştan üretiliyor. `/rehber` gibi prerender edilmiş sayfalar da Worker'dan geçiyor.
