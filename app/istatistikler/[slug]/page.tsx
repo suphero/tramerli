@@ -139,6 +139,7 @@ export default async function Page({ params }: { params: Params }) {
       {slug === "ikinci-el-devir" && (
         <Link
           href="/istatistikler/illere-gore-devir"
+          prefetch={false}
           className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
         >
           <p className="font-semibold text-foreground">İllere göre devir →</p>
@@ -153,6 +154,7 @@ export default async function Page({ params }: { params: Params }) {
       {slug === "yeni-kayit" && (
         <Link
           href="/istatistikler/markaya-gore-kayit"
+          prefetch={false}
           className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
         >
           <p className="font-semibold text-foreground">Markalara göre kayıt →</p>
@@ -167,7 +169,7 @@ export default async function Page({ params }: { params: Params }) {
           Bu sayfa piyasa hacmini gösterir; belirli bir aracın değerini merak ediyorsanız:
         </p>
         <p>
-          <Link href="/hesapla" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/hesapla" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Aracınız kaç para eder? →
           </Link>
         </p>

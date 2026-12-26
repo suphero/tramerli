@@ -179,6 +179,9 @@ like `--gold`/`--navy` in `app/globals.css`), **shadcn** (`radix-nova` style, co
 `components.json`), `class-variance-authority`, `lucide-react` icons, `recharts` charts, and
 `cn()` (clsx + tailwind-merge) in `lib/utils.ts`. Import alias `@/*` → project root.
 
+Every `<Link>` states its `prefetch` (lint rule in `eslint.config.mjs`); use `prefetch={false}`. By default Next
+prefetches every link in view, and each prefetch is a Worker request. Clicks stay soft navigations.
+
 ## Deployment (OpenNext → Cloudflare Workers)
 
 A push to `main` deploys (`.github/workflows/deploy.yml`) in two jobs: `build` checks and builds, without any

@@ -7,6 +7,7 @@ export function ClosingCTA() {
       <p className="mt-2 text-sm text-navy-body-foreground">Kayıt yok, 30 saniyede sonuç.</p>
       <Link
         href="/hesapla"
+        prefetch={false}
         className="mt-6 inline-block rounded-xl bg-gold px-7 py-3 text-base font-bold text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white"
       >
         Aracımı Hesapla →

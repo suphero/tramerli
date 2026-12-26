@@ -149,6 +149,7 @@ export function ProvinceExplorer({
                   <td className="py-1.5">
                     <Link
                       href={`/istatistikler/ikinci-el-devir/${r.slug}`}
+                      prefetch={false}
                       className="font-medium text-foreground hover:text-primary hover:underline"
                     >
                       {r.name}

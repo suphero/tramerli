@@ -156,12 +156,12 @@ export default async function Page() {
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p className="text-muted-foreground">Belirli bir aracın bugünkü değerini merak ediyorsanız:</p>
         <p>
-          <Link href="/hesapla" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/hesapla" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Aracınız kaç para eder? →
           </Link>
         </p>
         <p>
-          <Link href="/istatistikler/markaya-gore-kayit" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/istatistikler/markaya-gore-kayit" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Markalara göre yeni otomobil kayıtları →
           </Link>
         </p>

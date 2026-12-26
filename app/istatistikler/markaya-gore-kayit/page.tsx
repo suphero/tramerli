@@ -61,7 +61,7 @@ export default async function Page() {
         <p className="text-xs text-muted-foreground">
           Bu sayfa yalnızca otomobili kapsar (ticari araç ve motosiklet hariç). Tüm taşıt
           türlerini kapsayan genel tabloyu görmek için:{" "}
-          <Link href="/istatistikler/yeni-kayit" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/istatistikler/yeni-kayit" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Aylık yeni kayıt istatistikleri →
           </Link>
         </p>
@@ -185,12 +185,12 @@ export default async function Page() {
           Bu sayfa piyasa hacmini gösterir; belirli bir aracın değerini merak ediyorsanız:
         </p>
         <p>
-          <Link href="/hesapla" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/hesapla" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Aracınız kaç para eder? →
           </Link>
         </p>
         <p>
-          <Link href="/istatistikler/ortalama-arac-yasi" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/istatistikler/ortalama-arac-yasi" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Türkiye&apos;de ortalama araç yaşı →
           </Link>
         </p>

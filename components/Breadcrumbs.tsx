@@ -26,7 +26,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
               {last ? (
                 <span aria-current="page" className="text-foreground">{c.name}</span>
               ) : (
-                <Link href={c.href} className="hover:text-foreground">{c.name}</Link>
+                <Link href={c.href} prefetch={false} className="hover:text-foreground">{c.name}</Link>
               )}
               {!last && <span aria-hidden="true">›</span>}
             </li>

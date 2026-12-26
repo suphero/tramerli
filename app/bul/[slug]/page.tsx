@@ -92,6 +92,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
             {preset.crossRef.prefix}
             <Link
               href={`/bul/${preset.crossRef.slug}`}
+              prefetch={false}
               className="font-semibold text-gold-deep hover:underline"
             >
               {preset.crossRef.label}
@@ -106,7 +107,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
         <PresetShareActions slug={slug} title={preset.h1} />
 
         <p className="text-sm">
-          <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/bul" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             ‹ Tüm listeler (Araç Bulucu)
           </Link>
         </p>
@@ -171,6 +172,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
             {preset.crossRef.prefix}
             <Link
               href={`/bul/${preset.crossRef.slug}`}
+              prefetch={false}
               className="font-semibold text-gold-deep hover:underline"
             >
               {preset.crossRef.label}
@@ -185,7 +187,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
       <PresetShareActions slug={slug} title={preset.h1} />
 
       <p className="text-sm">
-        <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
+        <Link href="/bul" prefetch={false} className="font-semibold text-gold-deep hover:underline">
           ‹ Tüm listeler (Araç Bulucu)
         </Link>
       </p>

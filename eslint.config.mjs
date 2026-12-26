@@ -5,6 +5,16 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Varsayılan prefetch, görünen her link için Worker'a ayrı bir istek gönderir. Karar yazılı olmalı:
+    // prefetch={false}. Tıklama yine sayfa yenilenmeden geçer.
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "JSXOpeningElement[name.name='Link']:not(:has(> JSXAttribute[name.name='prefetch']))",
+        message: "<Link> prefetch kararını yazmalı; varsayılan karar prefetch={false}.",
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

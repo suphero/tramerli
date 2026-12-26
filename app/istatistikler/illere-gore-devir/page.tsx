@@ -61,12 +61,12 @@ export default async function Page() {
 
       <section className="space-y-1 border-t border-border pt-5 text-sm">
         <p>
-          <Link href="/istatistikler/ikinci-el-devir" className="font-semibold text-primary hover:underline">
+          <Link href="/istatistikler/ikinci-el-devir" prefetch={false} className="font-semibold text-primary hover:underline">
             Türkiye toplamı: ikinci el devir istatistikleri →
           </Link>
         </p>
         <p>
-          <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/bul" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Araç piyasası ve listeler →
           </Link>
         </p>

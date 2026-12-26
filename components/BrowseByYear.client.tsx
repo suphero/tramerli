@@ -15,6 +15,7 @@ export function BrandChips({ year, brands }: { year: number; brands: CatalogItem
         <li key={b.slug} className={!expanded && i >= INITIAL ? "hidden" : undefined}>
           <Link
             href={`/hesapla/${year}/${b.slug}`}
+            prefetch={false}
             className="inline-block rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             {b.name}

@@ -34,6 +34,7 @@ export default function Page() {
           <li key={g.slug}>
             <Link
               href={`/rehber/${g.slug}`}
+              prefetch={false}
               className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary"
             >
               <h2 className="text-base font-semibold text-foreground">{g.h1}</h2>

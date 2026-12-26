@@ -8,6 +8,7 @@ export function SiteHeader() {
         <div className="flex items-center justify-between py-3.5">
           <Link
             href="/"
+            prefetch={false}
             aria-label="Tramerli"
             className="flex items-center gap-2.5 text-xl font-bold tracking-tight transition-opacity hover:opacity-90"
           >
@@ -27,6 +28,7 @@ export function SiteHeader() {
           <nav className="flex items-center gap-3 sm:gap-4">
             <Link
               href="/bul"
+              prefetch={false}
               className="hidden text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground sm:inline"
             >
               Piyasa
@@ -34,12 +36,14 @@ export function SiteHeader() {
             <span aria-hidden="true" className="hidden h-4 w-px bg-primary-foreground/25 sm:inline-block" />
             <Link
               href="/rehber"
+              prefetch={false}
               className="hidden text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground sm:inline"
             >
               Rehber
             </Link>
             <Link
               href="/hesapla"
+              prefetch={false}
               className="rounded-lg bg-gold px-4 py-2 text-sm font-semibold whitespace-nowrap text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white sm:ml-1"
             >
               Ücretsiz Hesapla
@@ -51,6 +55,7 @@ export function SiteHeader() {
         <nav className="flex items-center gap-4 border-t border-primary-foreground/15 py-2.5 text-sm sm:hidden">
           <Link
             href="/bul"
+            prefetch={false}
             className="font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
           >
             Piyasa
@@ -58,6 +63,7 @@ export function SiteHeader() {
           <span aria-hidden="true" className="h-3.5 w-px bg-primary-foreground/25" />
           <Link
             href="/rehber"
+            prefetch={false}
             className="font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground"
           >
             Rehber

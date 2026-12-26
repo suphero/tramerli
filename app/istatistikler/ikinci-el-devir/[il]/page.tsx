@@ -157,6 +157,7 @@ export default async function Page({ params }: { params: Params }) {
         <p>
           <Link
             href="/istatistikler/illere-gore-devir"
+            prefetch={false}
             className="font-semibold text-primary hover:underline"
           >
             ← Tüm illere göre devir
@@ -166,7 +167,7 @@ export default async function Page({ params }: { params: Params }) {
           Türkiye genelindeki araç piyasasını ve diğer listeleri keşfedin:
         </p>
         <p>
-          <Link href="/bul" className="font-semibold text-gold-deep hover:underline">
+          <Link href="/bul" prefetch={false} className="font-semibold text-gold-deep hover:underline">
             Araç piyasası ve listeler →
           </Link>
         </p>

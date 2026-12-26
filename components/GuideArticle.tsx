@@ -51,6 +51,7 @@ export function GuideArticle({ guide }: { guide: Guide }) {
                 <li key={slug}>
                   <Link
                     href={`/rehber/${slug}`}
+                    prefetch={false}
                     className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary hover:bg-accent hover:text-accent-foreground transition-colors"
                   >
                     {r.h1}

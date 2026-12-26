@@ -97,6 +97,7 @@ export default async function Page() {
                   <li key={p.slug}>
                     <Link
                       href={`/bul/${p.slug}`}
+                      prefetch={false}
                       className="flex items-center gap-3.5 border-b border-border p-4 transition-colors last:border-b-0 hover:bg-muted"
                     >
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-secondary text-sm font-bold text-primary">
@@ -139,6 +140,7 @@ export default async function Page() {
               <Link
                 key={slug}
                 href={`/istatistikler/${slug}`}
+                prefetch={false}
                 className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -157,6 +159,7 @@ export default async function Page() {
             {provinceLatest !== null && (
               <Link
                 href="/istatistikler/illere-gore-devir"
+                prefetch={false}
                 className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -169,6 +172,7 @@ export default async function Page() {
             {brandSummary?.leader && (
               <Link
                 href="/istatistikler/markaya-gore-kayit"
+                prefetch={false}
                 className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
