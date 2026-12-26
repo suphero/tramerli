@@ -69,4 +69,24 @@ describe("VehicleQuickForm", () => {
     fireEvent.click(await screen.findByRole("option", { name: "147" }));
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
   });
+  it("navigates again when the visitor stops the page load and picks another model", async () => {
+    render(<VehicleQuickForm />);
+
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Hesaplanıyor…");
+
+    // Tarayıcı, yüklemenin durdurulduğunu bildirmez.
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2011" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
+    await waitFor(() => expect(assign.mock.calls).toEqual([["/hesapla/2012/alfa/147"], ["/hesapla/2011/alfa/147"]]));
+  });
 });

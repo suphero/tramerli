@@ -1,4 +1,3 @@
-
 /**
  * Compact inline "other years" switcher shared by the vehicle (leaf) and brand
  * hub pages. Renders a small label + year pills in a single wrapping row; the

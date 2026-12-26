@@ -19,8 +19,10 @@ export function VehicleQuickForm() {
   function onSelect(sel: VehicleSelection) {
     const ready =
       sel.year !== null && sel.brandSlug !== null && sel.modelSlug !== null;
-    if (!ready || pending) return;
-    setPending(true);
+    // Süren geçiş yeni seçimi engellemez: ziyaretçi yüklemeyi durdurduysa tarayıcı bunu bildirmez.
+    // Yeni geçiş sürenin yerine geçer.
+    setPending(ready);
+    if (!ready) return;
     // router.push önce RSC ister; Blood onu vermez ve sayfa ikinci kez istenir.
     window.location.assign(`/hesapla/${sel.year}/${sel.brandSlug}/${sel.modelSlug}`);
   }
