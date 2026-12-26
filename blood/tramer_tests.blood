@@ -1,0 +1,27 @@
+namespace tramer
+
+test "2^53 - 1 üstündeki tutar geçersizdir, kayıt sınırından yer tutmaz" {
+    assert parse(["2023-05-01:9007199254740991"]).len() == 1
+    for amount in ["9007199254740992", "9223372036854775808", "1e21", "9".repeat(5000)] {
+        assert parse(["2023-05-01:$amount", "2023-05-02:5"]) == [Tramer { date: "2023-05-02", amount: 5 }]
+    }
+}
+
+test "JS'in kabul ettiği onluk dışı ve Unicode boşluklu yazımlar geçersizdir" {
+    for amount in ["0x10", "0b11", "0o17", "\u{a0}5", "\u{feff}5"] {
+        assert parse(["2023-05-01:$amount"]) == []
+    }
+}
+
+test "bozuk değerler trap etmez" {
+    assert parse([]) == []
+    assert parse([":", "::", "é:5", "2023-05-0é:5", "2023-05-01:é", "2023-05-01:٥", "😀", "\u{0}:\u{0}"]) == []
+    assert serialize([]) == ""
+}
+
+test "clamp kayıt olamayacak tarihleri ve uç anları trap etmeden eler" {
+    let items: Vec<Tramer> = [Tramer { date: "", amount: 5 }, Tramer { date: "é", amount: 5 }, Tramer { date: "2023-05-01", amount: 5 }]
+    assert clamp(items, 2020, 1798761600000) == [Tramer { date: "2023-05-01", amount: 5 }]
+    assert clamp(items, 2020, std.i64.MIN) == []
+    assert clamp(items, std.i64.MAX, std.i64.MAX) == []
+}

@@ -1,0 +1,11 @@
+namespace calc
+
+test "uç değerler trap etmez" {
+    for price in [std.i64.MIN, -1, 0, std.i64.MAX] {
+        for amount in [0.0f64, 1.0, -1.0, std.f64.MAX, std.f64.INFINITY, std.f64.NAN] {
+            let tramers: Vec<Priced> = [Priced { date: "", price_at_date: 1, amount }, Priced { date: "é", price_at_date: std.i64.MAX, amount }]
+            assert run(price, tramers).value_with_tramer >= 0
+            assert series([Month { period: "", price, valid_to: "" }], tramers)[0].tramerli >= 0
+        }
+    }
+}

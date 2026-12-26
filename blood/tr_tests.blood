@@ -1,0 +1,18 @@
+namespace tr
+
+test "geçersiz tarih boş metin verir, eski sayılmaz" {
+    for iso in ["", "2026", "2026-13-01", "2026-02-30", "haziran", "２０２６-06-01"] {
+        assert month_year(iso) == ""
+        assert price_validity(iso, "2026-07-01") == ""
+        assert price_validity("2026-06-01", iso) == ""
+        assert !is_stale(iso, std.i64.MAX)
+    }
+}
+
+test "uç değerler trap etmez" {
+    assert currency(std.i64.MAX) == "₺9.223.372.036.854.775.807"
+    assert currency(std.i64.MIN) == "-₺9.223.372.036.854.775.808"
+    assert percent(std.f64.NAN) == "%0"
+    assert percent(std.f64.INFINITY).starts_with("%")
+    assert !is_stale("9999-12-31", std.i64.MIN)
+}

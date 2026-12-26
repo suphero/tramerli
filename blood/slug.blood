@@ -1,0 +1,75 @@
+namespace slug
+
+// lib/slug.ts karşılığı. Eşitliği golden_tests.blood denetler.
+
+pub struct Item {
+    pub code: i64
+    pub name: str
+}
+
+@derive(Eq)
+pub struct Slugged {
+    pub code: i64
+    pub name: str
+    pub slug: str
+}
+
+/// Küçük ASCII harf ve rakamlar kalır, Türkçe harfler karşılığına döner, aradaki her şey
+/// tek tire olur: `Iğdır İ` -> `igdir-i`.
+pub fn slugify(s: str) -> str {
+    let out = ""
+    let dash = false
+    for c in s.chars() {
+        let ascii = fold(c)
+        if ascii < 128 && std.text.is_ascii_alnum(ascii.to_u8()) {
+            if dash && !out.is_empty() { out.push("-") }
+            dash = false
+            out.push_byte(ascii.to_u8())
+        } else {
+            dash = true
+        }
+    }
+    out
+}
+
+/// Her kayda benzersiz slug verir. Sonuç girdi sırasındadır; aynı ada sahip kayıtlarda
+/// sade slug'ı en küçük `code` alır, ötekiler kodlarını ek olarak taşır.
+pub fn assign(items: Vec<Item>) -> Vec<Slugged> {
+    let order = [i for i in 0..items.len()]
+    order.sort_by_key { i => items[i].code }
+    let slugs: Vec<str> = Vec.filled(items.len(), "")
+    let taken: Set<str> = Set.new()
+    for i in order {
+        let slug = free_slug(items[i], taken)
+        taken.insert(slug.clone())
+        slugs[i] = slug
+    }
+    [Slugged { code: items[i].code, name: items[i].name.clone(), slug: slugs[i].clone() } for i in 0..items.len()]
+}
+
+priv fn free_slug(item: Item, taken: Set<str>) -> str {
+    let base = slugify(item.name)
+    if base.is_empty() { base = "${item.code}" }
+    if !taken.contains(base) { return base }
+    let slug = "$base-${item.code}"
+    let suffix: u64 = 2
+    while taken.contains(slug) {
+        slug = "$base-${item.code}-$suffix"
+        suffix += 1
+    }
+    slug
+}
+
+/// Harfin küçük ASCII karşılığı; yoksa kendisi.
+priv fn fold(c: u32) -> u32 {
+    match c {
+        0xE7 | 0xC7 => 'c' // ç Ç
+        0x11F | 0x11E => 'g' // ğ Ğ
+        0x131 | 0x130 => 'i' // ı İ
+        0xF6 | 0xD6 => 'o' // ö Ö
+        0x15F | 0x15E => 's' // ş Ş
+        0xFC | 0xDC => 'u' // ü Ü
+        0x212A => 'k' // Kelvin işareti: JS toLowerCase bunu k yapar.
+        _ => if c >= 'A' && c <= 'Z' { c + 32 } else { c }
+    }
+}

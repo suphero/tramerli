@@ -1,0 +1,72 @@
+namespace tramer
+
+// lib/share.ts karşılığı: paylaşım linkindeki `t=YYYY-MM-DD:tutar` kayıtları. Eşitliği
+// golden_tests.blood, bilerek ayrılan yerleri tramer_tests.blood denetler.
+
+const MAX_RECORDS: u64 = 10
+
+/// JS'in tam gösterebildiği en büyük tamsayı (2^53 - 1). Üstündeki tutar geçersizdir.
+const MAX_AMOUNT: f64 = 9007199254740991.0
+
+const DAY_MS: i64 = 86_400_000
+
+@derive(Eq)
+pub struct Tramer {
+    pub date: str
+    pub amount: i64
+}
+
+/// `t` değerlerini kayıtlara çevirir. Geçersizler atlanır, geçerli ilk 10 kayıt alınır.
+pub fn parse(values: Vec<str>) -> Vec<Tramer> {
+    let out: Vec<Tramer> = []
+    for value in values {
+        if out.len() == MAX_RECORDS { break }
+        if parse_one(value) is .Some(record) { out.push(record) }
+    }
+    out
+}
+
+/// Araç yılından önceki ve `now_ms` yılından sonraki kayıtları eler.
+pub fn clamp(items: Vec<Tramer>, vehicle_year: i64, now_ms: i64) -> Vec<Tramer> {
+    let max_year = std.time.civil_from_days(now_ms.div_floor(DAY_MS)).year.to_i64()
+    let out: Vec<Tramer> = []
+    for item in items {
+        let .Ok(date) = (try std.time.parse_date(item.date)) else { continue }
+        let year = date.year.to_i64()
+        if year >= vehicle_year && year <= max_year { out.push(item.clone()) }
+    }
+    out
+}
+
+/// İlk 10 kaydı sorgu metnine çevirir: `t=2023-05-01%3A5&t=…`; kayıt yoksa boş metin.
+pub fn serialize(items: Vec<Tramer>) -> str {
+    let out = ""
+    for i in 0..std.num.min(items.len(), MAX_RECORDS) {
+        if i > 0 { out.push("&") }
+        std.url.push_query(mut out, "t", "${items[i].date}:${items[i].amount}")
+    }
+    out
+}
+
+/// Takvimde gerçekten olan bir `YYYY-MM-DD` tarihi mi? 100'den küçük yıllar geçersizdir
+/// (JS `Date` onları 1900'lere taşır).
+pub fn is_iso_date(s: str) -> bool {
+    (try std.time.parse_date(s)) is .Ok(date) && date.year >= 100
+}
+
+priv fn parse_one(value: str) -> Option<Tramer> {
+    let .Ok(sep) = (try value.find(":")) else { return .None }
+    let date = value[..sep].clone()
+    if !is_iso_date(date) { return .None }
+    let .Some(amount) = parse_amount(value[sep + 1..]) else { return .None }
+    .Some(Tramer { date, amount })
+}
+
+/// JS `Number(text)` gibi okur (boş metin 0, `1e3` 1000); negatif, kesirli ya da çok büyükse
+/// `None`.
+priv fn parse_amount(text: str) -> Option<i64> {
+    let digits = text.trim_view()
+    if digits.is_empty() { return .Some(0) }
+    let .Ok(value) = (try std.num.parse_f64(digits)) else { return .None }
+    if value >= 0.0 && value <= MAX_AMOUNT && value.floor() == value { .Some(value.to_i64()) } else { .None }
+}

@@ -1,0 +1,82 @@
+namespace calc
+
+// lib/calc.ts karşılığı. İşlem sırası TS ile aynıdır; f64 toplamı bire bir eşit çıkar.
+// Eşitliği golden_tests.blood denetler.
+
+/// Bir tramer kaydı ve aracın o tarihteki kasko değeri (bilinmiyorsa 0).
+pub struct Priced {
+    pub date: str
+    pub price_at_date: i64
+    pub amount: f64
+}
+
+@derive(Eq)
+pub struct Outcome {
+    pub current_price: i64
+    pub total_ratio: f64
+    pub current_tramer: i64
+    pub value_with_tramer: i64
+    pub warnings: Vec<str>
+}
+
+/// Bir aylık fiyat; `valid_to` aya dahil değildir.
+pub struct Month {
+    pub period: str
+    pub price: i64
+    pub valid_to: str
+}
+
+@derive(Eq)
+pub struct MonthValue {
+    pub period: str
+    pub tramersiz: i64
+    pub tramerli: i64
+}
+
+/// Güncel fiyattan, tramer tutarlarının kendi tarihlerindeki fiyata oranını düşer.
+pub fn run(price: i64, tramers: Vec<Priced>) -> Outcome {
+    let warnings: Vec<str> = []
+    let ratio = 0.0
+    for t in tramers {
+        if t.price_at_date <= 0 {
+            warnings.push("a tramer had no valid insurance price at its date and was skipped")
+            continue
+        }
+        ratio += t.amount / t.price_at_date.to_f64()
+    }
+    if ratio > 1.0 { warnings.push("total tramer ratio exceeds 100%; value clamped to 0") }
+    if ratio < 0.0 { warnings.push("total tramer ratio is negative; clamped to 0") }
+    let total_ratio = ratio.clamp(0.0, 1.0)
+    let current_tramer = share_of(price, total_ratio)
+    Outcome {
+        current_price: price
+        total_ratio
+        current_tramer
+        value_with_tramer: std.num.max(price - current_tramer, 0)
+        warnings
+    }
+}
+
+/// Her ay için tramersiz ve tramerli değer. Bir kayıt, tarihi ayın sonundan önceyse o aya
+/// sayılır; son ay bütün kayıtları sayar.
+pub fn series(history: Vec<Month>, tramers: Vec<Priced>) -> Vec<MonthValue> {
+    let out: Vec<MonthValue> = []
+    for i in 0..history.len() {
+        let month = history[i]
+        let is_last = i + 1 == history.len()
+        let ratio = 0.0
+        for t in tramers {
+            if t.price_at_date > 0 && (is_last || t.date < month.valid_to) {
+                ratio += t.amount / t.price_at_date.to_f64()
+            }
+        }
+        let tramerli = std.num.max(month.price - share_of(month.price, ratio.clamp(0.0, 1.0)), 0)
+        out.push(MonthValue { period: month.period.clone(), tramersiz: month.price, tramerli })
+    }
+    out
+}
+
+/// `price * ratio`, tam liraya yuvarlanmış.
+priv fn share_of(price: i64, ratio: f64) -> i64 {
+    (price.to_f64() * ratio).round().to_i64()
+}

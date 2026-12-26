@@ -1,0 +1,12 @@
+namespace slug
+
+test "aynı kod iki kez gelirse slug'lar yine benzersizdir" {
+    let out = assign([Item { code: 1, name: "Egea" }, Item { code: 1, name: "Egea" }, Item { code: 1, name: "Egea" }])
+    assert [s.slug.clone() for s in out] == ["egea", "egea-1", "egea-1-2"]
+}
+
+test "uç kodlar trap etmez" {
+    let out = assign([Item { code: std.i64.MIN, name: "" }, Item { code: std.i64.MAX, name: "文" }])
+    assert out[0].slug == "-9223372036854775808"
+    assert out[1].slug == "9223372036854775807"
+}

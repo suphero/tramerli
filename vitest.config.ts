@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+// Üretim (Workers) ve CI UTC'dir; testler her makinede aynı saat diliminde koşar.
+// Worker thread'leri TZ'yi kendileri değiştiremez, bu yüzden burada ayarlanır.
+process.env.TZ = "UTC";
+
 export default defineConfig({
   plugins: [react()],
   test: {

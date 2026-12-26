@@ -1,0 +1,73 @@
+namespace tr
+
+// lib/format.ts karşılığı: tr-TR para, yüzde ve tarih biçimleri. Eşitliği
+// golden_tests.blood denetler. Tarihler UTC'dir (Workers'ta yerel saat UTC).
+
+const MONTHS: [str; 12] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+/// Yeni ayın verisi birkaç gün gecikebilir; fiyat bu kadar gün geçmeden eski sayılmaz.
+const STALE_GRACE_DAYS: i64 = 10
+const DAY_MS: i64 = 86_400_000
+
+/// Tam TL tutarı: `381938` -> `₺381.938`.
+pub fn currency(value: i64) -> str {
+    let out = if value < 0 { "-₺" } else { "₺" }
+    push_grouped(mut out, value.unsigned_abs())
+    out
+}
+
+/// 0..1 oranını en çok bir ondalıkla yazar: `0.2562` -> `%25,6`.
+pub fn percent(ratio: f64) -> str {
+    let magnitude = ratio.abs()
+    let whole = (magnitude * 1000.0).floor()
+    // Intl oranın en kısa ondalık yazımını yuvarlar: 0.0015 ikilikte 0,15'in altında kalsa da
+    // %0,2 olur. Yarım sınırına en yakın f64 ile karşılaştırmak aynı sonucu verir.
+    let rounded = if magnitude >= (whole + 0.5) / 1000.0 { whole + 1.0 } else { whole }
+    let tenths = rounded.to_u64()
+    let out = if ratio < 0.0 { "-%" } else { "%" }
+    push_grouped(mut out, tenths / 10)
+    if tenths % 10 != 0 {
+        out.push(",")
+        out.push_u64(tenths % 10)
+    }
+    out
+}
+
+/// `2026-06-01` -> `Haziran 2026`. Geçersiz tarih için boş metin.
+pub fn month_year(iso: str) -> str {
+    let .Ok(date) = (try std.time.parse_date(iso)) else { return "" }
+    "${month_name(date)} ${date.year}"
+}
+
+/// Fiyatın geçerlilik aralığı; `to` aralığa dahil değildir, bir gün öncesi yazılır:
+/// `1 Haziran 2026 – 30 Haziran 2026 için geçerli`. Geçersiz tarih için boş metin.
+pub fn price_validity(from: str, to: str) -> str {
+    let .Ok(first) = (try std.time.parse_date(from)) else { return "" }
+    let .Ok(end) = (try std.time.parse_date(to)) else { return "" }
+    "${long_date(first)} – ${long_date(std.time.add_days(end, -1))} için geçerli"
+}
+
+/// Fiyat aralığının kapanışından (`valid_to`, hariç) sonra ek süre de dolduysa doğru.
+/// Geçersiz tarih için yanlış.
+pub fn is_stale(valid_to: str, now_ms: i64) -> bool {
+    let .Ok(close) = (try std.time.parse_date(valid_to)) else { return false }
+    now_ms >= (std.time.days_from_civil(close) + STALE_GRACE_DAYS) * DAY_MS
+}
+
+priv fn push_grouped(mut out: str, n: u64) {
+    if n < 1000 {
+        out.push_u64(n)
+        return
+    }
+    push_grouped(mut out, n / 1000)
+    out.push(".")
+    std.text.push_u64_pad_start(mut out, n % 1000, 3, std.text.Char('0'))
+}
+
+priv fn month_name(date: std.time.Date) -> str {
+    MONTHS[date.month.to_u64() - 1].clone()
+}
+
+priv fn long_date(date: std.time.Date) -> str {
+    "${date.day.to_u64()} ${month_name(date)} ${date.year}"
+}
