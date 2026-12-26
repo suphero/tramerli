@@ -20,8 +20,8 @@ Cloudflare Workers analitiği, 2026-12-19 ile 12-26 arası:
 | İstek | 502.846 (tam günlerde 55 bin ile 101 bin arası) |
 | CPU P50 / P75 / P99 (başarılı istekler) | 33,5 ms / 54,9 ms / 379 ms |
 
-Route kırılımı, 2026-12-26 yaklaşık 10.05 ile 10.15 UTC arası, canlı loglardan 570 saniyelik örnek. Cache
-açıldıktan sonra alındı; cache'ten verilen yanıtlar Worker'ı çalıştırmadığı için burada yoktur:
+Route kırılımı, 2026-12-26 yaklaşık 09.46 ile 09.55 UTC arası, canlı loglardan 570 saniyelik örnek. Cache
+09.42 deploy'uyla sıfırlanmıştı, yani henüz dolmamıştı; cache'ten verilen yanıtlar Worker'ı çalıştırmadığı için burada yoktur:
 
 | Route | İstek | CPU P50 / P95 | CPU payı |
 |---|---|---|---|
