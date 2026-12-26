@@ -1,0 +1,127 @@
+namespace wire
+
+// JS girişiyle (worker/blood.ts) paylaşılan biçim. Girdi tek bir JSON belgesidir. Çıktı:
+// başlık uzunluğu (u32, little-endian), JSON başlık, ardından ham gövde.
+
+@derive(std.Json)
+pub struct Assets {
+    pub css: Vec<str>
+    pub js: Vec<str>
+    pub ga_id: str
+}
+
+/// Bir istek ve şimdiye kadar istenen sorguların sonuçları. Girdi baytlarını ödünç alır.
+pub struct Input {
+    pub method: str
+    pub path: str
+    pub query: Vec<(str, str)>
+    pub body: str
+    pub now_ms: i64
+    pub assets: Assets
+    priv results: std.json.Cursor
+}
+
+pub enum Param {
+    Int(i64)
+    Text(str)
+}
+
+pub struct Statement {
+    pub sql: str
+    pub params: Vec<Param>
+}
+
+pub struct Response {
+    pub status: u16
+    pub headers: Vec<(str, str)>
+    pub body: std.bytes.Bytes
+}
+
+pub enum Reply {
+    /// Bu istek Blood'ın işi değil.
+    Pass
+    /// Önce bu sorguların sonuçları gerekli; `handle` aynı istekle yeniden çağrılır.
+    Query(Vec<Statement>)
+    Page(Response)
+}
+
+pub fn Input.decode(bytes: [u8]) -> Input from { bytes } fails { std.json.Bad } {
+    let root = std.json.Cursor.new(bytes)
+    let query: Vec<(str, str)> = []
+    let pairs = root.field("query")?
+    while pairs.next_elem()? is .Some(pair) {
+        query.push((pair.index(0)?.as_str()?, pair.index(1)?.as_str()?))
+    }
+    Input {
+        method: root.field("method")?.as_str()?
+        path: root.field("path")?.as_str()?
+        query
+        body: root.field("body")?.as_str()?
+        now_ms: root.field("now_ms")?.as_i64()?
+        assets: root.field("assets")?.decode<Assets>()?
+        results: root.field("results")?
+    }
+}
+
+/// `i`. sorgunun satırları (JSON nesneleri dizisi); sorgu henüz çalışmadıysa `None`.
+pub fn Input.rows(input: Input, i: u64) -> Option<std.json.Cursor> from { input } {
+    (try input.results.index(i)).ok()
+}
+
+/// Yanıtı `out`'a yazar ve gereken bayt sayısını döner. Sığmıyorsa hiçbir şey yazmaz.
+pub fn Reply.write(reply: Reply, mut out: [u8]) -> u32 {
+    let header = reply.header()
+    let body: [u8] = if reply is .Page(response) { response.body.view_of() } else { [] }
+    let body_at = 4 + header.len()
+    let needed = body_at + body.len()
+    if needed <= out.len() {
+        let prefix = std.bytes.Bytes.new()
+        prefix.push_u32_le(header.len().to_u32())
+        std.slice.copy_bytes(mut out[0..4], prefix)
+        std.slice.copy_bytes(mut out[4..body_at], header)
+        std.slice.copy_bytes(mut out[body_at..needed], body)
+    }
+    needed.to_u32()
+}
+
+priv fn Reply.header(reply: Reply) -> std.bytes.Bytes {
+    let w = std.json.Writer.new()
+    w.object { w =>
+        match reply {
+            .Pass => w.field_str("kind", "pass")
+            .Query(statements) => {
+                w.field_str("kind", "query")
+                w.field_array("statements") { w =>
+                    for statement in statements { statement.write(mut w) }
+                }
+            }
+            .Page(response) => {
+                w.field_str("kind", "response")
+                w.field_u64("status", response.status.to_u64())
+                w.field_array("headers") { w =>
+                    for header in response.headers {
+                        w.array { w =>
+                            w.str(header.0)
+                            w.str(header.1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    w.finish_bytes()
+}
+
+priv fn Statement.write(statement: Statement, mut w: std.json.Writer) {
+    w.object { w =>
+        w.field_str("sql", statement.sql)
+        w.field_array("params") { w =>
+            for param in statement.params {
+                match param {
+                    .Int(value) => w.i64(value)
+                    .Text(value) => w.str(value)
+                }
+            }
+        }
+    }
+}

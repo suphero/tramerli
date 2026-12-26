@@ -1,0 +1,133 @@
+namespace wire
+
+@derive(std.Json)
+struct PriceRow {
+    brand_code: i64
+    name: str
+    ratio: f64
+    note: Option<str>
+}
+
+priv fn sample(results: str) -> str {
+    "{\"method\":\"POST\",\"path\":\"/hesapla/2020/citroën\",\"query\":[[\"t\",\"a=1&b\"],[\"t\",\"\"]],\"body\":\"{\\\"x\\\":1}\",\"now_ms\":1766745600123,\"assets\":{\"css\":[\"/a.css\"],\"js\":[\"/a.js\",\"/b.js\"],\"ga_id\":\"G-1\"},\"results\":$results}"
+}
+
+/// Yazılan baytlar: başlık uzunluğu, JSON başlık ve gövde.
+priv fn written(reply: Reply) -> std.bytes.Bytes {
+    let out: Vec<u8> = Vec.filled(1024, 0)
+    let len = reply.write(mut out)
+    std.bytes.Bytes.from_vec(out.slice(0, len.to_u64()))
+}
+
+priv fn header_len(bytes: [u8]) -> u64 {
+    bytes[0].to_u64() + bytes[1].to_u64() * 256 + bytes[2].to_u64() * 65536 + bytes[3].to_u64() * 16777216
+}
+
+priv fn header_of(bytes: [u8]) -> str fails { std.Malformed } {
+    std.text.from_utf8_slice(bytes[4..4 + header_len(bytes)])?
+}
+
+test "girdi alanları çözülür" {
+    let json = sample("[]")
+    let input = Input.decode(json)?
+    assert input.method == "POST"
+    assert input.path == "/hesapla/2020/citroën"
+    assert input.query.len() == 2
+    assert input.query[0].0 == "t" && input.query[0].1 == "a=1&b"
+    assert input.query[1].1 == ""
+    assert input.body == "{\"x\":1}"
+    assert input.now_ms == 1766745600123
+    assert input.assets.css == ["/a.css"]
+    assert input.assets.js == ["/a.js", "/b.js"]
+    assert input.assets.ga_id == "G-1"
+}
+
+test "bozuk ya da eksik girdi reddedilir" {
+    assert (try Input.decode("{\"method\":\"GET\"}")).is_err()
+    assert (try Input.decode("")).is_err()
+}
+
+test "henüz sonucu olmayan sorgu için rows None döner" {
+    let json = sample("[]")
+    let input = Input.decode(json)?
+    assert input.rows(0).is_none()
+}
+
+test "satırlar tipli yapılara çözülür" {
+    let json = sample("[[],[{\"brand_code\":9007199254740991,\"name\":\"Citroën \\\"C3\\\"\",\"ratio\":1,\"note\":null},{\"brand_code\":-5,\"name\":\"\",\"ratio\":0.256,\"note\":\"n\",\"extra\":[1]}]]")
+    let input = Input.decode(json)?
+    let .Some(cursor) = input.rows(1) else { fail NotFound {} }
+    let rows = cursor.decode<Vec<PriceRow>>()?
+    assert rows.len() == 2
+    assert rows[0].brand_code == 9007199254740991
+    assert rows[0].name == "Citroën \"C3\""
+    assert rows[0].ratio == 1.0
+    assert rows[0].note.is_none()
+    assert rows[1].brand_code == -5
+    assert rows[1].ratio == 0.256
+    assert rows[1].note == .Some("n")
+    let .Some(first) = input.rows(0) else { fail NotFound {} }
+    assert first.decode<Vec<PriceRow>>()?.is_empty()
+    assert input.rows(2).is_none()
+}
+
+test "satırlar Cursor ile tek tek okunur" {
+    let json = sample("[[{\"code\":1766745600123,\"ratio\":2.5,\"name\":\"a\"},{\"code\":0,\"ratio\":3,\"name\":\"b\"}]]")
+    let input = Input.decode(json)?
+    let .Some(rows) = input.rows(0) else { fail NotFound {} }
+    let names: Vec<str> = []
+    let total: f64 = 0.0
+    let codes: Vec<u64> = []
+    while rows.next_elem()? is .Some(row) {
+        names.push(row.field("name")?.as_str()?)
+        total += row.field("ratio")?.as_f64()?
+        codes.push(row.field("code")?.as_u64()?)
+    }
+    assert names == ["a", "b"]
+    assert total == 5.5
+    assert codes == [1766745600123, 0]
+}
+
+test "pass yalnızca başlık yazar" {
+    let bytes = written(.Pass)
+    assert header_of(bytes)? == "{\"kind\":\"pass\"}"
+    assert bytes.len() == 4 + header_len(bytes)
+}
+
+test "sorgu parametreleri tam sayı ve kaçırılmış metin olarak yazılır" {
+    let bytes = written(.Query([
+        Statement { sql: "SELECT ?, ?", params: [.Int(5), .Text("a\"b")] }
+        Statement { sql: "SELECT 1", params: [] }
+        Statement { sql: "SELECT ?", params: [.Int(-1766745600123)] }
+    ]))
+    assert header_of(bytes)? == "{\"kind\":\"query\",\"statements\":[{\"sql\":\"SELECT ?, ?\",\"params\":[5,\"a\\\"b\"]},{\"sql\":\"SELECT 1\",\"params\":[]},{\"sql\":\"SELECT ?\",\"params\":[-1766745600123]}]}"
+    assert bytes.len() == 4 + header_len(bytes)
+}
+
+test "yanıtın başlığını ham gövde izler" {
+    let body = std.bytes.Bytes.new()
+    body.push_str("<h1>Citroën</h1>\n")
+    let bytes = written(.Page(Response { status: 404, headers: [("Content-Type", "text/html"), ("X-A", "\"q\"")], body }))
+    assert header_of(bytes)? == "{\"kind\":\"response\",\"status\":404,\"headers\":[[\"Content-Type\",\"text/html\"],[\"X-A\",\"\\\"q\\\"\"]]}"
+    assert std.text.from_utf8_slice(bytes.view_of()[4 + header_len(bytes)..])? == "<h1>Citroën</h1>\n"
+}
+
+test "başlık uzunluğu ilk dört bayta little-endian yazılır" {
+    let long: str = ""
+    for _ in 0..300 { long.push("x") }
+    let bytes = written(.Query([Statement { sql: long, params: [] }]))
+    let expected: u64 = 300 + "{\"kind\":\"query\",\"statements\":[{\"sql\":\"\",\"params\":[]}]}".len()
+    assert bytes.view_of()[0].to_u64() == expected % 256
+    assert bytes.view_of()[1].to_u64() == expected / 256
+    assert bytes.view_of()[2] == 0 && bytes.view_of()[3] == 0
+}
+
+test "küçük arabelleğe hiçbir şey yazılmaz, gereken boy döner" {
+    let needed = written(.Pass).len()
+    let out: Vec<u8> = Vec.filled(needed - 1, 7)
+    assert Reply.Pass.write(mut out).to_u64() == needed
+    for byte in out { assert byte == 7 }
+    let exact: Vec<u8> = Vec.filled(needed, 7)
+    assert Reply.Pass.write(mut exact).to_u64() == needed
+    assert header_of(exact)? == "{\"kind\":\"pass\"}"
+}

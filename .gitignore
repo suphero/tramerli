@@ -22,6 +22,10 @@ node_modules
 /.wrangler/
 .dev.vars
 
+# blood (derleme deposu ve WASM çıktısı)
+/blood/.blood/
+/blood/dist/
+
 # d1 one-time seed output (generated, not committed)
 /d1/seed/
 

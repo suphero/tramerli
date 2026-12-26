@@ -29,6 +29,28 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Blood WASM'ı hem kalite kapısında hem build'de derlenir. Sürüm blood/package.blood
+      # içindeki `toolchain` ile aynı olmalı; SHA-256 tutmazsa adım düşer.
+      - name: Install Blood toolchain
+        env:
+          BLOOD_VERSION: 0.0.23
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld
+          clang --version
+          wasm-ld --version
+
+          archive="blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
+          base="https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O "$base/$archive"
+          curl -fsSL --retry 3 -O "$base/SHA256SUMS.txt"
+          grep "  $archive\$" SHA256SUMS.txt | sha256sum -c -
+          mkdir blood
+          tar -xzf "$archive" -C blood
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+          blood/blood --version
+
       - name: Quality gates (lint + typecheck + tests)
         run: npm run check
 

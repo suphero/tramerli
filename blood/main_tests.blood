@@ -1,0 +1,11 @@
+test "bilinmeyen yol için pass döner" {
+    let json = "{\"method\":\"GET\",\"path\":\"/yok\",\"query\":[],\"body\":\"\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"results\":[]}"
+    let out: Vec<u8> = Vec.filled(64, 0)
+    let len = handle(json, mut out)
+    assert std.text.from_utf8_slice(out.view_of()[4..len.to_u64()])? == "{\"kind\":\"pass\"}"
+}
+
+test "çözülemeyen girdi için 0 döner" {
+    let out: Vec<u8> = Vec.filled(64, 0)
+    assert handle("{", mut out) == 0
+}

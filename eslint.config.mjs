@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // Build/preview artifacts + wrangler-generated types.
     ".open-next/**",
     ".wrangler/**",
+    "blood/dist/**",
     "worker-configuration.d.ts",
   ]),
 ]);

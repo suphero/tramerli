@@ -1,0 +1,137 @@
+// Blood WASM'ını çalıştırır: isteği verir, istediği sorguları D1'de yürütür, yanıtı kurar.
+// İş kuralı içermez. Bellek biçimi blood/wire.blood ile aynı olmalı.
+
+type Row = Record<string, unknown>;
+
+export type BloodInput = {
+  method: string;
+  path: string;
+  query: [string, string][];
+  body: string;
+  now_ms: number;
+  assets: { css: string[]; js: string[]; ga_id: string };
+  /** Şimdiye kadar istenen her sorgunun satırları, istenen sırada. */
+  results: Row[][];
+};
+
+type Header =
+  | { kind: "pass" }
+  | { kind: "query"; statements: { sql: string; params: (string | number)[] }[] }
+  | { kind: "response"; status: number; headers: [string, string][] };
+
+type Reply = Exclude<Header, { kind: "response" }> | { kind: "response"; response: Response };
+
+type Exports = {
+  memory: WebAssembly.Memory;
+  __wasm_call_ctors(): void;
+  blood_alloc(size: number, align: number): number;
+  blood_free(ptr: number, size: number): void;
+  handle(input: number, inputLength: number, out: number, outLength: number): number;
+};
+
+const MAX_QUERY_ROUNDS = 6;
+const INITIAL_OUTPUT_BYTES = 256 * 1024;
+const ALIGN = 16;
+
+const instantiateModule = (module: WebAssembly.Module) => new WebAssembly.Instance(module, {});
+
+export function createBlood(module: WebAssembly.Module, instantiate = instantiateModule) {
+  // Tüm istekler aynı örneği paylaşır: `handle` senkrondur ve istek durumu tutmaz.
+  let wasm: ReturnType<typeof start> | null = null;
+
+  return {
+    /** null: istek Blood'ın işi değil ya da Blood hata verdi. */
+    async run(input: Omit<BloodInput, "results">, db: D1Database): Promise<Response | null> {
+      const results: Row[][] = [];
+
+      for (let round = 0; ; round++) {
+        let reply: Reply;
+        try {
+          wasm ??= start(instantiate(module));
+          reply = decodeReply(wasm.handle(JSON.stringify({ ...input, results })));
+        } catch (error) {
+          wasm = null; // Trap eden örneğin belleği bozuk olabilir; bir daha kullanılmaz.
+          console.error("blood_trap", input.path, error instanceof Error ? error.message : String(error));
+          return null;
+        }
+
+        if (reply.kind === "pass") return null;
+        if (reply.kind === "response") return reply.response;
+        if (round === MAX_QUERY_ROUNDS) {
+          console.error("blood_loop", input.path);
+          return null;
+        }
+
+        try {
+          const statements = reply.statements.map(({ sql, params }) => db.prepare(sql).bind(...params));
+          results.push(...(await db.batch<Row>(statements)).map((result) => result.results));
+        } catch {
+          return unavailable(); // Hatayı izlenen DB binding'i (track-db.ts) kaydeder.
+        }
+      }
+    },
+  };
+}
+
+function start(instance: WebAssembly.Instance) {
+  const wasm = instance.exports as Exports;
+  wasm.__wasm_call_ctors();
+
+  const alloc = (size: number) => {
+    const ptr = wasm.blood_alloc(size, ALIGN) >>> 0;
+    if (ptr === 0) throw new Error("blood_alloc: bellek yetmedi");
+    return { ptr, size };
+  };
+  // Bellek her çağrıda büyüyebilir; görünüm saklanmaz.
+  const memory = () => new Uint8Array(wasm.memory.buffer);
+
+  let out = alloc(INITIAL_OUTPUT_BYTES);
+
+  return {
+    /** Çıktının bir kopyasını döner. Fırlatırsa örnek atılmalıdır; bellek geri verilmez. */
+    handle(json: string): Uint8Array<ArrayBuffer> {
+      const bytes = new TextEncoder().encode(json);
+      const input = alloc(bytes.length);
+      memory().set(bytes, input.ptr);
+      const call = () => wasm.handle(input.ptr, input.size, out.ptr, out.size) >>> 0;
+
+      let length = call();
+      if (length > out.size) {
+        wasm.blood_free(out.ptr, out.size);
+        out = alloc(length);
+        length = call();
+      }
+      if (length === 0 || length > out.size) throw new Error(`handle: geçersiz uzunluk ${length}`);
+
+      const output = memory().slice(out.ptr, out.ptr + length);
+      wasm.blood_free(input.ptr, input.size);
+      return output;
+    },
+  };
+}
+
+function decodeReply(bytes: Uint8Array<ArrayBuffer>): Reply {
+  try {
+    return parseReply(bytes);
+  } catch {
+    // Asıl ileti yanıttan alıntı içerebilir; günlüğe istek verisi yazılmaz.
+    throw new Error("handle: geçersiz yanıt");
+  }
+}
+
+function parseReply(bytes: Uint8Array<ArrayBuffer>): Reply {
+  const bodyAt = 4 + new DataView(bytes.buffer).getUint32(0, true);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, bodyAt))) as Header;
+  if (header.kind !== "response") return header;
+
+  const body = bytes.subarray(bodyAt);
+  // 304 gibi durum kodları boş da olsa gövde kabul etmez.
+  return { kind: "response", response: new Response(body.length ? body : null, header) };
+}
+
+function unavailable(): Response {
+  return new Response("Veriler şu anda alınamıyor. Lütfen daha sonra tekrar deneyin.", {
+    status: 503,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}

@@ -1,5 +1,5 @@
 // Minimal D1Database shim backed by better-sqlite3 for unit tests. Real D1 is
-// SQLite too, so query behaviour matches. Implements only prepare/bind/all/first/run.
+// SQLite too, so query behaviour matches. Implements only prepare/bind/all/first/run/batch.
 import Database from "better-sqlite3";
 
 export function makeTestD1(schemaSql, seedFn) {
@@ -25,7 +25,7 @@ export function makeTestD1(schemaSql, seedFn) {
     },
     async batch(stmts) {
       const out = [];
-      for (const stmt of stmts) out.push(await stmt.run());
+      for (const stmt of stmts) out.push(await stmt.all());
       return out;
     },
     _sqlite: sqlite,
