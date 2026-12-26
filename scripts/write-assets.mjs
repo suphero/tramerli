@@ -11,6 +11,7 @@ const BASE = "/_b/";
 export function assetsFromManifest(manifest, gaId) {
   const entry = manifest[ENTRY];
   if (!entry?.isEntry) throw new Error(`Vite manifestinde giriş yok: ${ENTRY}`);
+  if (!entry.file) throw new Error(`${ENTRY} için JS üretilmemiş`);
 
   // Statik içe aktarılan parçaları tarayıcı kendisi yükler ama CSS'lerini yüklemez.
   const css = new Set();

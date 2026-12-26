@@ -91,7 +91,8 @@ which serves pages *prerendered at build* but cannot store runtime output.
   does not exist while prerendering.
 - **`/hesapla`** is a client component — a static shell that hydrates into the interactive calculator.
 
-Two cache layers sit around that, so new data appears **within 6 hours**, not immediately:
+Two cache layers sit around that, so new data appears **within 6 hours** (`/bul`
+share images: 9), not immediately:
 
 | Layer | Where | Lifetime | On deploy |
 |---|---|---|---|
@@ -113,11 +114,20 @@ R2 + D1 incremental cache (see the comment in `open-next.config.ts`).
 `BLOOD_ROUTES` is a comma-separated list of the routes Blood answers: `leaf` (the vehicle page
 `/hesapla/[year]/[brand]/[model]`, GET/HEAD) and `calculate` (`POST /api/calculate`). Empty or missing means
 Next answers everything; unknown names are ignored. Production value: `wrangler.jsonc`; preview:
-`wrangler.preview.jsonc`. **Rollback:** empty the value and deploy again.
+`wrangler.preview.jsonc`.
+
+**Rollback**, in this order; a deploy needs the Blood toolchain from GitHub, the first step does not:
+
+1. `npx wrangler rollback <version-id>` with a version from before Blood was switched on
+   (`npx wrangler deployments list`). It builds nothing and is live as soon as it has reached Cloudflare's
+   locations. A version includes its code, static files and `vars`, so `BLOOD_ROUTES` goes back too, and so
+   does everything else deployed since; D1 does not. Without an ID it takes the previous deployment, which may already have Blood on.
+2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push. The rollback does not change the repo: until this is on
+   `main`, the next push switches Blood on again.
 
 `handle` in `blood/main.blood` is stateless: it returns either SQL to run or the response, and
 `worker/blood.ts` runs the SQL on D1 and calls it again. If Blood fails (`blood_trap`, `blood_loop` or
-`blood_failed` in the logs), Next answers the same request; a D1 error is a 503. The page's calculator is
+`blood_failed` in the logs), Next answers the same request; a D1 error is a 503, logged as `blood_d1`. The page's calculator is
 the React `VehicleCalculator`, mounted by `islands/main.tsx` and built by Vite into `/_b/`;
 `scripts/write-assets.mjs` writes the file names to `worker/generated/assets.json`.
 

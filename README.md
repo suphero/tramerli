@@ -45,7 +45,16 @@ in `wrangler.jsonc` lists them, comma-separated:
 - `leaf` — the vehicle page, `/hesapla/[year]/[brand]/[model]`
 - `calculate` — `POST /api/calculate`
 
-Empty means Next answers everything. To roll back, empty the value and deploy again.
+Empty means Next answers everything.
+
+To roll back:
+
+1. `npx wrangler deployments list`, then `npx wrangler rollback <version-id>` with a version from before the
+   routes were switched on. Nothing is built, so this works without Blood, and it is live as soon as it has
+   reached Cloudflare's locations. The whole Worker goes back to that version: code, static files and `vars`, so also `BLOOD_ROUTES`. D1 stays as
+   it is. Without a version ID, Wrangler takes the previous deployment, which may already have the routes on.
+2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push to `main`. The rollback does not change the repo, so
+   without this step the next push switches Blood on again. This deploy does need the Blood toolchain.
 
 Both routes also exist in React/TypeScript. A change to the vehicle page, the header, the footer or the
 calculation must be made in `blood/` too; `npm run check` fails if one side is forgotten.
@@ -55,7 +64,8 @@ calculation must be made in `blood/` too; `npm run check` fails if one side is f
 Pages are cached at Cloudflare (Next pages 3 hours, Blood pages 6 hours, 404s 1 minute;
 `worker/cache-policy.ts`). A deploy clears this cache. Next pages also use a 3-hour query cache
 (`lib/cache.ts`) that a deploy does not clear: bump `KEY_VERSION` there if it holds wrong values. New data
-is visible after 6 hours at the latest.
+is visible on pages after 6 hours at the latest. The share images of the `/bul` lists are stored for 6 hours
+and drawn from the query cache, so they can lag up to 9 hours.
 
 ## Structure
 

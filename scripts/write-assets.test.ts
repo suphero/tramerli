@@ -23,6 +23,10 @@ describe("assetsFromManifest", () => {
     expect(() => assetsFromManifest({ "lazy.tsx": manifest["lazy.tsx"] }, "")).toThrow("islands/main.tsx");
   });
 
+  it("girişin JS dosyası yoksa hata verir", () => {
+    expect(() => assetsFromManifest({ "islands/main.tsx": { isEntry: true, css: ["main.css"] } }, "")).toThrow("JS");
+  });
+
   it("girişin CSS'i yoksa hata verir", () => {
     expect(() => assetsFromManifest({ "islands/main.tsx": { file: "main.js", isEntry: true } }, "")).toThrow("CSS");
   });

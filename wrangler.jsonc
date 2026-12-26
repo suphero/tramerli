@@ -16,7 +16,7 @@
     "enabled": true
   },
   // Routes answered by Blood, comma-separated: leaf, calculate. Empty = Next answers
-  // everything. Rollback: empty it and deploy again (worker/blood-routes.ts).
+  // everything (worker/blood-routes.ts). Rollback: README.md, "Blood routes".
   "vars": {
     "BLOOD_ROUTES": ""
   },
