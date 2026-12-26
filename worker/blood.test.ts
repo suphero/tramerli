@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { makeTestD1 } from "../test-support/d1-sqlite.mjs";
 import { securityHeaders } from "../test-support/security-headers";
-import { bloodInput, createBlood, type BloodInput } from "./blood";
+import { bloodInput, createBlood, type BloodInput, type BloodRequest } from "./blood";
 
 const compiled = {} as WebAssembly.Module;
-const input: Omit<BloodInput, "results"> = {
+const input: BloodRequest = {
   method: "GET",
   path: "/hesapla/2020/citroën/c3",
   query: [["t", "gizli"]],
@@ -16,7 +16,9 @@ const input: Omit<BloodInput, "results"> = {
 };
 
 const pass = () => reply({ kind: "pass" });
-const query = (...statements: { sql: string; params: (string | number)[] }[]) => reply({ kind: "query", statements });
+type Statement = { sql: string; params: (string | number)[] };
+const queryWith = (state: string, ...statements: Statement[]) => reply({ kind: "query", state, statements });
+const query = (...statements: Statement[]) => queryWith("durum", ...statements);
 const page = (body: string, status = 200, headers: [string, string][] = []) =>
   reply({ kind: "response", status, headers }, body);
 
@@ -93,8 +95,8 @@ describe("createBlood", () => {
 
     expect(batch).toHaveBeenCalledOnce();
     expect(seen).toEqual([
-      { ...input, results: [] },
-      { ...input, results: [[{ name: "BMW" }], [{ code: 1 }], []] },
+      { ...input, state: "", results: [] },
+      { ...input, state: "durum", results: [[{ name: "BMW" }], [{ code: 1 }], []] },
     ]);
     expect(res?.status).toBe(404);
     expect(res?.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
@@ -102,13 +104,22 @@ describe("createBlood", () => {
     expect(await res?.text()).toBe("<h1>Citroën</h1>");
   });
 
-  it("ikinci turda ilk turun sonuçlarını da korur", async () => {
-    const wasm = fakeWasm(({ results }) => {
-      if (results.length < 2) return query({ sql: "SELECT ? AS n", params: [results.length] });
-      return page(JSON.stringify(results));
+  it("her turda yalnızca son durumu ve yeni sonuçları verir", async () => {
+    const seen: [string, unknown][] = [];
+    const wasm = fakeWasm(({ state, results }) => {
+      seen.push([state, results]);
+      return seen.length < 3 ? queryWith(`{"tur":${seen.length}}`, { sql: "SELECT ? AS n", params: [seen.length] }) : page("ok");
     });
-    const res = await createBlood(compiled, instantiateWith(wasm)).run(input, db);
-    expect(await res?.json()).toEqual([[{ n: 0 }], [{ n: 1 }]]);
+    await createBlood(compiled, instantiateWith(wasm)).run(input, db);
+    expect(seen).toEqual([["", []], ['{"tur":1}', [[{ n: 1 }]]], ['{"tur":2}', [[{ n: 2 }]]]]);
+  });
+
+  it("sırayla ilerleyen isteklerin durumları karışmaz", async () => {
+    const wasm = fakeWasm(({ path, state, results }) =>
+      state ? page(`${path} ${state} ${JSON.stringify(results)}`) : queryWith(`durum${path}`, { sql: "SELECT ? AS n", params: [path] }));
+    const blood = createBlood(compiled, instantiateWith(wasm));
+    const bodies = await Promise.all(["/a", "/b", "/c"].map(async (path) => (await blood.run({ ...input, path }, db))?.text()));
+    expect(bodies).toEqual(["/a", "/b", "/c"].map((path) => `${path} durum${path} [[{"n":"${path}"}]]`));
   });
 
   it("çıktı arabelleği yetmezse büyütüp aynı girdiyle yeniden çağırır", async () => {

@@ -1,56 +1,25 @@
 // scripts/blood-query.test.ts üretir; elle düzenleme.
 
 test "TS ile eşit: query.brands" {
-    let expected = wire.Statement { sql: "SELECT b.code, b.name FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) AND ip.year = ? AND ip.brand_code = b.code) ORDER BY b.name", params: [.Int(2020)] }
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(code, name)) FROM (SELECT b.code, b.name FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) AND ip.year = ? AND ip.brand_code = b.code) ORDER BY b.name)) AS list", params: [.Int(2020)] }
     assert query.brands(2020) == expected
 }
 
 test "TS ile eşit: query.models" {
-    let expected = wire.Statement { sql: "SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name", params: [.Int(2020), .Int(3)] }
-    assert query.models(2020, 3) == expected
-}
-
-test "TS ile eşit: query.priced_models" {
-    let expected = wire.Statement { sql: "SELECT m.code, m.name, ip.price, ip.valid_from AS validFrom, ip.valid_to AS validTo FROM models m JOIN insurance_prices ip ON ip.brand_code = m.brand_code AND ip.model_code = m.code AND ip.year = ? AND ip.period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) WHERE m.brand_code = ? ORDER BY m.name", params: [.Int(2020), .Int(3)] }
-    assert query.priced_models(2020, 3) == expected
-}
-
-test "TS ile eşit: query.brand_prices" {
-    let expected = wire.Statement { sql: "SELECT year, price FROM insurance_prices INDEXED BY idx_ip_period_covering WHERE brand_code = ? AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) ORDER BY year ASC", params: [.Int(3)] }
-    assert query.brand_prices(3) == expected
-}
-
-test "TS ile eşit: query.current_price" {
-    let expected = wire.Statement { sql: "SELECT price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period DESC LIMIT 1", params: [.Int(3), .Int(520), .Int(2020)] }
-    assert query.current_price(3, 520, 2020) == expected
-}
-
-test "TS ile eşit: query.model_years" {
-    let expected = wire.Statement { sql: "SELECT DISTINCT year FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) ORDER BY year", params: [.Int(3), .Int(520)] }
-    assert query.model_years(3, 520) == expected
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(code, name)) FROM (SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name)) AS list", params: [.Int(2020), .Int(3)] }
+    assert query.models(2020, .Code(3)) == expected
 }
 
 test "TS ile eşit: query.price_history" {
-    let expected = wire.Statement { sql: "SELECT valid_from AS period, price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period ASC", params: [.Int(3), .Int(520), .Int(2020)] }
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(price, valid_from, valid_to, period)) FROM (SELECT price, valid_from, valid_to, period FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY valid_from ASC)) AS list", params: [.Int(3), .Int(520), .Int(2020)] }
     assert query.price_history(3, 520, 2020) == expected
 }
 
-test "TS ile eşit: query.prices_by_year" {
-    let expected = wire.Statement { sql: "SELECT year, price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) ORDER BY year ASC", params: [.Int(3), .Int(520)] }
-    assert query.prices_by_year(3, 520) == expected
+test "TS ile eşit: query.vehicle" {
+    let expected = wire.Statement { sql: "WITH q AS (SELECT ? AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, ? AS model FROM q) SELECT brand, model, (SELECT json_group_array(json_array(price, valid_from, valid_to, period)) FROM (SELECT price, valid_from, valid_to, period FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND year = v.year ORDER BY valid_from ASC)) AS history, (SELECT json_group_array(json_array(year, price)) FROM (SELECT year, price FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) ORDER BY year ASC)) AS years FROM v", params: [.Int(3), .Int(2020), .Int(520)] }
+    assert query.vehicle(2020, .Code(3), .Code(520)) == expected
 }
 
 test "TS ile eşit: query.fx" {
-    let expected = wire.Statement { sql: "SELECT period, usd FROM fx_index ORDER BY period ASC", params: [] }
-    assert query.fx() == expected
-}
-
-test "TS ile eşit: query.price_at" {
-    let expected = wire.Statement { sql: "SELECT price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? AND valid_from <= ? AND valid_to > ? ORDER BY valid_from DESC LIMIT 1", params: [.Int(3), .Int(520), .Int(2020), .Text("2026-05-10"), .Text("2026-05-10")] }
-    assert query.price_at(3, 520, 2020, "2026-05-10") == expected
-}
-
-test "TS ile eşit: query.earliest_price" {
-    let expected = wire.Statement { sql: "SELECT price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period ASC LIMIT 1", params: [.Int(3), .Int(520), .Int(2020)] }
-    assert query.earliest_price(3, 520, 2020) == expected
+    assert query.fx() == wire.Statement { sql: "SELECT period, usd FROM fx_index ORDER BY period ASC", params: [] }
 }

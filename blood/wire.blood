@@ -10,7 +10,7 @@ pub struct Assets {
     pub ga_id: str
 }
 
-/// Bir istek ve şimdiye kadar istenen sorguların sonuçları. Girdi baytlarını ödünç alır.
+/// Bir istek ve son istenen sorguların sonuçları. Girdi baytlarını ödünç alır.
 pub struct Input {
     pub method: str
     pub path: str
@@ -18,8 +18,9 @@ pub struct Input {
     pub body: str
     pub now_ms: i64
     pub assets: Assets
-    /// Sonuçların boşluksuz JSON listesi ve her sonucun ondaki yeri. Yerler bir kez bulunur; her
-    /// okumada baştan aramak önceki bütün satırları yeniden tarar.
+    /// Son `Round`'ın `state`'i; ilk çağrıda boş.
+    pub state: str
+    /// Sonuçların boşluksuz JSON listesi ve her sonucun ondaki yeri.
     priv results: [u8]
     priv starts: Vec<u64>
 }
@@ -47,8 +48,15 @@ pub enum Reply {
     /// Bu istek Blood'ın işi değil.
     Pass
     /// Önce bu sorguların sonuçları gerekli; `handle` aynı istekle yeniden çağrılır.
-    Query(Vec<Statement>)
+    Query(Round)
     Page(Response)
+}
+
+pub struct Round {
+    pub statements: Vec<Statement>
+    /// Sonraki turun bilmesi gerekenler; boş olamaz. Sonraki girdide yalnızca bu ve `statements`'ın
+    /// sonuçları bulunur, önceki turların sonuçları bulunmaz.
+    pub state: str
 }
 
 /// `header` ve next.config.ts'teki güvenlik başlıklarıyla yanıt. Cache başlığını JS girişi yazar.
@@ -88,20 +96,67 @@ pub fn Input.decode(bytes: [u8]) -> Input from { bytes } fails { std.json.Bad } 
         body: root.field("body")?.as_str()?
         now_ms: root.field("now_ms")?.as_i64()?
         assets: root.field("assets")?.decode<Assets>()?
+        state: root.field("state")?.as_str()?
         results
         starts
     }
 }
 
-/// `i`. sorgunun satırları (JSON nesneleri dizisi); sorgu henüz çalışmadıysa `None`.
-pub fn Input.rows(input: Input, i: u64) -> Option<std.json.Cursor> from { input } {
-    if i < input.starts.len() { .Some(std.json.Cursor.new(input.results[input.starts[i]..])) } else { .None }
+/// Son turda `count` sorgu istenmiş olmalı; sonuç sayısı farklıysa girdi bozuktur.
+pub fn Input.expect_results(input: Input, count: u64) fails { std.json.Bad } {
+    if input.starts.len() != count { fail bad("$count sonuç") }
 }
 
-/// `i`. sorgunun çözülmüş satırları; sorgu henüz çalışmadıysa boş liste.
+/// Son turun `i`. sorgusunun satırları.
 pub fn Input.records<T: std.Json>(input: Input, i: u64) -> Vec<T> fails { std.json.Bad } {
-    let .Some(rows) = input.rows(i) else { return [] }
-    rows.decode<Vec<T>>()?
+    if i >= input.starts.len() { fail bad("${i + 1} sonuç") }
+    std.json.Cursor.new(input.results[input.starts[i]..]).decode<Vec<T>>()?
+}
+
+/// Son turun, her zaman tek satır dönen `i`. sorgusunun satırı.
+pub fn Input.record<T: std.Json>(input: Input, i: u64) -> T fails { std.json.Bad } {
+    let rows = input.records<T>(i)?
+    if rows.len() != 1 { fail bad("tek satır") }
+    let .Ok(row) = (try rows.pop()) else { fail bad("tek satır") }
+    row
+}
+
+/// `[[…], …]` biçimindeki bir JSON metnini satır satır, sütunları sırasıyla okur.
+@derive(Copy)
+pub struct Table {
+    priv pull: std.json.Pull
+    priv in_row: bool
+}
+
+pub fn Table.new(list: str) -> Table from { list } fails { std.json.Bad } {
+    let pull = std.json.Pull.new(list)
+    pull.enter_array()?
+    Table { pull, in_row: false }
+}
+
+/// Sonraki satıra geçer; satır kalmadıysa `false`. Okunmamış sütun kaldıysa hata verir.
+pub fn Table.next(mut table: Table) -> bool fails { std.json.Bad } {
+    if table.in_row && table.pull.next_elem_kind()?.is_some() { fail bad("satır sonu") }
+    table.in_row = table.pull.next_elem_kind()?.is_some()
+    if table.in_row { table.pull.enter_array()? }
+    table.in_row
+}
+
+/// Satırın sıradaki sütunu, tam sayı olarak.
+pub fn Table.int(mut table: Table) -> i64 fails { std.json.Bad } {
+    if table.pull.next_elem_kind()?.is_none() { fail bad("bir sütun daha") }
+    table.pull.read_i64()?
+}
+
+/// Satırın sıradaki sütunu, metin olarak.
+pub fn Table.text(mut table: Table) -> str fails { std.json.Bad } {
+    if table.pull.next_elem_kind()?.is_none() { fail bad("bir sütun daha") }
+    table.pull.read_str()?
+}
+
+/// Beklenmeyen girdi. `handle` 0 döner ve isteği Next yanıtlar.
+pub fn bad(expected: str) -> std.json.Bad {
+    std.json.Bad { at: 0, expected: expected.clone(), found: .End }
 }
 
 /// Yanıtı `out`'a yazar ve gereken bayt sayısını döner. Sığmıyorsa hiçbir şey yazmaz.
@@ -125,10 +180,11 @@ priv fn Reply.header(reply: Reply) -> std.bytes.Bytes {
     w.object { w =>
         match reply {
             .Pass => w.field_str("kind", "pass")
-            .Query(statements) => {
+            .Query(round) => {
                 w.field_str("kind", "query")
+                w.field_str("state", round.state)
                 w.field_array("statements") { w =>
-                    for statement in statements { statement.write(mut w) }
+                    for statement in round.statements { statement.write(mut w) }
                 }
             }
             .Page(response) => {

@@ -27,69 +27,61 @@ pub struct Valuation {
     pub monthly: Vec<calc.MonthValue>
 }
 
-pub enum Step {
-    /// Önce bu sorguların sonuçları gerekli.
-    More(Vec<wire.Statement>)
-    /// `None`: aracın hiç fiyatı yok.
-    Done(Option<Valuation>)
-}
-
 /// Yolu ve metodu çağıran denetler.
 pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
     let .Some(request) = Request.parse(input.body) else { return error(400, "invalid body") }
     if request.tramers.len() > MAX_TRAMERS { return error(400, "too many tramer records") }
-    let earliest_at = needs(request.brand, request.model, request.year, request.tramers).len()
-    match finish(input, 0, earliest_at, request.brand, request.model, request.year, request.tramers)? {
-        .More(statements) => .Query(statements)
-        .Done(.Some(valuation)) => json(200, std.json.encode(valuation))
-        .Done(.None) => error(404, "no current price for this vehicle")
+    if input.state.is_empty() {
+        return .Query(wire.Round { statements: [query.price_history(request.brand, request.model, request.year)], state: "history" })
+    }
+    input.expect_results(1)?
+    let history = query.History.parse(input.record<query.List>(0)?.list)?
+    match run(history, request.tramers) {
+        .Some(valuation) => json(200, std.json.encode(valuation))
+        .None => error(404, "no current price for this vehicle")
     }
 }
 
-/// `finish`'in ilk turda istediği sorgular: güncel fiyat, geçmiş ve her kaydın tarihindeki fiyat.
-pub fn needs(brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Vec<wire.Statement> {
-    let out = [query.current_price(brand, model, year), query.price_history(brand, model, year)]
-    for tramer in tramers { out.push(query.price_at(brand, model, year, tramer.date)) }
-    out
-}
-
-/// Değerlemeyi kurar. `needs`'in ilk sonucu `at` sırasındadır. Bir kaydın tarihinde fiyat yoksa en
-/// eski fiyatı tek başına ister ve sonucunu `earliest_at` sırasında arar. Bu, o ana kadar istenen
-/// bütün sorguların sayısıdır; başka bir sorguyu gösterirse onun fiyatı en eski fiyat sanılır.
-pub fn finish(input: wire.Input, at: u64, earliest_at: u64, brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Step fails { std.json.Bad } {
-    let prices_at = at + 2
-    if input.rows(prices_at + tramers.len() - 1).is_none() { return .More(needs(brand, model, year, tramers)) }
-
-    let .Some(current) = input.records<query.MonthPrice>(at)?.get_cloned(0) else { return .Done(.None) }
-    let history = input.records<query.MonthPrice>(at + 1)?
+/// Aracın hiç fiyatı yoksa `None`.
+pub fn run(history: query.History, tramers: Vec<TramerInput>) -> Option<Valuation> {
+    if history.months.is_empty() { return .None }
+    let current = history.months[history.newest]
+    let earliest = history.months[history.oldest].price
 
     let warnings: Vec<str> = []
     let priced: Vec<calc.Priced> = []
-    for i in 0..tramers.len() {
-        let date = tramers[i].date.clone()
-        let price = input.records<query.Price>(prices_at + i)?.get_cloned(0)
-        if price.is_none() {
-            if input.rows(earliest_at).is_none() { return .More([query.earliest_price(brand, model, year)]) }
-            price = input.records<query.Price>(earliest_at)?.get_cloned(0)
-            if price.is_some() { warnings.push("tramer date $date precedes available data; used earliest known price") }
-        }
-        let price_at_date = if price is .Some(row) { row.price } else { 0 }
-        priced.push(calc.Priced { date, price_at_date, amount: tramers[i].amount })
+    for t in tramers {
+        let price = price_at(history.months, t.date)
+        if price.is_none() { warnings.push("tramer date ${t.date} precedes available data; used earliest known price") }
+        priced.push(calc.Priced { date: t.date.clone(), price_at_date: price ?? earliest, amount: t.amount })
     }
 
     let outcome = calc.run(current.price, priced)
     for warning in outcome.warnings { warnings.push(warning.clone()) }
-    let months = [calc.Month { period: m.valid_from.clone(), price: m.price, valid_to: m.valid_to.clone() } for m in history]
-    .Done(.Some(Valuation {
+    .Some(Valuation {
         current_price: outcome.current_price
         total_ratio: outcome.total_ratio
         current_tramer: outcome.current_tramer
         value_with_tramer: outcome.value_with_tramer
-        price_valid_from: current.valid_from.clone()
+        price_valid_from: current.period.clone()
         price_valid_to: current.valid_to.clone()
         warnings
-        monthly: calc.series(months, priced)
-    }))
+        monthly: calc.series(history.months, priced)
+    })
+}
+
+/// lib/db.ts#priceAt: `date`'te geçerli fiyatlardan en geç başlayanı, eşitlikte listede önce geleni.
+priv fn price_at(months: Vec<calc.Month>, date: str) -> Option<i64> {
+    let found: Option<u64> = .None
+    for i in 0..months.len() {
+        let month = months[i]
+        if month.period > date || month.valid_to <= date { continue }
+        if found is .Some(best) {
+            if month.period <= months[best].period { continue }
+        }
+        found = .Some(i)
+    }
+    if found is .Some(i) { .Some(months[i].price) } else { .None }
 }
 
 struct Request {

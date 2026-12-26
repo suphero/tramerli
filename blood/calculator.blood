@@ -37,6 +37,16 @@ pub struct YearPrice {
     pub price: i64
 }
 
+/// `[year, price]` listesini çözer.
+pub fn YearPrice.parse(list: str) -> Vec<YearPrice> fails { std.json.Bad } {
+    let out: Vec<YearPrice> = []
+    let rows = wire.Table.new(list)?
+    while rows.next()? {
+        out.push(YearPrice { year: rows.int()?, price: rows.int()? })
+    }
+    out
+}
+
 /// Adanın kabını, içinde yedek HTML ile, ve hemen ardından props betiğini yazar.
 pub fn Props.write(props: Props, mut out: std.bytes.Bytes, now_ms: i64) {
     html.raw(mut out, r#"<div data-island="vehicle-calculator" class="space-y-5">"#)

@@ -135,8 +135,10 @@ ignored. Production value: `wrangler.jsonc`; preview: `wrangler.preview.jsonc`.
 2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push. The rollback does not change the repo: until this is on
    `main`, the next push switches Blood on again.
 
-`handle` in `blood/main.blood` is stateless: it returns either SQL to run or the response, and
-`worker/blood.ts` runs the SQL on D1 and calls it again. If Blood fails (`blood_trap`, `blood_loop` or
+`handle` in `blood/main.blood` is stateless: it returns either SQL to run plus a small state, or the response.
+`worker/blood.ts` runs the SQL on D1 and calls it again with that state and only the newest results.
+A page normally takes one round: the SQL guesses the brand and model code from the slug in the path, and Blood uses
+that data only if the slug it assigns itself has the same code; otherwise it asks again with the right code. If Blood fails (`blood_trap`, `blood_loop` or
 `blood_failed` in the logs), Next answers the same request; a D1 error is a 503, logged as `blood_d1`.
 
 The vehicle page's `VehicleCalculator` and the brand page's `DepreciationChart` are React islands: `islands/main.tsx`
@@ -155,6 +157,7 @@ fail when one side is forgotten:
 | Headers in `next.config.ts` (Blood: `Reply.page` in `wire.blood`; the 503: `worker/blood.ts`) | all parity tests, `worker/blood.test.ts` |
 | Formatting, slug, tramer or calculation rules in `lib/` | `scripts/blood-golden.test.ts`, then `blood test` |
 | SQL in `lib/db.ts` | `scripts/blood-query.test.ts`, then `blood test` |
+| SQL of the brand page in `blood/query.blood` | `worker/hub.parity.test.tsx`; query plans: `worker/blood-queries.test.ts` |
 
 The `scripts/blood-*.test.ts` files generate `blood/*golden_tests.blood`: refresh with
 `npx vitest run <file> -u`, then fix the Blood code until `npm run check:blood` passes. The parity tests are

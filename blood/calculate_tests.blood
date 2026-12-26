@@ -1,49 +1,67 @@
 namespace calculate
 
-// Davranışın TS ile eşitliği worker/calculate.parity.test.ts'tedir; burada yalnızca başka
-// route'ların da kullandığı `needs`/`finish` sözleşmesi denetlenir.
+// Davranışın TS ile eşitliği worker/calculate.parity.test.ts'tedir; burada yalnızca `run` ve sonuçların
+// okunuşu denetlenir.
 
-const CURRENT: str = "[{\"price\":1000,\"validFrom\":\"2026-06-01\",\"validTo\":\"2026-07-01\"}]"
-const HISTORY: str = "[{\"period\":\"2026-06-01\",\"price\":1000,\"validFrom\":\"2026-06-01\",\"validTo\":\"2026-07-01\"}]"
+const HISTORY: str = "[[500,\\\"2026-05-01\\\",\\\"2026-06-01\\\",202605],[1000,\\\"2026-06-01\\\",\\\"2026-07-01\\\",202606]]"
 
-/// Sonuçları verilen istek; `results` virgülle ayrılmış satır dizileridir.
-priv fn given(results: str) -> str {
-    "{\"method\":\"GET\",\"path\":\"/\",\"query\":[],\"body\":\"\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"results\":[$results]}"
+/// `state`'i ve `list` metni verilen istek.
+priv fn given(state: str, results: str) -> str {
+    "{\"method\":\"POST\",\"path\":\"/api/calculate\",\"query\":[],\"body\":\"{\\\"brand_code\\\":3,\\\"model_code\\\":520,\\\"year\\\":2020}\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"state\":\"$state\",\"results\":$results}"
 }
 
-priv fn records() -> Vec<TramerInput> {
-    [TramerInput { date: "1999-01-01", amount: 100.0 }, TramerInput { date: "2026-06-02", amount: 50.0 }]
+priv fn status_of(json: str) -> u16 fails { std.json.Bad, NotFound } {
+    let .Page(response) = reply(wire.Input.decode(json)?)? else { fail NotFound {} }
+    response.status
 }
 
-test "ilk turun sonuçları eksikse needs yeniden istenir" {
-    for results in ["", "[]", "$CURRENT,$HISTORY,[]"] {
-        let json = given(results)
-        let .More(statements) = finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? else { fail NotFound {} }
-        assert statements == needs(3, 520, 2020, records())
-        assert statements.len() == 4
-    }
+priv fn months() -> Vec<calc.Month> {
+    [
+        calc.Month { period: "2026-05-01", price: 500, valid_to: "2026-06-01" }
+        calc.Month { period: "2026-06-01", price: 1000, valid_to: "2026-07-01" }
+    ]
 }
 
-test "tarihinde fiyat olmayan kayıt en eski fiyatı bir kez ister" {
-    let json = given("$CURRENT,$HISTORY,[],[]")
-    let .More(statements) = finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? else { fail NotFound {} }
-    assert statements == [query.earliest_price(3, 520, 2020)]
+test "yalnızca fiyat geçmişini ister" {
+    let json = given("", "[]")
+    let .Query(round) = reply(wire.Input.decode(json)?)? else { fail NotFound {} }
+    assert round.statements == [query.price_history(3, 520, 2020)]
+    assert !round.state.is_empty()
 }
 
-test "sonuçlar başka sorguların arasında da bulunur" {
-    let json = given("[{\"code\":3}],[],$CURRENT,$HISTORY,[],[{\"price\":1000}],[{\"price\":7}],[{\"price\":500}]")
-    let .Done(.Some(valuation)) = finish(wire.Input.decode(json)?, 2, 7, 3, 520, 2020, records())? else { fail NotFound {} }
+test "tarihinde fiyat olmayan kayıt en eski fiyatı kullanır" {
+    let records: Vec<TramerInput> = [TramerInput { date: "1999-01-01", amount: 100.0 }, TramerInput { date: "2026-06-02", amount: 50.0 }]
+    let .Some(valuation) = run(query.History { months: months(), newest: 1, oldest: 0 }, records) else { fail NotFound {} }
     assert valuation.value_with_tramer == 750
     assert valuation.warnings == ["tramer date 1999-01-01 precedes available data; used earliest known price"]
-    assert valuation.monthly.len() == 1
+    assert valuation.monthly.len() == 2
+}
+
+test "fiyatın geçerli olduğu son gün dahil değildir" {
+    let cases: Vec<(str, i64)> = [("2026-05-01", 500), ("2026-05-31", 500), ("2026-06-01", 1000), ("2026-06-30", 1000)]
+    for case in cases {
+        assert price_at(months(), case.0) == .Some(case.1)
+    }
+    assert price_at(months(), "2026-04-30").is_none()
+    assert price_at(months(), "2026-07-01").is_none()
+}
+
+test "güncel ve en eski fiyat listedeki yere değil döneme göredir" {
+    let history = query.History.parse("[[2,\"2026-05-01\",\"2026-06-01\",202606],[1,\"2026-05-10\",\"2026-06-01\",202605],[3,\"2026-06-05\",\"2026-07-01\",202607]]")?
+    assert history.newest == 2 && history.oldest == 1
+    let .Some(valuation) = run(history, [TramerInput { date: "1999-01-01", amount: 1.0 }]) else { fail NotFound {} }
+    assert valuation.current_price == 3 && valuation.total_ratio == 1.0
 }
 
 test "fiyatı olmayan araçta değerleme yoktur" {
-    let json = given("[],[],[],[]")
-    assert finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? is .Done(.None)
+    assert run(query.History { months: [], newest: 0, oldest: 0 }, [TramerInput { date: "2026-06-02", amount: 50.0 }]).is_none()
+    assert status_of(given("history", "[[{\"list\":\"[]\"}]]"))? == 404
+    assert status_of(given("history", "[[{\"list\":\"$HISTORY\"}]]"))? == 200
 }
 
 test "beklenmeyen satır biçimi boş sonuç sayılmaz" {
-    let json = given("[{\"price\":null}],[]")
-    assert (try finish(wire.Input.decode(json)?, 0, 2, 3, 520, 2020, [])).is_err()
+    for results in ["[]", "[[]]", "[[{\"list\":\"$HISTORY\"}],[]]", "[[{\"list\":null}]]", "[[{\"list\":\"\"}]]", "[[{\"list\":\"[[null]]\"}]]", "[[{\"list\":\"[[1,\\\"a\\\",\\\"b\\\"]]\"}]]"] {
+        let json = given("history", results)
+        assert (try reply(wire.Input.decode(json)?)).is_err()
+    }
 }

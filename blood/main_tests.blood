@@ -1,5 +1,5 @@
 test "bilinmeyen yol için pass döner" {
-    let json = "{\"method\":\"GET\",\"path\":\"/yok\",\"query\":[],\"body\":\"\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"results\":[]}"
+    let json = "{\"method\":\"GET\",\"path\":\"/yok\",\"query\":[],\"body\":\"\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"state\":\"\",\"results\":[]}"
     let out: Vec<u8> = Vec.filled(64, 0)
     let len = handle(json, mut out)
     assert std.text.from_utf8_slice(out.view_of()[4..len.to_u64()])? == "{\"kind\":\"pass\"}"
@@ -8,4 +8,14 @@ test "bilinmeyen yol için pass döner" {
 test "çözülemeyen girdi için 0 döner" {
     let out: Vec<u8> = Vec.filled(64, 0)
     assert handle("{", mut out) == 0
+}
+
+test "çözülemeyen durum için bütün route'larda 0 döner" {
+    let out: Vec<u8> = Vec.filled(64, 0)
+    for request in [("GET", "/hesapla/2020/bmw/520i", ""), ("GET", "/hesapla/2020/bmw", ""), ("POST", "/api/calculate", "{\\\"brand_code\\\":3,\\\"model_code\\\":520,\\\"year\\\":2020}")] {
+        for state in ["x", "[]", "{", "null"] {
+            let json = "{\"method\":\"${request.0}\",\"path\":\"${request.1}\",\"query\":[],\"body\":\"${request.2}\",\"now_ms\":0,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"state\":\"$state\",\"results\":[]}"
+            assert handle(json, mut out) == 0
+        }
+    }
 }

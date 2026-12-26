@@ -19,7 +19,7 @@ pub struct Outcome {
     pub warnings: Vec<str>
 }
 
-/// Bir aylık fiyat; `valid_to` aya dahil değildir.
+/// Bir aylık fiyat; `period` ayın ilk günüdür, `valid_to` aya dahil değildir.
 pub struct Month {
     pub period: str
     pub price: i64

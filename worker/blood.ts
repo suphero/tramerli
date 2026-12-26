@@ -10,13 +10,18 @@ export type BloodInput = {
   body: string;
   now_ms: number;
   assets: { css: string[]; js: string[]; ga_id: string };
-  /** Şimdiye kadar istenen her sorgunun satırları, istenen sırada. */
+  /** Blood'ın son sorgu yanıtındaki `state`, olduğu gibi; ilk turda boş. */
+  state: string;
+  /** Yalnızca son turda istenen sorguların satırları, istenen sırada. */
   results: Row[][];
 };
 
+/** Tur bilgisi olmadan, isteğin kendisi. */
+export type BloodRequest = Omit<BloodInput, "state" | "results">;
+
 type Header =
   | { kind: "pass" }
-  | { kind: "query"; statements: { sql: string; params: (string | number)[] }[] }
+  | { kind: "query"; state: string; statements: { sql: string; params: (string | number)[] }[] }
   | { kind: "response"; status: number; headers: [string, string][] };
 
 type Reply = Exclude<Header, { kind: "response" }> | { kind: "response"; response: Response };
@@ -40,7 +45,7 @@ const ALIGN = 16;
  */
 export async function bloodInput(
   req: Request, assets: BloodInput["assets"], now_ms: number,
-): Promise<Omit<BloodInput, "results">> {
+): Promise<BloodRequest> {
   const url = new URL(req.url);
   const body = await readBody(req).catch(() => "");
   return { method: req.method, path: url.pathname, query: [...url.searchParams], body, now_ms, assets };
@@ -76,14 +81,15 @@ export function createBlood(module: WebAssembly.Module, instantiate = instantiat
 
   return {
     /** null: istek Blood'ın işi değil ya da Blood hata verdi. */
-    async run(input: Omit<BloodInput, "results">, db: D1Database): Promise<Response | null> {
-      const results: Row[][] = [];
+    async run(input: BloodRequest, db: D1Database): Promise<Response | null> {
+      let state = "";
+      let results: Row[][] = [];
 
       for (let round = 0; ; round++) {
         let reply: Reply;
         try {
           wasm ??= start(instantiate(module));
-          reply = decodeReply(wasm.handle(JSON.stringify({ ...input, results })));
+          reply = decodeReply(wasm.handle(JSON.stringify({ ...input, state, results } satisfies BloodInput)));
         } catch (error) {
           wasm = null; // Trap eden örneğin belleği bozuk olabilir; bir daha kullanılmaz.
           console.error("blood_trap", input.path, error instanceof Error ? error.message : String(error));
@@ -100,7 +106,8 @@ export function createBlood(module: WebAssembly.Module, instantiate = instantiat
         try {
           if (!db) throw new Error("DB binding'i yok");
           const statements = reply.statements.map(({ sql, params }) => db.prepare(sql).bind(...params));
-          results.push(...(await db.batch<Row>(statements)).map((result) => result.results));
+          results = (await db.batch<Row>(statements)).map((result) => result.results);
+          state = reply.state;
         } catch (error) {
           // Neden yalnızca burada bilinir: track-db.ts hatanın olduğunu işaretler, ne olduğunu değil.
           const values = [...reply.statements.flatMap(({ params }) => params), ...input.query.map(([, value]) => value), input.body];

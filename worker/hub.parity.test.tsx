@@ -128,6 +128,7 @@ describe.skipIf(skipRealWasm)("marka sayfası Next ile eşit", () => {
     ["eksi buçukta yuvarlanan", [[2019, [100]], [2020, [103, 102]]]],
     ["artı buçukta yuvarlanan", [[2019, [103, 102]], [2020, [100]]]],
     ["aynı fiyatlı", [[2020, [700, 500, 700, 500]], [2021, [1]]]],
+    ["ortadaki fiyatları eşit ya da farklı", [[2018, [5, 5, 5, 5]], [2019, [9, 5, 5, 1]], [2020, [1, 7, 4, 9]], [2021, [3, 3, 8]], [2022, [8, 2]]]],
     ["on yıllı", Array.from({ length: 10 }, (_, i) => [2016 + i, [381938 + i * 71234, 256052 + i * 41231, 999999 + i * 12345]])],
   ] as [string, [number, number[]][]][])("%s marka", async (_ad, years) => {
     addPrices(30, "FIYATLI", years);
@@ -207,6 +208,43 @@ describe.skipIf(skipRealWasm)("marka sayfası Next ile eşit", () => {
     expect(rows((await same(BMW)).doc)).toEqual(["520i A₺1.650.000", "520i-A₺990.000"]);
   });
 
+  // Sorgu markayı slug'dan tahmin eder; yanlış tahmin başka bir markanın modellerini getirir.
+  it.each([
+    ["başka marka", "/hesapla/2020/a-bc"],
+    ["tanınmayan karakter", "/hesapla/2020/a-bc-52"],
+    ["o yıl olmayan küçük kod", "/hesapla/2021/a-bc"],
+  ])("marka yanlış tahmin edilince ikinci turda doğrusunu ister: %s", async (_ad, path) => {
+    addBrand(d1, 50, "AB C", ["ELLI"]);
+    addBrand(d1, 51, "A BC", ["ELLI BIR", "ELLI-BIR"]);
+    addBrand(d1, 52, "A★BC", ["ELLI IKI"]);
+    addVehicle(d1, { brand: 51, model: 1, year: 2021 }, [1, 2, 3]);
+    const batch = vi.spyOn(d1, "batch");
+    await runBlood(path);
+    expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual([2, 1]);
+    await same(path);
+  });
+
+  it("aynı adlı modellerin sırası, en ucuz ve en pahalı olan Next'teki gibi", async () => {
+    // Fiyatlar kod sırasıyla değil, 3, 1, 4, 2 sırasıyla yazılır.
+    addNames(d1, 36, "ESIT", ["AYNI", "AYNI", "AYNI", "AYNI", "BASKA"]);
+    [3, 1, 4, 2, 5].forEach((model) => {
+      addModelYear(d1, 36, model, 2020);
+      addPrice(d1, { brand: 36, model, year: 2020 }, { ...june, price: model % 2 ? 500 : 900 });
+    });
+    const { doc } = await same("/hesapla/2020/esit");
+    expect([...doc.querySelectorAll('section[aria-label="Modeller"] a')].map((a) => a.getAttribute("href")!.split("/").at(-1)))
+      .toEqual(["ayni-3", "ayni", "ayni-4", "ayni-2", "baska"]);
+  });
+
+  it("fiyatsız modelin slug'ı fiyatlı modelinkini değiştirir", async () => {
+    addNames(d1, 37, "GIZLI", [[1, "ORTAK AD"], [2, "ORTAK-AD"]]);
+    addModelYear(d1, 37, 1, 2020);
+    addModelYear(d1, 37, 2, 2020);
+    addPrice(d1, { brand: 37, model: 2, year: 2020 }, { ...june, price: 5 });
+    const { html } = await same("/hesapla/2020/gizli");
+    expect(html).toContain('href="/hesapla/2020/gizli/ortak-ad-2"');
+  });
+
   it.each([
     ["bilinmeyen markada yıl sayfasına gider", "/hesapla/2020/yok", "/hesapla/2020"],
     ["bilinmeyen markada sayfa numarası taşınmaz", "/hesapla/2020/yok?sayfa=2", "/hesapla/2020"],
@@ -269,23 +307,24 @@ describe.skipIf(skipRealWasm)("marka sayfası davranışı", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
-  it("sorguları iki turda ister", async () => {
+  it("bütün sorguları tek turda ister", async () => {
     const batch = vi.spyOn(d1, "batch");
-    const rounds = () => batch.mock.calls.splice(0).map(([statements]) => statements.length);
-    await runBlood(BMW);
-    expect(rounds()).toEqual([1, 3]);
-    await runBlood("/hesapla/2020/yok");
-    expect(rounds()).toEqual([1]);
+    addBrand(d1, 8, "TOFAŞ ŞAHİN", ["A"]);
+    for (const path of [BMW, "/hesapla/2020/tofas-sahin", "/hesapla/2020/yok"]) {
+      await runBlood(path);
+      expect(batch.mock.calls.splice(0).map(([statements]) => statements.length), path).toEqual([2]);
+    }
   });
 
   it.each([1, 2])("%i. sorgu turu başarısızsa 503 döner", async (failing) => {
+    addBrand(d1, 50, "★ X", ["A"]);
     const batch = d1.batch.bind(d1);
     let round = 0;
     vi.spyOn(d1, "batch").mockImplementation(async (statements) => {
       if (++round === failing) throw new Error("D1 yok");
       return batch(statements);
     });
-    const res = await runBlood(BMW);
+    const res = await runBlood("/hesapla/2020/x");
     expect([res!.status, res!.headers.get("cache-control")]).toEqual([503, "no-store"]);
     expect(error).toHaveBeenCalledOnce();
     error.mockClear();

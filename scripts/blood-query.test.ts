@@ -16,19 +16,7 @@ const LATEST = 202606;
 const LATEST_SQL =
   "(SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices)))";
 
-const queries: Record<string, (d: D1) => Promise<unknown>> = {
-  "brands(2020)": (d) => db.listBrands(d, 2020),
-  "models(2020, 3)": (d) => db.listModels(d, 2020, 3),
-  "priced_models(2020, 3)": (d) => db.brandModelsWithPrice(d, 2020, 3),
-  "brand_prices(3)": (d) => db.brandPricesByYear(d, 3),
-  "current_price(3, 520, 2020)": (d) => db.currentPrice(d, 3, 520, 2020),
-  "model_years(3, 520)": (d) => db.modelYears(d, 3, 520),
-  "price_history(3, 520, 2020)": (d) => db.priceHistory(d, 3, 520, 2020),
-  "prices_by_year(3, 520)": (d) => db.modelPricesByYear(d, 3, 520),
-  "fx()": (d) => db.fxAll(d),
-  'price_at(3, 520, 2020, "2026-05-10")': (d) => db.priceAt(d, 3, 520, 2020, "2026-05-10"),
-  "earliest_price(3, 520, 2020)": (d) => db.earliestPrice(d, 3, 520, 2020),
-};
+type Statement = { sql: string; params: Value[] };
 
 /** db.ts'in çalıştırdığı son ifade. */
 async function captured(run: (d: D1) => Promise<unknown>, d1: ReturnType<typeof makeCatalogD1>) {
@@ -45,7 +33,8 @@ async function captured(run: (d: D1) => Promise<unknown>, d1: ReturnType<typeof 
   return last!;
 }
 
-function toBlood({ sql, params }: { sql: string; params: Value[] }) {
+/** Boşlukları sadeleşmiş, son dönemi alt sorgu olan ifade. */
+function toBlood({ sql, params }: Statement): Statement {
   const parts = sql.replace(/\s+/g, " ").split("?");
   return {
     sql: parts.reduce((out, part, i) => out + (params[i - 1] === LATEST ? LATEST_SQL : "?") + part),
@@ -53,55 +42,118 @@ function toBlood({ sql, params }: { sql: string; params: Value[] }) {
   };
 }
 
-const rowsOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: { sql: string; params: Value[] }) =>
-  d1._sqlite.prepare(sql).all(...params);
-const planOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: { sql: string; params: Value[] }) =>
+/** Satırları tek bir JSON metni yapan alt sorgu. */
+const list = (columns: string, sql: string) => `(SELECT json_group_array(json_array(${columns})) FROM (${sql}))`;
+
+function replaced(text: string, from: string, to: string) {
+  if (text.split(from).length !== 2) throw new Error(`db.ts değişmiş, "${from}" bir kez geçmiyor: ${text}`);
+  return text.replace(from, () => to);
+}
+
+/** Yalnızca kullanılan sütunlar. db.ts'teki `period`, `valid_from`'a verilen addır ve sıralamayı da o belirler. */
+const history = ({ sql, params }: Statement) => ({
+  sql: replaced(
+    replaced(sql, "valid_from AS period, price, valid_from AS validFrom, valid_to AS validTo", "price, valid_from, valid_to, period"),
+    "ORDER BY period ASC", "ORDER BY valid_from ASC",
+  ),
+  params,
+});
+
+const ofVehicle = (sql: string) =>
+  sql.replace("brand_code = ?", "brand_code = v.brand").replace("model_code = ?", "model_code = v.model").replace("year = ?", "year = v.year");
+
+const oneList = (columns: string, { sql, params }: Statement) => ({ sql: `SELECT ${list(columns, sql)} AS list`, params });
+
+type Row = Record<string, Value>;
+const names = ({ code, name }: Row) => [code, name];
+const month = ({ price, validFrom, validTo }: Row) => [price, validFrom, validTo];
+const yearPrice = ({ year, price }: Row) => [year, price];
+
+type Query = {
+  /** Blood sorgusunun yerine geçtiği db.ts sorguları. */
+  from: ((d: D1) => Promise<unknown>)[];
+  /** Onlardan Blood ifadesini kurar. */
+  build: (...statements: Statement[]) => Statement;
+  /** Her birinin satırından, Blood listesindeki satırın ilk sütunları. */
+  columns: ((row: Row) => Value[])[];
+};
+
+/** Anahtar, Blood'daki çağrıdır. */
+const queries: Record<string, Query> = {
+  "brands(2020)": { from: [(d) => db.listBrands(d, 2020)], build: (brands) => oneList("code, name", brands), columns: [names] },
+  "models(2020, .Code(3))": { from: [(d) => db.listModels(d, 2020, 3)], build: (models) => oneList("code, name", models), columns: [names] },
+  "price_history(3, 520, 2020)": {
+    from: [(d) => db.priceHistory(d, 3, 520, 2020)],
+    build: (prices) => oneList("price, valid_from, valid_to, period", history(prices)),
+    columns: [month],
+  },
+  "vehicle(2020, .Code(3), .Code(520))": {
+    from: [(d) => db.priceHistory(d, 3, 520, 2020), (d) => db.modelPricesByYear(d, 3, 520)],
+    build: (prices, years) => ({
+      sql: "WITH q AS (SELECT ? AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, ? AS model FROM q) SELECT brand, model, "
+        + `${list("price, valid_from, valid_to, period", ofVehicle(history(prices).sql))} AS history, `
+        + `${list("year, price", ofVehicle(years.sql))} AS years FROM v`,
+      params: [3, 2020, 520],
+    }),
+    columns: [month, yearPrice],
+  },
+};
+
+const rowsOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: Statement) => d1._sqlite.prepare(sql).all(...params) as Row[];
+const planOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: Statement) =>
   (d1._sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params) as { detail: string }[]).map((row) => row.detail);
 
+async function built(name: string, d1: ReturnType<typeof makeCatalogD1>) {
+  const ts: Statement[] = [];
+  for (const run of queries[name].from) ts.push(await captured(run, d1));
+  return { ts, blood: queries[name].build(...ts.map(toBlood)) };
+}
+
 describe("Blood sorguları", () => {
-  it.each(Object.entries(queries))("%s db.ts ile aynı satırları aynı index'lerle okur", async (_ad, run) => {
+  it.each(Object.keys(queries))("%s db.ts ile aynı satırları aynı index'lerle okur", async (name) => {
     const d1 = makeCatalogD1();
-    const ts = await captured(run, d1);
-    const blood = toBlood(ts);
+    // En eski dönem, ama en geç başlayan aylardan biri: sıra döneme göre değildir.
+    addPrice(d1, { brand: 3, model: 520, year: 2020 }, { period: 202603, from: "2026-05-15", to: "2026-05-20", price: 7 });
+    const { ts, blood } = await built(name, d1);
 
-    const rows = rowsOf(d1, blood);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows).toEqual(rowsOf(d1, ts));
-    expect(planOf(d1, blood)).toEqual(expect.arrayContaining(planOf(d1, ts)));
-  });
-
-  it("brands, brand_prices ve prices_by_year index'te arar, dönemi taramaz", async () => {
-    const d1 = makeCatalogD1();
-    const plan = async (name: string) => planOf(d1, toBlood(await captured(queries[name], d1))).join("\n");
-
-    expect(await plan("brands(2020)")).toMatch(/idx_ip_period_year_brand \(period=\? AND year=\? AND brand_code=\?\)/);
-    expect(await plan("brand_prices(3)")).toMatch(/COVERING INDEX idx_ip_period_covering \(period=\? AND brand_code=\?\)/);
-    expect(await plan("prices_by_year(3, 520)")).toMatch(/\(period=\? AND brand_code=\? AND model_code=\?\)/);
+    const lists = Object.values(rowsOf(d1, blood)[0]).filter((value): value is string => typeof value === "string");
+    expect(lists).toHaveLength(ts.length);
+    for (const [i, columns] of queries[name].columns.entries()) {
+      const expected = rowsOf(d1, ts[i]).map(columns);
+      expect(expected.length).toBeGreaterThan(1);
+      expect((JSON.parse(lists[i]) as Value[][]).map((row) => row.slice(0, expected[0].length))).toEqual(expected);
+      expect(planOf(d1, blood)).toEqual(expect.arrayContaining(planOf(d1, ts[i])));
+    }
   });
 
   it("yarım yazılmış ayı değil, tamamlanmış son ayı kullanır", async () => {
     const d1 = makeCatalogD1();
-    const brands = toBlood(await captured(queries["brands(2020)"], d1));
+    const { blood } = await built("brands(2020)", d1);
+    const brands = () => JSON.parse(String(rowsOf(d1, blood)[0].list));
     addPrice(d1, { brand: 3, model: 520, year: 2020 }, { period: 202607, from: "2026-07-01", to: "2026-08-01", price: 1 });
 
-    expect(rowsOf(d1, brands)).toEqual([{ code: 3, name: "BMW" }, { code: 7, name: "Citroën" }]);
+    expect(brands()).toEqual([[3, "BMW"], [7, "Citroën"]]);
     d1._sqlite.exec("DELETE FROM source_files");
-    expect(rowsOf(d1, brands)).toEqual([{ code: 3, name: "BMW" }]);
+    expect(brands()).toEqual([[3, "BMW"]]);
     d1._sqlite.exec("DELETE FROM insurance_prices");
-    expect(rowsOf(d1, brands)).toEqual([]);
+    expect(brands()).toEqual([]);
   });
 
   it("Blood testleri günceldir", async () => {
     const d1 = makeCatalogD1();
     const param = (value: Value) => (typeof value === "number" ? `.Int(${value})` : `.Text(${str(value)})`);
     const tests = [];
-    for (const [call, run] of Object.entries(queries)) {
-      const { sql, params } = toBlood(await captured(run, d1));
+    for (const call of Object.keys(queries)) {
+      const { sql, params } = (await built(call, d1)).blood;
       tests.push(`test "TS ile eşit: query.${call.split("(")[0]}" {
     let expected = wire.Statement { sql: ${str(sql)}, params: [${params.map(param).join(", ")}] }
     assert query.${call} == expected
 }`);
     }
+    const fx = toBlood(await captured((d) => db.fxAll(d), d1));
+    tests.push(`test "TS ile eşit: query.fx" {
+    assert query.fx() == wire.Statement { sql: ${str(fx.sql)}, params: [] }
+}`);
     const src = ["// scripts/blood-query.test.ts üretir; elle düzenleme.", ...tests].join("\n\n") + "\n";
     await expect(src).toMatchFileSnapshot("../blood/query_golden_tests.blood");
   });

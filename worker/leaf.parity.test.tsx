@@ -173,6 +173,38 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
     expect(selects.map((select) => select.newest)).toEqual(newest);
   });
 
+  // Sorgu kodu slug'dan tahmin eder. Yanlış tahmin başka bir aracın fiyatlarını getirir; sayfa yine doğru olmalı.
+  describe("kodun tahmin edilemediği adresler", () => {
+    beforeEach(() => {
+      addBrand(d1, 50, "AB C", ["1.16", "11.6", "BAŞKA"]);
+      addBrand(d1, 51, "A BC", ["1.16", "11.6", "ORTAK", "x★y", "ORTAK", "ÇOK.(NOKTALI)/X", "116"]);
+      addBrand(d1, 52, "A★BC", ["TEK", "x★y"]);
+      addVehicle(d1, { brand: 51, model: 1, year: 2021 }, [1, 2, 3]);
+    });
+
+    it.each([
+      ["markanın tahmini başka marka", "/hesapla/2020/a-bc/1-16", [4, 3]],
+      ["markanın ve modelin tahmini yanlış", "/hesapla/2020/a-bc/11-6", [4, 3, 2]],
+      ["yalnızca modelin tahmini başka model", "/hesapla/2020/ab-c/11-6", [4, 2]],
+      ["slug'ı kod taşıyan model", "/hesapla/2020/a-bc/ortak-5", [4, 3, 2]],
+      ["sorgunun tanımadığı karakter modelde", "/hesapla/2020/a-bc/x-y", [4, 3, 2]],
+      ["sorgunun tanımadığı karakter ikisinde de", "/hesapla/2020/a-bc-52/x-y", [4, 3, 2]],
+      ["art arda noktalama tahmini bozmaz", "/hesapla/2020/a-bc/cok-noktali-x", [4, 3]],
+      ["markası o yıl olmayan küçük kod", "/hesapla/2021/a-bc/1-16", [4, 3]],
+    ])("%s", async (_ad, path, rounds) => {
+      const batch = vi.spyOn(d1, "batch");
+      await runBlood(path);
+      expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual(rounds);
+      await same(path);
+    });
+
+    it("yanlış tahminde de olmayan model 307 alır", async () => {
+      const path = "/hesapla/2020/a-bc/baska";
+      const res = (await runBlood(path))!;
+      expect([res.status, res.headers.get("location")]).toEqual(await parity.nextRedirect(Page(pageArgs(path))));
+    });
+  });
+
   it("fiyat eskimişken de eşit", async () => {
     const staleFrom = Date.UTC(2026, 6, 11);
     vi.setSystemTime(staleFrom);
@@ -286,25 +318,24 @@ describe.skipIf(skipRealWasm)("araç sayfası davranışı", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
-  it("sorguları üç turda, en eski fiyatı yalnızca gerekince dördüncüde ister", async () => {
+  it("bütün sorguları tek turda ister", async () => {
     const batch = vi.spyOn(d1, "batch");
     const rounds = () => batch.mock.calls.splice(0).map(([statements]) => statements.length);
-    await runBlood(BMW + query("2026-05-10:5"));
-    expect(rounds()).toEqual([1, 1, 6]);
-    await runBlood(BMW + query("2020-01-01:5", "2026-05-10:5", "2020-02-01:5"));
-    expect(rounds()).toEqual([1, 1, 8, 1]);
-    await runBlood("/hesapla/2020/yok/x");
-    expect(rounds()).toEqual([1]);
+    for (const path of [BMW, BMW + query("2020-01-01:5", "2026-05-10:5"), "/hesapla/2020/tofas-sahin/igdir-1-6-i-cguo", "/hesapla/2020/yok/x", "/hesapla/2020/bmw/yok"]) {
+      await runBlood(path);
+      expect(rounds(), path).toEqual([4]);
+    }
   });
 
-  it.each([1, 2, 3, 4])("%i. sorgu turu başarısızsa 503 döner", async (failing) => {
+  it.each([1, 2, 3])("%i. sorgu turu başarısızsa 503 döner", async (failing) => {
+    addBrand(d1, 50, "★ X", ["A★B"]);
     const batch = d1.batch.bind(d1);
     let round = 0;
     vi.spyOn(d1, "batch").mockImplementation(async (statements) => {
       if (++round === failing) throw new Error("D1 yok");
       return batch(statements);
     });
-    const res = await runBlood(BMW + query("2020-01-01:5"));
+    const res = await runBlood("/hesapla/2020/x/a-b");
     expect([res!.status, res!.headers.get("cache-control")]).toEqual([503, "no-store"]);
     expect(error).toHaveBeenCalledOnce();
     error.mockClear();

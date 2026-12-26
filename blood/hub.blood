@@ -10,11 +10,16 @@ const CHART_LABEL: str = "Markanın yıllara göre medyan değeri"
 const CHART_NOTE: str = "Model karması yıldan yıla değişir; medyan gösterge niteliğindedir."
 
 /// Yılın son dönemde fiyatı olan bir modeli.
-@derive(std.Json)
 struct Model {
-    code: i64
     name: str
+    slug: str
     price: i64
+}
+
+/// Turlar arasında taşınan, slug'ı doğrulanmış marka. `None` iken sorgu onu adresten tahmin eder.
+@derive(std.Json)
+struct Known {
+    brand: Option<slug.Slugged>
 }
 
 struct Page {
@@ -22,8 +27,6 @@ struct Page {
     brand: slug.Slugged
     /// Ada göre; boş olamaz.
     models: Vec<Model>
-    /// Model koduna göre.
-    slugs: Map<i64, str>
     /// `models`'in fiyat döneminin ilk günü.
     valid_from: str
     /// 1'den başlar.
@@ -62,18 +65,23 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
     let year = std.num.parse_i64(path[0]) ?? 0 // Dört rakam her zaman okunur.
     let year_path = "/hesapla/${path[0]}"
 
-    if input.rows(0).is_none() { return .Query([query.brands(year)]) }
-    let brands = slug.assign(input.records<slug.Item>(0)?)
-    let .Some(brand) = brands.find({ b => b.slug == path[1] }) else { return hesapla.redirect(year_path) }
-
-    let .Some(prices) = input.rows(3) else {
-        return .Query([query.models(year, brand.code), query.priced_models(year, brand.code), query.brand_prices(brand.code)])
+    if input.state.is_empty() { return ask(path, year, Known { brand: .None }) }
+    let known = std.json.decode<Known>(input.state)?
+    let brands_asked = known.brand.is_none()
+    let data_at: u64 = if brands_asked { 1 } else { 0 }
+    input.expect_results(data_at + 1)?
+    let data = input.record<query.BrandPage>(data_at)?
+    if brands_asked {
+        let brands = slug.assign(slug.Item.parse(input.record<query.List>(0)?.list)?)
+        known.brand = brands.find({ b => b.slug == path[1] })
     }
-    // Slug, yılın bütün modelleri arasında benzersizdir; fiyatsızlar listeye girmez ama slug'ı etkiler.
-    let slugs: Map<i64, str> = Map.new()
-    for model in slug.assign(input.records<slug.Item>(1)?) { slugs.insert(model.code, model.slug.clone()) }
-    let models = input.records<Model>(2)?
-    models.retain { model => slugs.contains(model.code) }
+    let .Some(brand) = known.brand.clone() else { return hesapla.redirect(year_path) }
+    if brand.slug != path[1] { fail wire.bad("bu adresin durumu") }
+    // `data` tahmin edilen koda aittir: tahmin tutmadıysa kullanılmaz, doğru kodla yeniden istenir.
+    if data.brand != .Some(brand.code) { return ask(path, year, known) }
+
+    let models = priced_models(data)?
+    let .Some(valid_from) = data.valid_from else { return hesapla.redirect(year_path) }
     if models.is_empty() { return hesapla.redirect(year_path) }
 
     let count = (models.len() + PAGE_SIZE - 1) / PAGE_SIZE
@@ -81,20 +89,36 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
 
     let body = std.bytes.Bytes.new()
     if input.method == "GET" {
-        let .Some(priced) = input.rows(2) else { return .Pass } // 3. sonuç varsa bu da vardır.
-        let page = Page {
-            year
-            brand: brand.clone()
-            models
-            slugs
-            valid_from: priced.index(0)?.field("validFrom")?.as_str()?
-            number
-            count
-            medians: medians(move prices)?
-        }
+        let page = Page { year, brand, models, valid_from, number, count, medians: medians(data.middles)? }
         page.write(mut body, input.assets)
     }
     wire.Reply.page(200, ("Content-Type", "text/html; charset=utf-8"), move body)
+}
+
+/// Sonuçların sırası: `brands` (marka bilinmiyorsa), `brand_page`.
+priv fn ask(path: Vec<str>, year: i64, known: Known) -> wire.Reply {
+    let statements: Vec<wire.Statement> = []
+    if known.brand is .Some(brand) {
+        statements.push(query.brand_page(year, .Code(brand.code)))
+    } else {
+        statements.push(query.brands(year))
+        statements.push(query.brand_page(year, .Slug(path[1].clone())))
+    }
+    .Query(wire.Round { statements, state: std.json.encode(known) })
+}
+
+/// Slug, yılın bütün modelleri arasında benzersizdir; fiyatsızlar listeye girmez ama slug'ı etkiler.
+priv fn priced_models(data: query.BrandPage) -> Vec<Model> fails { std.json.Bad } {
+    let items: Vec<slug.Item> = []
+    let prices: Vec<i64> = []
+    let rows = wire.Table.new(data.models)?
+    while rows.next()? {
+        items.push(slug.Item { code: rows.int()?, name: rows.text()? })
+        prices.push(rows.int()?)
+    }
+    for item in slug.Item.parse(data.unpriced)? { items.push(item.clone()) }
+    let slugged = slug.assign(items)
+    [Model { name: slugged[i].name.clone(), slug: slugged[i].slug.clone(), price: prices[i] } for i in 0..prices.len()]
 }
 
 /// İlk `sayfa` değerini JS `Number` gibi okur; 1'den büyük bir tam sayı değilse 1. JS'in `0x2` gibi
@@ -112,29 +136,17 @@ priv fn page_number(input: wire.Input) -> Option<u64> {
     if value > 1.0 && value.is_finite() && value.floor() == value { .Some(std.num.min(value, 1e9).to_u64()) } else { .Some(1) }
 }
 
-/// lib/depreciation.ts#medianByYear. `rows`: yıla göre sıralı `year` ve `price` satırları.
-priv fn medians(move rows: std.json.Cursor) -> Vec<Median> fails { std.json.Bad } {
+/// lib/depreciation.ts#medianByYear; `middles`: `query.BrandPage.middles`.
+priv fn medians(middles: str) -> Vec<Median> fails { std.json.Bad } {
     let out: Vec<Median> = []
-    let year: i64 = 0
-    let prices: Vec<i64> = []
-    while rows.next_elem()? is .Some(row) {
-        let row_year = row.field("year")?.as_i64()?
-        if row_year != year && !prices.is_empty() {
-            out.push(Median { year, price: median(mut prices) })
-            prices.clear()
-        }
-        year = row_year
-        prices.push(row.field("price")?.as_i64()?)
+    let rows = wire.Table.new(middles)?
+    while rows.next()? {
+        let year = rows.int()?
+        let low = rows.int()?
+        let high = rows.int()?
+        out.push(Median { year, price: (low + high).to_f64() / 2.0 })
     }
-    if !prices.is_empty() { out.push(Median { year, price: median(mut prices) }) }
     out
-}
-
-/// `prices` boş olamaz; sıralanmış olarak kalır.
-priv fn median(mut prices: Vec<i64>) -> f64 {
-    prices.sort()
-    let middle = prices.len() / 2
-    if prices.len() % 2 == 1 { prices[middle].to_f64() } else { (prices[middle - 1] + prices[middle]).to_f64() / 2.0 }
 }
 
 /// `2020 BMW`
@@ -161,7 +173,7 @@ priv fn Page.end(page: Page) -> u64 {
 }
 
 priv fn Page.model_path(page: Page, model: Model) -> str {
-    "${page.path()}/${page.slugs.get_view(model.code) ?? ""}"
+    "${page.path()}/${model.slug}"
 }
 
 priv fn Page.write(page: Page, mut out: std.bytes.Bytes, assets: wire.Assets) {

@@ -15,28 +15,60 @@ pub struct Slugged {
     pub slug: str
 }
 
+/// `[code, name]` listesini çözer (`query.brands`, `query.models`).
+pub fn Item.parse(list: str) -> Vec<Item> fails { std.json.Bad } {
+    let out: Vec<Item> = []
+    let rows = wire.Table.new(list)?
+    while rows.next()? {
+        out.push(Item { code: rows.int()?, name: rows.text()? })
+    }
+    out
+}
+
 /// Küçük ASCII harf ve rakamlar kalır, Türkçe harfler karşılığına döner, aradaki her şey
 /// tek tire olur: `Iğdır İ` -> `igdir-i`.
 pub fn slugify(s: str) -> str {
-    // Sayfa başına yüzlerce ad çevrilir; `str`'ye tek tek bayt eklemek iki kattan fazla sürüyor.
+    // Büyük markada binden çok ad çevrilir. Harf harf çözmek yerine ASCII baytlar tablodan okunur;
+    // `str`'ye tek tek bayt eklemek de `Bytes`'a eklemekten yavaştır.
     let out = std.bytes.Bytes.with_capacity(s.len())
     let dash = false
-    for c in s.chars() {
-        let ascii = fold(c)
-        if ascii < 128 && std.text.is_ascii_alnum(ascii.to_u8()) {
-            if dash && !out.is_empty() { out.push_byte('-') }
-            dash = false
-            out.push_byte(ascii.to_u8())
+    let at: u64 = 0
+    while at < s.len() {
+        let kept: u8 = 0
+        if s.byte(at) < 128 {
+            kept = KEPT[s.byte(at).to_u64()]
+            at += 1
         } else {
-            dash = true
+            let decoded = std.text.decode_char(s, at)
+            let folded = fold(decoded.c)
+            if folded < 128 { kept = folded.to_u8() }
+            at += decoded.len
         }
+        if kept == 0 {
+            dash = true
+            continue
+        }
+        if dash && !out.is_empty() { out.push_byte('-') }
+        dash = false
+        out.push_byte(kept)
     }
-    out.to_str() ?? "" // Yalnızca ASCII yazıldı.
+    std.bytes.Bytes.into_str(move out) ?? "" // Yalnızca ASCII yazıldı.
+}
+
+/// ASCII karakterin slug'daki karşılığı; harf ya da rakam değilse 0.
+const KEPT: [u8; 128] = kept_ascii()
+
+priv fn kept_ascii() -> [u8; 128] {
+    let out: [u8; 128] = [0; 128]
+    for c in '0'..='9' { out[c] = c.to_u8() }
+    for c in 'a'..='z' { out[c] = c.to_u8() }
+    for c in 'A'..='Z' { out[c] = c.to_u8() + 32 }
+    out
 }
 
 /// Her kayda benzersiz slug verir. Sonuç girdi sırasındadır; aynı ada sahip kayıtlarda
 /// sade slug'ı en küçük `code` alır, ötekiler kodlarını ek olarak taşır.
-pub fn assign(items: Vec<Item>) -> Vec<Slugged> {
+pub fn assign(move items: Vec<Item>) -> Vec<Slugged> {
     let order = [i for i in 0..items.len()]
     order.sort_by_key { i => items[i].code }
     let slugs: Vec<str> = Vec.filled(items.len(), "")
@@ -46,7 +78,7 @@ pub fn assign(items: Vec<Item>) -> Vec<Slugged> {
         taken.insert(slug.clone())
         slugs[i] = slug
     }
-    [Slugged { code: items[i].code, name: items[i].name.clone(), slug: slugs[i].clone() } for i in 0..items.len()]
+    [Slugged { code: items[i].code, name: std.mem.take(mut items[i].name), slug: std.mem.take(mut slugs[i]) } for i in 0..items.len()]
 }
 
 priv fn free_slug(item: Item, taken: Set<str>) -> str {
@@ -62,7 +94,7 @@ priv fn free_slug(item: Item, taken: Set<str>) -> str {
     slug
 }
 
-/// Harfin küçük ASCII karşılığı; yoksa kendisi.
+/// ASCII olmayan harfin küçük ASCII karşılığı; yoksa kendisi.
 priv fn fold(c: u32) -> u32 {
     match c {
         0xE7 | 0xC7 => 'c' // ç Ç
@@ -72,6 +104,6 @@ priv fn fold(c: u32) -> u32 {
         0x15F | 0x15E => 's' // ş Ş
         0xFC | 0xDC => 'u' // ü Ü
         0x212A => 'k' // Kelvin işareti: JS toLowerCase bunu k yapar.
-        _ => if c >= 'A' && c <= 'Z' { c + 32 } else { c }
+        _ => c
     }
 }

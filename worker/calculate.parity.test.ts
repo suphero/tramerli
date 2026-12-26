@@ -118,6 +118,14 @@ describe.skipIf(skipRealWasm)("/api/calculate TS ile eşit", () => {
     expect(body.warnings).toEqual(["a tramer had no valid insurance price at its date and was skipped"]);
   });
 
+  it.each(["2026-05-15", "2026-05-25", "2026-06-10", "2026-04-20"])("dönemleri çakışan fiyatlarda %s için aynı fiyatı seçer", async (date) => {
+    const vehicle = { brand: 7, model: 8, year: 2020 };
+    // Aynı gün başlayan iki dönem, iç içe geçen bir dönem ve arada fiyatsız günler.
+    [["2026-05-10", "2026-05-20"], ["2026-05-01", "2026-06-01"], ["2026-05-10", "2026-06-01"], ["2026-06-05", "2026-07-01"]]
+      .forEach(([from, to], i) => addPrice(d1, vehicle, { period: 202605 + i, from, to, price: 1000 * (i + 1) }));
+    await same(request(JSON.stringify({ brand_code: 7, model_code: 8, year: 2020, tramers: [{ date, amount: 100 }] })));
+  });
+
   it("çıktı ilk arabelleğe sığmayan uzun geçmişte de eşit", async () => {
     const vehicle = { brand: 7, model: 9, year: 2020 };
     for (let i = 0; i < 6000; i++) addPrice(d1, vehicle, { period: i, from: "2026-05-01", to: "2026-06-01", price: 500000 + i });
@@ -129,21 +137,15 @@ describe.skipIf(skipRealWasm)("/api/calculate TS ile eşit", () => {
 });
 
 describe.skipIf(skipRealWasm)("/api/calculate davranışı", () => {
-  it("en eski fiyatı yalnızca gerekince ve bir kez ister", async () => {
+  it("yalnızca fiyat geçmişini, tek turda ister", async () => {
     const batch = vi.spyOn(d1, "batch");
-    await runBlood(request(JSON.stringify({ ...base, tramers: [may] })));
-    expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual([3]);
-
-    batch.mockClear();
-    const old = { date: "1999-01-01", amount: 1 };
-    await runBlood(request(JSON.stringify({ ...base, tramers: [old, may, old] })));
-    expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual([5, 1]);
+    await runBlood(request(JSON.stringify({ ...base, tramers: [{ date: "1999-01-01", amount: 1 }, may] })));
+    expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual([1]);
   });
 
-  it("ikinci sorgu turu başarısızsa 503 döner", async () => {
-    const batch = d1.batch.bind(d1);
-    vi.spyOn(d1, "batch").mockImplementationOnce(batch).mockRejectedValueOnce(new Error("D1 yok"));
-    const res = await runBlood(request(JSON.stringify({ ...base, tramers: [{ date: "1999-01-01", amount: 1 }] })));
+  it("sorgu başarısızsa 503 döner", async () => {
+    vi.spyOn(d1, "batch").mockRejectedValueOnce(new Error("D1 yok"));
+    const res = await runBlood(request(JSON.stringify(base)));
     expect([res!.status, res!.headers.get("cache-control")]).toEqual([503, "no-store"]);
     expect(error).toHaveBeenCalledOnce();
     error.mockClear();
