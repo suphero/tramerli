@@ -209,6 +209,13 @@ describe.skipIf(skipRealWasm)("marka sayfası Next ile eşit", () => {
     expect(doc.querySelectorAll("script")).toHaveLength(plain.doc.querySelectorAll("script").length);
   });
 
+  it("yalnızca yarım yazılmış ayda fiyatı olan yıl, yıl seçicide yok", async () => {
+    addModelYear(d1, 3, 520, 2022);
+    addPrice(d1, { brand: 3, model: 520, year: 2022 }, { ...july, price: 1 });
+    const { doc } = await same(BMW);
+    expect(doc.querySelector('nav[aria-label="Diğer yıllar"]')!.textContent).not.toContain("2022");
+  });
+
   it("yarım yazılmış ay sayfayı değiştirmez, tamamlanınca değiştirir", async () => {
     const before = (await same(BMW)).html;
     addPrice(d1, { brand: 3, model: 520, year: 2020 }, { ...july, price: 1 });
