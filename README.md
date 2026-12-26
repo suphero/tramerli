@@ -51,8 +51,9 @@ To roll back:
 
 1. `npx wrangler deployments list`, then `npx wrangler rollback <version-id>` with a version from before the
    routes were switched on. Nothing is built, so this works without Blood, and it is live as soon as it has
-   reached Cloudflare's locations. The whole Worker goes back to that version: code, static files and `vars`, so also `BLOOD_ROUTES`. D1 stays as
-   it is. Without a version ID, Wrangler takes the previous deployment, which may already have the routes on.
+   reached Cloudflare's locations. The whole Worker goes back to that version: code, static files and `vars`,
+   so also `BLOOD_ROUTES`. D1 stays as it is. Without a version ID, Wrangler takes the previous deployment,
+   which may already have the routes on.
 2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push to `main`. The rollback does not change the repo, so
    without this step the next push switches Blood on again. This deploy does need the Blood toolchain.
 

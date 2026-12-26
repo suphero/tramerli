@@ -2,6 +2,7 @@
 # Workers Builds yerine geçer (2026-07: bağlantı 3 kez sessizce koptuğu için
 # devre dışı bırakıldı). Gerekli repo ayarları:
 #   - Secret  CLOUDFLARE_API_TOKEN  ("Edit Cloudflare Workers" yetkili token)
+#   - Secret  CLOUDFLARE_ACCOUNT_ID
 #   - Variable NEXT_PUBLIC_GA_ID    (build sırasında bundle'a gömülür)
 name: Deploy
 
@@ -14,8 +15,13 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false # deploy'un ortasında iptal etme; sıraya al
 
+permissions:
+  contents: read
+
+# İki iş: Blood üçüncü taraf bir ikilidir, bu yüzden secret'ların hiç verilmediği `build` işinde
+# çalışır. `deploy` işi Blood'ı kurmaz, yeniden derlemez ve indirdiği çıktıdan kod çalıştırmaz.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -59,6 +65,55 @@ jobs:
         env:
           NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
 
+      # `opennextjs-cloudflare deploy`un ilk yarısı: prerender edilmiş sayfaları statik dosyaların
+      # yanına kopyalar. Derlenmiş OpenNext ayarını çalıştırdığı için token'lı işte yapılmaz.
+      # `local` ile `remote` statik dosya cache'inde aynıdır; R2 ya da KV cache'i token isterdi.
+      - name: Populate static assets cache
+        run: npx opennextjs-cloudflare populateCache local
+
+      # Deploy'un okuduğu, repoda olmayan her şey.
+      - name: Upload build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: |
+            .open-next/
+            blood/dist/
+            worker/generated/
+          include-hidden-files: true # .open-next ve içindeki .next
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      # npm cache'i yok: onu `build` işi de yazabilir.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci
+
+      - name: Download build output
+        uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: ${{ runner.temp }}/build
+
+      # Yalnız beklenenler alınır: indirilen çıktı, repodaki bir dosyanın yerine geçemez.
+      - name: Place build output
+        run: |
+          mkdir blood/dist worker/generated
+          mv "$RUNNER_TEMP/build/.open-next" .open-next
+          mv "$RUNNER_TEMP/build/blood/dist/tramerli.wasm" blood/dist/
+          mv "$RUNNER_TEMP/build/worker/generated/assets.json" worker/generated/
+
       # Şema/kod deploy'u ayrık: bekleyen D1 migration'ları deploy'DAN ÖNCE uygulanır,
       # böylece yeni kod canlıya çıkmadan tablolar hazır olur (idempotent — bekleyen yoksa
       # no-op). CLOUDFLARE_API_TOKEN'ın D1:Edit yetkisi olmalı (2026-07: eklendi).
@@ -68,8 +123,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # `opennextjs-cloudflare deploy`un ikinci yarısı. OPEN_NEXT_DEPLOY olmadan wrangler işi o
+      # komuta geri verir.
       - name: Deploy to Cloudflare Workers
-        run: npx opennextjs-cloudflare deploy
+        run: npx wrangler deploy
         env:
+          OPEN_NEXT_DEPLOY: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
