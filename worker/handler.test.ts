@@ -83,7 +83,7 @@ describe("createHandler", () => {
     expect(res?.headers.get("Vary")).toBe(expected);
   });
 
-  it("koşullu isteğin 304 yanıtı bozulmadan geçer", async () => {
+  it("koşullu isteğin 304 yanıtı bozulmadan, 200'ün politikasıyla geçer", async () => {
     const next = nextWith();
     next.mockResolvedValue(new Response(null, { status: 304, headers: { ETag: '"v1"' } }));
     const req = get("/", { headers: { "If-None-Match": '"v1"' } });
@@ -93,6 +93,18 @@ describe("createHandler", () => {
     expect(res?.status).toBe(304);
     expect(res?.body).toBeNull();
     expect(res?.headers.get("ETag")).toBe('"v1"');
+    expect(cdn(res)).toBe(stored(10800));
+    expect(res?.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
+    expect(res?.headers.get("Vary")).toBe("RSC");
+  });
+
+  it("RSC isteğine dönen 304 saklanmaz", async () => {
+    const next: Fetcher = async () => new Response(null, { status: 304 });
+    const req = get("/", { headers: { RSC: "1", "If-None-Match": '"v1"' } });
+    const res = await createHandler({ next, blood: null })(req, env, ctx);
+
+    expect(res?.status).toBe(304);
+    expect(cdn(res)).toBe("no-store");
   });
 
   it("HEAD yanıtı gövdesiz geçer", async () => {
@@ -131,10 +143,10 @@ describe("createHandler, D1 hatası", () => {
   /** Sayfaların yaptığı gibi hatayı yutar ve eksik veriyle yanıt döner. */
   const page = (sqlFor: (path: string) => string, status = 200): Fetcher => async (req, { DB }) => {
     await DB.prepare(sqlFor(new URL(req.url).pathname)).all().catch(() => null);
-    return new Response("sayfa", { status });
+    return new Response(status === 304 ? null : "sayfa", { status });
   };
 
-  it.each([200, 404])("sayfa hatayı yutup %i dönse de saklanmaz", async (status) => {
+  it.each([200, 304, 404])("sayfa hatayı yutup %i dönse de saklanmaz", async (status) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = await createHandler({ next: page(() => "bad", status), blood: null })(get("/bul"), dbEnv, ctx);
 

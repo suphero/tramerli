@@ -1,7 +1,7 @@
 import { SITE_URL } from "@/lib/site";
 import { getCatalogYears } from "@/lib/catalog";
 
-// Fetched live per request: the read-only static cache can't revalidate, and
+// Rendered at runtime, not at build (then stored at the edge, worker/cache-policy.ts):
 // the shard list must mirror the real catalog years (see getCatalogYears).
 export const dynamic = "force-dynamic";
 

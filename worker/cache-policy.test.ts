@@ -30,6 +30,13 @@ describe("edgeSeconds", () => {
     ["HEAD", "/rehber/yok", 404, "next", 60],
     ["POST", "/rehber/yok", 404, "next", 0],
     ["GET",  "/bilinmeyen", 404, "next", 0],
+    // 304, doğruladığı 200 ile aynı süreyi alır
+    ["GET",  "/hesapla/2020/bmw/520i", 304, "blood", 21600],
+    ["GET",  "/rehber", 304, "next", 10800],
+    ["HEAD", "/rehber", 304, "next", 10800],
+    ["GET",  "/rehber?utm_source=x", 304, "next", 0],
+    ["GET",  "/bilinmeyen", 304, "next", 0],
+    ["POST", "/rehber", 304, "next", 0],
     // tekrarlanan izinli anahtar
     ["GET",  "/hesapla/2020/bmw/520i?t=a&t=b", 200, "blood", 21600],
     ["GET",  "/bul/ucuz?n=2&m=3", 200, "next", 10800],

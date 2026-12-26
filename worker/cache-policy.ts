@@ -28,7 +28,8 @@ const ROUTES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
 /** Yanıtın kenarda kaç saniye saklanacağı; 0 = saklama. */
 export function edgeSeconds(method: string, url: URL, status: number, source: Source): number {
   if (method !== "GET" && method !== "HEAD") return 0;
-  if (status !== 200 && status !== 404) return 0;
+  // 304, saklanan 200'ü doğrular; farklı bir karar kaydın yenilenmesini engellerdi.
+  if (status !== 200 && status !== 304 && status !== 404) return 0;
 
   const route = ROUTES.find(([pattern]) => pattern.test(url.pathname));
   if (!route) return 0;
