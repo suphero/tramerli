@@ -55,6 +55,8 @@ To roll back:
    reached Cloudflare's locations. The whole Worker goes back to that version: code, static files and `vars`,
    so also `BLOOD_ROUTES`. D1 stays as it is. Without a version ID, Wrangler takes the previous deployment,
    which may already have the routes on.
+   That version may also bring back the pages it had cached, up to 30 days old: each version has its own page
+   cache, and Cloudflare does not document whether the cron of a newer version empties it. Step 2 ends this.
 2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push to `main`. The rollback does not change the repo, so
    without this step the next push switches Blood on again. This deploy does need the Blood toolchain.
 
@@ -63,11 +65,23 @@ footer or the calculation must be made in `blood/` too; `npm run check` fails if
 
 ## Caching
 
-Pages are cached at Cloudflare (Next pages 3 hours, Blood pages 6 hours, 404s 1 minute;
-`worker/cache-policy.ts`). A deploy clears this cache. Next pages also use a 3-hour query cache
-(`lib/cache.ts`) that a deploy does not clear: bump `KEY_VERSION` there if it holds wrong values. New data
-is visible on pages after 6 hours at the latest. The share images of the `/bul` lists are stored for 6 hours
-and drawn from the query cache, so they can lag up to 9 hours.
+Pages are cached at Cloudflare (Next pages 3 hours, Blood pages 30 days, 404s 1 minute;
+`worker/cache-policy.ts`). An hourly cron (`worker/cache-purge.ts`) empties this cache when the monthly import
+has finished and when a text that depends on the date changes. Next pages also use a 3-hour query cache
+(`lib/cache.ts`) that neither the cron nor a deploy clears: bump `KEY_VERSION` there if it holds wrong values.
+
+A new month is visible after about an hour on Blood pages and after 6 hours at the latest on Next pages. The
+share images of the `/bul` lists are stored for 6 hours and drawn from the query cache, so they can lag up to
+9 hours.
+
+If the site shows old data:
+
+1. Search the Worker's logs for `cache_purged` (with the reason), `cache_purge_failed` and `cache_purge_d1`.
+   The dashboard lists the cron runs under Settings > Trigger Events > View events.
+2. Deploy again, also without a code change: run the `deploy.yml` workflow or `npm run deploy`. Every new
+   version starts with an empty page cache. Purging in the Cloudflare dashboard or through its API does not
+   work, because that does not reach Workers Cache. Do this too after changing prices or names in D1 by hand;
+   the cron does not notice such changes.
 
 ## Structure
 

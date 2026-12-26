@@ -6,10 +6,10 @@ const u = (p: string) => new URL(p, "https://tramerli.com");
 
 describe("edgeSeconds", () => {
   it.each([
-    ["GET",  "/hesapla/2020/bmw/520i", 200, "blood", 21600],
+    ["GET",  "/hesapla/2020/bmw/520i", 200, "blood", 2592000],
     ["GET",  "/hesapla/2020/bmw/520i", 200, "next", 10800],
     ["HEAD", "/", 200, "next", 10800],
-    ["GET",  "/hesapla/2020/bmw/520i?t=2023-05-01:1000", 200, "blood", 21600],
+    ["GET",  "/hesapla/2020/bmw/520i?t=2023-05-01:1000", 200, "blood", 2592000],
     ["GET",  "/hesapla/2020/bmw/520i?utm_source=x", 200, "blood", 0],
     ["GET",  "/hesapla/2020/bmw?sayfa=2", 200, "next", 10800],
     ["GET",  "/hesapla/2020?_rsc=abc", 200, "next", 0],
@@ -31,14 +31,14 @@ describe("edgeSeconds", () => {
     ["POST", "/rehber/yok", 404, "next", 0],
     ["GET",  "/bilinmeyen", 404, "next", 0],
     // 304, doğruladığı 200 ile aynı süreyi alır
-    ["GET",  "/hesapla/2020/bmw/520i", 304, "blood", 21600],
+    ["GET",  "/hesapla/2020/bmw/520i", 304, "blood", 2592000],
     ["GET",  "/rehber", 304, "next", 10800],
     ["HEAD", "/rehber", 304, "next", 10800],
     ["GET",  "/rehber?utm_source=x", 304, "next", 0],
     ["GET",  "/bilinmeyen", 304, "next", 0],
     ["POST", "/rehber", 304, "next", 0],
     // tekrarlanan izinli anahtar
-    ["GET",  "/hesapla/2020/bmw/520i?t=a&t=b", 200, "blood", 21600],
+    ["GET",  "/hesapla/2020/bmw/520i?t=a&t=b", 200, "blood", 2592000],
     ["GET",  "/bul/ucuz?n=2&m=3", 200, "next", 10800],
     // yıl tam dört hane
     ["GET",  "/hesapla/20201", 200, "next", 0],

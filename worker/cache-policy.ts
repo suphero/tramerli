@@ -4,7 +4,11 @@
 
 export type Source = "blood" | "next";
 
-const EDGE_SECONDS: Record<Source, number> = { blood: 21600, next: 10800 };
+/**
+ * Blood sayfaları 30 gün: veri değişince cache'i cache-purge.ts temizler. Next sayfaları kısa kalmalı:
+ * altlarındaki sorgu cache'i (lib/cache.ts) temizlenemez ve 30 günlük bir sayfaya eski veri koyabilirdi.
+ */
+const EDGE_SECONDS: Record<Source, number> = { blood: 2_592_000, next: 10_800 };
 const NOT_FOUND_SECONDS = 60;
 
 /** [yol deseni, izinli sorgu anahtarları] */

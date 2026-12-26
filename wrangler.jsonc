@@ -15,6 +15,11 @@
   "cache": {
     "enabled": true
   },
+  // Hourly: empties Workers Cache when data changed (worker/cache-purge.ts, whose 3-hour window
+  // relies on this interval).
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   // Routes answered by Blood, comma-separated: leaf, brand, calculate. Empty = Next
   // answers everything (worker/blood-routes.ts). Rollback: README.md, "Blood routes".
   "vars": {

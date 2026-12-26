@@ -91,17 +91,26 @@ which serves pages *prerendered at build* but cannot store runtime output.
   does not exist while prerendering.
 - **`/hesapla`** is a client component — a static shell that hydrates into the interactive calculator.
 
-Two cache layers sit around that, so new data appears **within 6 hours** (`/bul`
-share images: 9), not immediately:
+Two cache layers sit around that, so a new month appears **within about an hour on Blood pages** and
+**within 6 hours on Next pages** (`/bul` share images: 9), not immediately:
 
 | Layer | Where | Lifetime | On deploy |
 |---|---|---|---|
-| Page cache (Workers Cache) | `worker/cache-policy.ts` | Next 3 h, Blood 6 h, 404 1 min | reset |
+| Page cache (Workers Cache) | `worker/cache-policy.ts` | Next 3 h, Blood 30 days, 404 1 min; all emptied by the hourly cron when data changes | reset |
 | Query cache (Cache API) | `cached()` in `lib/cache.ts`, Next only | 3 h | **survives** |
 
 - Every response gets an explicit decision, because Cloudflare stores a response without cache headers for
   2 hours. Only the paths and query keys listed in `cache-policy.ts` are stored; add a new page there.
 - The page cache key is path + query, without the host: a response must never depend on the host.
+- **Blood pages live 30 days only because `worker/cache-purge.ts` empties the page cache.** It runs hourly
+  (`triggers.crons`), keeps no state, and purges for 3 hours after: a new `source_files.imported_at`, the 2nd
+  at 06:00 UTC (last month's exchange rate is final), the 11th at 00:00 UTC (`isPriceStale` badge) and New Year
+  in Istanbul (`currentYear`); also every hour while `fx_index` is behind the newest price month. If a Blood
+  page starts to read another table or to depend on the date in another way, add the event there first.
+- Between those moments the newest dollar point on a cached Blood page may lag the daily average slightly;
+  this is accepted.
+- Changes made in D1 by hand are not noticed. To empty the page cache by hand, deploy again
+  (README.md, "Caching"); a purge from the Cloudflare dashboard or API does not reach Workers Cache.
 - If the query cache holds wrong values, bump `KEY_VERSION` in `lib/cache.ts`; a deploy does not clear it.
 - "Latest month" is the newest `source_files` row (`latestPricePeriod` in `lib/db.ts`, the same subquery in
   `blood/query.blood`), not `MAX(insurance_prices.period)`: ingest writes prices in parts and that row last.

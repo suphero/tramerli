@@ -11,6 +11,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   "cache": { "enabled": true },
+  "triggers": { "crons": ["0 * * * *"] },
   "vars": { "BLOOD_ROUTES": "leaf,calculate,brand" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [

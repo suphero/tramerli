@@ -47,7 +47,7 @@ describe("createHandler", () => {
 
     expect(next).not.toHaveBeenCalled();
     expect(await res?.text()).toBe("blood");
-    expect(cdn(res)).toBe(stored(21600));
+    expect(cdn(res)).toBe(stored(2592000));
     expect(res?.headers.has("Vary")).toBe(false);
   });
 

@@ -132,7 +132,7 @@ Workers Cache (`"cache": { "enabled": true }`) kullanılır. İsabette Worker ç
 
 | Yanıt | Cloudflare'de | Tarayıcıda |
 |---|---|---|
-| 200, Blood'dan: sayfa, sitemap, GET API | 6 saat | saklanmaz, her seferinde doğrulanır |
+| 200, Blood'dan: sayfa, sitemap, GET API | 30 gün; veri değişince cron temizler | saklanmaz, her seferinde doğrulanır |
 | 200, henüz Next'ten: aynı türler | 3 saat | saklanmaz, her seferinde doğrulanır |
 | `/api/og`, `/api/search` | saklanmaz (kendi iç cache'leri sürer) | bugünkü gibi |
 | 404 | 1 dakika | saklanmaz |
@@ -141,9 +141,13 @@ Workers Cache (`"cache": { "enabled": true }`) kullanılır. İsabette Worker ç
 
 Uyulması gerekenler:
 
-- **Üst üste binen süreler toplamda 6 saati geçmez.** Next sayfaları altta sorgu cache'i (`lib/cache.ts`)
+- **Blood sayfaları 30 gün saklanır, veri değişince temizlenir.** Saatlik cron (`worker/cache-purge.ts`) yeni
+  bir içe aktarmadan, ayın 2'sinde 06:00 UTC'den (biten ayın kuru), 11'inde 00:00 UTC'den ("GÜNCEL" rozeti) ve
+  İstanbul'da yılbaşından sonraki 3 saat boyunca, ayrıca kur fiyat ayının gerisindeyken her saat bütün sayfa
+  cache'ini boşaltır. Yeni ay Blood sayfalarında yaklaşık 1 saat içinde görünür.
+- **Next sayfalarında üst üste binen süreler toplamda 6 saati geçmez.** Next sayfaları altta sorgu cache'i (`lib/cache.ts`)
   kullanıyor. Geçiş boyunca bu cache 6 saatten 3 saate iner, Next sayfalarının sayfa cache'i de 3 saat
-  olur. Blood sayfaları sorgu cache'ini kullanmaz, sayfa cache'i 6 saattir. "En fazla 6 saat" sözü için
+  olur; cron sorgu cache'ini temizleyemez. Blood sayfaları sorgu cache'ini kullanmaz. İki sözün de tutması için
   `stale-while-revalidate` açılmaz ve hata anında eski yanıt sunma da kapatılır (`stale-if-error=0`).
 - **Başlıksız yanıt da saklanır.** Cloudflare, `Cache-Control` içermeyen 200 yanıtını 2 saat saklıyor.
   Bugün `/api/years` böyle. JS girişi, başlığı olmayan her yanıta `no-store` ekler; cache yalnızca açıkça
