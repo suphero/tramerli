@@ -106,11 +106,17 @@ Two cache layers sit around that, so a new month appears **within about an hour 
   (`triggers.crons`), keeps no state, and purges for 3 hours after: a new `source_files.imported_at`, the 2nd
   at 06:00 UTC (last month's exchange rate is final), the 11th at 00:00 UTC (`isPriceStale` badge) and New Year
   in Istanbul (`currentYear`); also every hour while `fx_index` is behind the newest price month, and at
-  06:00 UTC for 3 days after an import. If a Blood page starts to read another table or to depend on the date in
-  another way, add the event there first.
+  06:00 UTC while the newest import is less than 72 hours old (after the usual 05:24 import: the next two days).
+  If a Blood page starts to read another table or to depend on the date in another way, add the event there first.
+- **Do not call `ctx.cache.purge` in `scheduled`:** there it answers `success: true` and clears nothing (measured on
+  the preview, 2026-12-26). The cron therefore sends a request over `WORKER_SELF_REFERENCE` to
+  `https://cache-purge.internal/`, and the Worker's own `fetch` purges. Only that hostname opens the purge, because
+  no public request can carry it: never add a route or domain for it, and do not switch to a header or a path.
 - Between those moments the newest dollar point on a cached Blood page may lag the daily average slightly;
-  this is accepted. So is this: a rate that arrives more than 3 days after the prices shows up at the next purge
+  this is accepted. So is this: a rate that arrives after the last of those 06:00 runs shows up at the next purge
   (2nd, 11th or import).
+- Do not run `ANALYZE` or `PRAGMA optimize` on the D1: the order of models with equal names depends on the query
+  plan, and production has no statistics tables today.
 - Changes made in D1 by hand are not noticed. To empty the page cache by hand, deploy again
   (README.md, "Caching"); a purge from the Cloudflare dashboard or API does not reach Workers Cache.
 - If the query cache holds wrong values, bump `KEY_VERSION` in `lib/cache.ts`; a deploy does not clear it.

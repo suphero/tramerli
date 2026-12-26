@@ -1,13 +1,19 @@
 import { isBloodRoute } from "./blood-routes";
+import { answerPurge, isPurgeRequest } from "./cache-purge";
 import { edgeSeconds, withCachePolicy, type Source } from "./cache-policy";
 import { trackDb } from "./track-db";
 
 /** null: bu isteği almıyorum. */
 export type Fetcher = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response | null>;
 
-/** BLOOD_ROUTES'ta açık olan route'u önce Blood'a, o almazsa Next'e verir; çıkan yanıta cache politikasını yazar. */
+/**
+ * BLOOD_ROUTES'ta açık olan route'u önce Blood'a, o almazsa Next'e verir; çıkan yanıta cache politikasını yazar.
+ * Cron'un temizleme isteğini kendisi yanıtlar.
+ */
 export function createHandler({ next, blood }: { next: Fetcher; blood: Fetcher | null }): Fetcher {
   return async (req, originalEnv, ctx) => {
+    if (isPurgeRequest(req)) return answerPurge(req, originalEnv, ctx);
+
     const { env, failed } = trackDb(originalEnv);
 
     const fromBlood = blood && isBloodRoute(req, env.BLOOD_ROUTES) ? await askBlood(blood, req, env, ctx) : null;

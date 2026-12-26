@@ -76,7 +76,8 @@ share images of the `/bul` lists are stored for 6 hours and drawn from the query
 
 If the site shows old data:
 
-1. Search the Worker's logs for `cache_purged` (with the reason), `cache_purge_failed` and `cache_purge_d1`.
+1. Search the Worker's logs for `cache_purged` (with the reason), `cache_purge_failed` and `cache_purge_d1`. The cron
+   purges through a request to the Worker itself (`https://cache-purge.internal/`), so the reason is logged there.
    The dashboard lists the cron runs under Settings > Trigger Events > View events.
 2. Deploy again, also without a code change: run the `deploy.yml` workflow or `npm run deploy`. Every new
    version starts with an empty page cache. Purging in the Cloudflare dashboard or through its API does not

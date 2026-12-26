@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { latestPricePeriod } from "@/lib/db";
 import { currentYear, isPriceStale } from "@/lib/format";
 import { makeTestD1 } from "@/test-support/d1-sqlite.mjs";
-import { purgeReasons, purgeWhenDue, type DataState } from "./cache-purge";
+import { purgeReasons, purgeWhenDue, requestPurge, type DataState } from "./cache-purge";
 import { createHandler, type Fetcher } from "./handler";
 
 const HOUR = 3_600_000;
@@ -212,6 +212,134 @@ describe("purgeWhenDue", () => {
   });
 });
 
+describe("requestPurge: cron, Worker'ın kendi fetch'i üzerinden temizler", () => {
+  const due = at("2027-01-11T00:00:00Z");
+  const quietTime = at("2027-01-20T12:00:00Z");
+  const seed = `INSERT INTO source_files (year, month, revision, file_name, row_count, imported_at)
+                VALUES (2026, 12, 1, 'x', 1, '2026-12-05 05:24:49'); INSERT INTO fx_index VALUES (202612, 43);`;
+
+  /** Gerçek handler ve onu çağıran binding; `answers` handler'ın binding'e verdiği yanıtlardır. */
+  function setup({ purge = ok as CacheContext["purge"], db = testDb(seed) as D1Database } = {}) {
+    const cache = cacheWith(purge);
+    const [next, blood] = [vi.fn<Fetcher>(async () => new Response("next")), vi.fn<Fetcher>(async () => new Response("blood"))];
+    const handle = createHandler({ next, blood });
+    const env = { DB: db, BLOOD_ROUTES: "leaf,brand,calculate" } as unknown as Env;
+    const send = async (req: Request) => (await handle(req, env, { cache } as unknown as ExecutionContext))!;
+    const requests: Request[] = [];
+    const answers: Response[] = [];
+    const self = {
+      fetch: async (url: string, init?: RequestInit) => {
+        const req = new Request(url, init);
+        requests.push(req.clone() as Request);
+        const res = await send(req);
+        answers.push(res.clone());
+        return res;
+      },
+    };
+    return { cache, next, blood, send, self, requests, answers };
+  }
+  const spies = () => ({
+    logged: vi.spyOn(console, "log").mockImplementation(() => {}),
+    failed: vi.spyOn(console, "error").mockImplementation(() => {}),
+  });
+
+  it("temizler, nedeni günlüğe yazar, Blood'a ve Next'e uğramaz, saklanmaz", async () => {
+    const [{ logged, failed }, worker] = [spies(), setup()];
+    await requestPurge(due, worker.self);
+
+    expect(worker.cache.purge).toHaveBeenCalledExactlyOnceWith({ purgeEverything: true });
+    expect(logged).toHaveBeenCalledExactlyOnceWith("cache_purged", "badge");
+    expect(failed).not.toHaveBeenCalled();
+    expect(worker.blood).not.toHaveBeenCalled();
+    expect(worker.next).not.toHaveBeenCalled();
+    expect(worker.answers).toHaveLength(1);
+    expect(worker.answers[0].headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    expect(worker.answers[0].headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("neden yoksa başarıyla biter ve temizlemez", async () => {
+    const [{ logged, failed }, worker] = [spies(), setup()];
+    await requestPurge(quietTime, worker.self);
+
+    expect(worker.answers).toHaveLength(1);
+    expect(worker.cache.purge).not.toHaveBeenCalled();
+    expect(logged).not.toHaveBeenCalled();
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://tramerli.com", "https://tramerli-preview.example.workers.dev", "https://cache-purge.internal.tramerli.com",
+    "https://tramerli.com.cache-purge.internal", "https://tramerli.com/https://cache-purge.internal",
+  ])("ziyaretçi aynı istekle temizleyemez: %s", async (origin) => {
+    const worker = setup();
+    await requestPurge(due, worker.self);
+    const sent = worker.requests[0];
+    worker.cache.purge.mockClear();
+    worker.next.mockClear();
+
+    const url = new URL(sent.url);
+    const res = await worker.send(new Request(`${origin}${url.pathname}${url.search}`, {
+      method: "POST",
+      body: await sent.text(),
+      headers: { ...Object.fromEntries(sent.headers), "X-Forwarded-Host": url.host, "X-Original-URL": sent.url },
+    }));
+
+    expect(await res.text()).toBe("next"); // bugünkü gibi
+    expect(worker.next).toHaveBeenCalledOnce();
+    expect(worker.cache.purge).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["GET", undefined, 405],
+    ["POST", "", 400],
+    ["POST", "{", 400],
+    ["POST", "null", 400],
+    ["POST", "{}", 400],
+    ["POST", `{"scheduledTime":"${due}"}`, 400],
+  ])("iç adrese bozuk istek temizlemez, sayfalara da düşmez: %s %s -> %i", async (method, body, status) => {
+    const worker = setup();
+    const res = await worker.send(new Request("https://cache-purge.internal/", { method, body }));
+
+    expect(res.status).toBe(status);
+    expect(res.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    expect(worker.cache.purge).not.toHaveBeenCalled();
+    expect(worker.blood).not.toHaveBeenCalled();
+    expect(worker.next).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["başarısız temizleme", { purge: async () => ({ success: false, errors: [{ code: 1, message: "rate limited" }] }) }, "rate limited"],
+    ["okunamayan D1", { db: makeTestD1("", undefined) as unknown as D1Database }, "no such table"],
+  ])("fetch'teki hata cron'u da başarısız kılar: %s", async (_ad, options, message) => {
+    const [{ logged, failed }, worker] = [spies(), setup(options)];
+    await expect(requestPurge(due, worker.self)).rejects.toThrow(message);
+
+    expect(worker.answers[0].status).toBe(500);
+    expect(worker.answers[0].headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    expect(failed).toHaveBeenLastCalledWith("cache_purge_failed", "scheduled", expect.stringContaining(message));
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  const answering = (body: string | null, status = 200) => ({ fetch: async () => new Response(body, { status }) });
+  it.each([
+    ["binding yok", undefined, "WORKER_SELF_REFERENCE"],
+    ["binding fırlatır", { fetch: async () => { throw new Error("bağlanamadı"); } }, "bağlanamadı"],
+    ["200 değil", answering('{"purged":"badge"}', 503), "503"],
+    ["204", answering(null, 204), "204"],
+    ["sayfa HTML'i", answering("<!DOCTYPE html>"), "yanıt"],
+    ["boş gövde", answering(""), "yanıt"],
+    ["null", answering("null"), "yanıt"],
+    ["alanı eksik JSON", answering("{}"), "yanıt"],
+    ["alanı yanlış türde JSON", answering('{"purged":true}'), "yanıt"],
+  ])("beklenmeyen yanıt sessizce geçmez: %s", async (_ad, self, message) => {
+    const { logged, failed } = spies();
+    await expect(requestPurge(due, self)).rejects.toThrow(message);
+
+    expect(failed).toHaveBeenCalledExactlyOnceWith("cache_purge_failed", "scheduled", expect.stringContaining(message));
+    expect(logged).not.toHaveBeenCalled();
+  });
+});
+
 describe("yarım içe aktarma sırasında saklanan sayfa", () => {
   const PAGE = "https://tramerli.com/hesapla/2020/bmw";
   const insertPrice = (period: number, model: number, price: number) =>
@@ -256,7 +384,9 @@ describe("yarım içe aktarma sırasında saklanan sayfa", () => {
       if (res.headers.get("Cloudflare-CDN-Cache-Control") === "max-age=2592000, stale-if-error=0") edge.set(PAGE, body);
       return body;
     };
-    cron = (iso) => purgeWhenDue(at(iso), db, { purge: async () => (edge.clear(), { success: true, errors: [] }) });
+    const cache = { purge: async () => (edge.clear(), { success: true, errors: [] }) };
+    const self = { fetch: async (url: string, init?: RequestInit) => (await handle(new Request(url, init), env, { cache } as unknown as ExecutionContext))! };
+    cron = (iso) => requestPurge(at(iso), self);
   });
 
   it("yeni ay: source_files satırından sonraki temizleme onu siler", async () => {
