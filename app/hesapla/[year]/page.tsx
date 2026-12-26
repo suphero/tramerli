@@ -78,13 +78,12 @@ export default async function Page({ params }: { params: Params }) {
         <ul className="flex flex-wrap gap-2">
           {brands.map((brand) => (
             <li key={brand.slug}>
-              <Link
-                href={`/hesapla/${year}/${brand.slug}`}
-                prefetch={false}
+              <a
                 className="inline-block rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+                href={`/hesapla/${year}/${brand.slug}`}
               >
                 {brand.name}
-              </Link>
+              </a>
             </li>
           ))}
         </ul>

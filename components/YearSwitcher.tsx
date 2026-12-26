@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 /**
  * Compact inline "other years" switcher shared by the vehicle (leaf) and brand
@@ -34,14 +33,13 @@ export function YearSwitcher({
             {y}
           </span>
         ) : (
-          <Link
+          <a
             key={y}
-            href={hrefForYear(y)}
-            prefetch={false}
             className="inline-block rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground"
+            href={hrefForYear(y)}
           >
             {y}
-          </Link>
+          </a>
         ),
       )}
     </nav>

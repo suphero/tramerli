@@ -8,10 +8,14 @@ const eslintConfig = defineConfig([
   {
     // Varsayılan prefetch, görünen her link için Worker'a ayrı bir istek gönderir. Karar yazılı olmalı:
     // prefetch={false}. Tıklama yine sayfa yenilenmeden geçer.
+    // Marka ve araç sayfalarına <a> gider (components/page-links.test.tsx).
     rules: {
       "no-restricted-syntax": ["error", {
         selector: "JSXOpeningElement[name.name='Link']:not(:has(> JSXAttribute[name.name='prefetch']))",
         message: "<Link> prefetch kararını yazmalı; varsayılan karar prefetch={false}.",
+      }, {
+        selector: "JSXOpeningElement[name.name='Link'] > JSXAttribute[name.name='href'] TemplateLiteral[quasis.0.value.raw='/hesapla/'][expressions.length>1]",
+        message: "Marka ve araç sayfaları <a> ile açılır: Blood, <Link>'in istediği RSC yanıtını vermez.",
       }],
     },
   },

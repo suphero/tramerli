@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { FinderRow } from "@/lib/catalog";
 import type { Basis } from "@/lib/presets";
 import { formatCurrency, formatSignedPercent } from "@/lib/format";
@@ -33,10 +32,9 @@ export function FinderResultList({
       <ol>
         {rows.map((r, i) => (
           <li key={`${r.year}-${r.brand.slug}-${r.model.slug}`}>
-            <Link
-              href={`/hesapla/${r.year}/${r.brand.slug}/${r.model.slug}`}
-              prefetch={false}
+            <a
               className="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted"
+              href={`/hesapla/${r.year}/${r.brand.slug}/${r.model.slug}`}
             >
               <span className="w-6 text-center text-sm tabular-nums text-muted-foreground">
                 {i + 1}
@@ -62,7 +60,7 @@ export function FinderResultList({
                   </span>
                 </span>
               )}
-            </Link>
+            </a>
           </li>
         ))}
       </ol>

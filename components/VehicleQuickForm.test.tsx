@@ -1,11 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import { VehicleQuickForm } from "@/components/VehicleQuickForm";
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
-}));
+const assign = vi.fn();
 vi.mock("@/lib/api", () => ({
   getYears: vi.fn(async () => [2012, 2011]),
   getBrands: vi.fn(async () => [{ code: 3, name: "ALFA" }]),
@@ -13,7 +10,11 @@ vi.mock("@/lib/api", () => ({
 }));
 
 describe("VehicleQuickForm", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("location", { assign });
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("shows a hint and does not navigate before a model is selected", async () => {
     render(<VehicleQuickForm />);
@@ -28,7 +29,7 @@ describe("VehicleQuickForm", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
     fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
 
-    expect(push).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
     // Marka seçimi getModels().then(setModels) tetikliyor — bekleyen async setState'i
     // act içinde boşalt (aksi halde "not wrapped in act" uyarısı).
     await act(async () => {});
@@ -47,7 +48,25 @@ describe("VehicleQuickForm", () => {
     fireEvent.click(await screen.findByRole("option", { name: "147" }));
 
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith("/hesapla/2012/alfa/147")
+      expect(assign).toHaveBeenCalledWith("/hesapla/2012/alfa/147")
     );
+  });
+
+  it("accepts a new selection when the browser restores the page on Back", async () => {
+    render(<VehicleQuickForm />);
+
+    await waitFor(() => screen.getByRole("option", { name: "2012" }));
+    fireEvent.change(screen.getByLabelText("Yıl"), { target: { value: "2012" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Marka" }));
+    fireEvent.click(await screen.findByRole("option", { name: "ALFA" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Hesaplanıyor…");
+
+    fireEvent(window, new Event("pageshow"));
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.click(await screen.findByRole("option", { name: "147" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
   });
 });

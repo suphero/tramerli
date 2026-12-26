@@ -4,6 +4,9 @@ import { SITE_URL } from "@/lib/site";
 
 export type Crumb = { name: string; href: string };
 
+/** Blood'ın da yanıtladığı sayfalar: <Link>'in istediği RSC yanıtını vermez, <a> ile açılırlar. */
+const BLOOD_PAGE = /^\/hesapla\/\d+\/./;
+
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -25,6 +28,8 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
             <li key={c.href} className="flex items-center gap-1.5">
               {last ? (
                 <span aria-current="page" className="text-foreground">{c.name}</span>
+              ) : BLOOD_PAGE.test(c.href) ? (
+                <a className="hover:text-foreground" href={c.href}>{c.name}</a>
               ) : (
                 <Link href={c.href} prefetch={false} className="hover:text-foreground">{c.name}</Link>
               )}

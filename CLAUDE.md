@@ -193,6 +193,8 @@ like `--gold`/`--navy` in `app/globals.css`), **shadcn** (`radix-nova` style, co
 
 Every `<Link>` states its `prefetch` (lint rule in `eslint.config.mjs`); use `prefetch={false}`. By default Next
 prefetches every link in view, and each prefetch is a Worker request. Clicks stay soft navigations.
+Exception: brand and vehicle pages (`/hesapla/{year}/{brand}[/{model}]`) are opened with a plain `<a>` or
+`location.assign` (lint rule for literal paths). Blood has no RSC answer, so a soft navigation would request the page twice.
 
 ## Deployment (OpenNext → Cloudflare Workers)
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { AgeModelRow, AgeBrandRow } from "@/lib/api";
 import { formatCurrency, formatSignedPercent } from "@/lib/format";
 
@@ -71,10 +70,9 @@ export function AgeResultList({
         <ol>
           {modelRows.map((r, i) => (
             <li key={`${r.to_year}-${r.brand.slug}-${r.model.slug}`}>
-              <Link
-                href={`/hesapla/${r.to_year}/${r.brand.slug}/${r.model.slug}`}
-                prefetch={false}
+              <a
                 className="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted"
+                href={`/hesapla/${r.to_year}/${r.brand.slug}/${r.model.slug}`}
               >
                 <span className="w-6 text-center text-sm tabular-nums text-muted-foreground">
                   {i + 1}
@@ -88,7 +86,7 @@ export function AgeResultList({
                   amount={r.drop_amount}
                   metric={metric}
                 />
-              </Link>
+              </a>
             </li>
           ))}
         </ol>
@@ -107,10 +105,9 @@ export function AgeResultList({
       <ol>
         {brandRows.map((r, i) => (
           <li key={r.brand.slug}>
-            <Link
-              href={`/hesapla/${r.max_to_year}/${r.brand.slug}`}
-              prefetch={false}
+            <a
               className="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted"
+              href={`/hesapla/${r.max_to_year}/${r.brand.slug}`}
             >
               <span className="w-6 text-center text-sm tabular-nums text-muted-foreground">
                 {i + 1}
@@ -122,7 +119,7 @@ export function AgeResultList({
                 </span>
               </span>
               <DropCell yearLabel={`${r.max_to_year}`} ratio={r.drop_ratio} amount={r.drop_amount} metric={metric} />
-            </Link>
+            </a>
           </li>
         ))}
       </ol>

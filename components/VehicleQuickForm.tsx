@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { VehicleSelect, type VehicleSelection } from "@/components/VehicleSelect";
 
 export function VehicleQuickForm() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
+
+  // Geri tuşunda tarayıcı sayfayı bırakıldığı hâliyle gösterebilir; yeni seçim yapılabilsin.
+  useEffect(() => {
+    const reset = () => setPending(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   // Seçim sırası yıl → marka → model olduğu için tam seçim ancak model
   // seçildiğinde oluşur. O an doğrudan hesapla sayfasına yönlendiriyoruz;
@@ -16,7 +21,8 @@ export function VehicleQuickForm() {
       sel.year !== null && sel.brandSlug !== null && sel.modelSlug !== null;
     if (!ready || pending) return;
     setPending(true);
-    router.push(`/hesapla/${sel.year}/${sel.brandSlug}/${sel.modelSlug}`);
+    // router.push önce RSC ister; Blood onu vermez ve sayfa ikinci kez istenir.
+    window.location.assign(`/hesapla/${sel.year}/${sel.brandSlug}/${sel.modelSlug}`);
   }
 
   return (

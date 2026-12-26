@@ -165,25 +165,23 @@ export default async function Page({ params, searchParams }: { params: Params; s
           <ul className="flex flex-wrap gap-2">
             {shownSiblings.map((m) => (
               <li key={m.slug}>
-                <Link
-                  href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
-                  prefetch={false}
+                <a
                   className="text-sm text-primary hover:underline"
+                  href={`/hesapla/${v.year}/${v.brand.slug}/${m.slug}`}
                 >
                   {m.name}
-                </Link>
+                </a>
               </li>
             ))}
           </ul>
           {hasMoreSiblings && (
             <p className="text-sm">
-              <Link
-                href={`/hesapla/${v.year}/${v.brand.slug}`}
-                prefetch={false}
+              <a
                 className="font-semibold text-primary hover:underline"
+                href={`/hesapla/${v.year}/${v.brand.slug}`}
               >
                 {v.year} {v.brand.name} — tüm modeller ({catalogModels.length}) →
-              </Link>
+              </a>
             </p>
           )}
         </section>
