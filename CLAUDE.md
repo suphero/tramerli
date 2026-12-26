@@ -129,6 +129,7 @@ fail when one side is forgotten:
 | Vehicle page: markup, metadata, JSON-LD | `worker/leaf.parity.test.tsx` |
 | Header, footer, `app/layout.tsx`, `lib/site.ts` | `scripts/blood-shell.test.ts`, then `blood test` |
 | `/api/calculate` | `worker/calculate.parity.test.ts` |
+| Headers in `next.config.ts` (Blood: `Reply.page` in `wire.blood`; the 503: `worker/blood.ts`) | both parity tests, `worker/blood.test.ts` |
 | Formatting, slug, tramer or calculation rules in `lib/` | `scripts/blood-golden.test.ts`, then `blood test` |
 | SQL in `lib/db.ts` | `scripts/blood-query.test.ts`, then `blood test` |
 

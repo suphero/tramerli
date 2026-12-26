@@ -94,7 +94,7 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
     }
     let body = std.bytes.Bytes.new()
     if input.method == "GET" { page.write(mut body, input) }
-    .Page(wire.Response { status: 200, headers: headers(("Content-Type", "text/html; charset=utf-8")), body })
+    wire.Reply.page(200, ("Content-Type", "text/html; charset=utf-8"), move body)
 }
 
 priv fn Route.parse(path: str) -> Option<Route> {
@@ -120,18 +120,7 @@ priv fn is_made_of(s: str, allowed: u8 -> bool) -> bool {
 /// Bu adreste araç yok: marka sayfasına geçici yönlendirme.
 priv fn Route.to_brand(route: Route) -> wire.Reply {
     let location = "/hesapla/${route.year}/${route.brand}"
-    .Page(wire.Response { status: 307, headers: headers(("Location", location)), body: std.bytes.Bytes.new() })
-}
-
-/// `first` ve next.config.ts'teki güvenlik başlıkları. Cache başlığını JS girişi yazar.
-priv fn headers(first: (str, str)) -> Vec<(str, str)> {
-    [
-        first.clone(),
-        ("X-Content-Type-Options", "nosniff"),
-        ("Referrer-Policy", "strict-origin-when-cross-origin"),
-        ("X-Frame-Options", "DENY"),
-        ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
-    ]
+    wire.Reply.page(307, ("Location", location), std.bytes.Bytes.new())
 }
 
 /// `2020 BMW 520I`

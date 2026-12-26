@@ -51,6 +51,21 @@ pub enum Reply {
     Page(Response)
 }
 
+/// `header` ve next.config.ts'teki güvenlik başlıklarıyla yanıt. Cache başlığını JS girişi yazar.
+pub fn Reply.page(status: u16, header: (str, str), move body: std.bytes.Bytes) -> Reply {
+    .Page(Response {
+        status
+        headers: [
+            header.clone(),
+            ("X-Content-Type-Options", "nosniff"),
+            ("Referrer-Policy", "strict-origin-when-cross-origin"),
+            ("X-Frame-Options", "DENY"),
+            ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+        ]
+        body
+    })
+}
+
 pub fn Input.decode(bytes: [u8]) -> Input from { bytes } fails { std.json.Bad } {
     let root = std.json.Cursor.new(bytes)
     let query: Vec<(str, str)> = []

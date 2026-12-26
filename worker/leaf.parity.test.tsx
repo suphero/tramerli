@@ -8,12 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { addPrice, addVehicle, makeCatalogD1 } from "../test-support/catalog-d1";
 import { resolveMetadata } from "../test-support/next-metadata";
+import { securityHeaders } from "../test-support/security-headers";
 import { bloodInput } from "./blood";
 
 const current = vi.hoisted(() => ({ d1: undefined as unknown }));
 vi.mock("@/lib/d1", () => ({ getDb: () => current.d1 }));
 vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }) }));
-vi.mock("@opennextjs/cloudflare", () => ({ initOpenNextCloudflareForDev: () => {} }));
 import { metadata as rootMetadata } from "@/app/layout";
 import { metadata as hesaplaMetadata } from "@/app/hesapla/layout";
 import Page, { generateMetadata } from "@/app/hesapla/[year]/[brand]/[model]/page";
@@ -21,7 +21,6 @@ import { tramersAsRows } from "@/components/TramerRows";
 import { VehicleCalculator, type VehicleCalculatorProps } from "@/components/VehicleCalculator";
 import { mountIslands } from "@/islands/main";
 import { runCalculate } from "@/lib/catalog-service";
-import nextConfig from "@/next.config";
 import { getRedirectStatusCodeFromError, getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
@@ -286,13 +285,12 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
   });
 
   it("next.config.ts'teki güvenlik başlıklarını yazar, cache başlığı yazmaz", async () => {
-    const [{ headers }] = await nextConfig.headers!();
-    const security = headers.map(({ key, value }) => [key.toLowerCase(), value]);
-    expect(security).toHaveLength(4);
+    const security = await securityHeaders();
+    expect(Object.keys(security)).toHaveLength(4);
     const page = await runBlood(BMW);
-    expect(Object.fromEntries(page!.headers)).toEqual({ ...Object.fromEntries(security), "content-type": "text/html; charset=utf-8" });
+    expect(Object.fromEntries(page!.headers)).toEqual({ ...security, "content-type": "text/html; charset=utf-8" });
     const redirect = await runBlood("/hesapla/2020/bmw/yok");
-    expect(Object.fromEntries(redirect!.headers)).toEqual({ ...Object.fromEntries(security), location: "/hesapla/2020/bmw" });
+    expect(Object.fromEntries(redirect!.headers)).toEqual({ ...security, location: "/hesapla/2020/bmw" });
   });
 });
 

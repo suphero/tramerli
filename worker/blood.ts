@@ -198,6 +198,14 @@ function redact(message: string, values: (string | number)[]): string {
 function unavailable(): Response {
   return new Response("Veriler şu anda alınamıyor. Lütfen daha sonra tekrar deneyin.", {
     status: 503,
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      // next.config.ts'teki güvenlik başlıkları; Blood kendi yanıtlarına wire.blood'da ekler.
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    },
   });
 }

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { makeTestD1 } from "../test-support/d1-sqlite.mjs";
+import { securityHeaders } from "../test-support/security-headers";
 import { bloodInput, createBlood, type BloodInput } from "./blood";
 
 const compiled = {} as WebAssembly.Module;
@@ -208,8 +209,9 @@ describe("createBlood", () => {
     const res = await createBlood(compiled, instantiateWith(wasm)).run(input, failing);
 
     expect(res?.status).toBe(503);
-    expect(res?.headers.get("Cache-Control")).toBe("no-store");
-    expect(res?.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    expect(Object.fromEntries(res!.headers)).toEqual({
+      ...(await securityHeaders()), "content-type": "text/plain; charset=utf-8", "cache-control": "no-store",
+    });
     expect(await res?.text()).toMatch(/tekrar deneyin/);
     expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, reason);
     expect(wasm.exports.handle).toHaveBeenCalledOnce();

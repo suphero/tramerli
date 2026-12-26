@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { addPrice, addVehicle, makeCatalogD1 } from "../test-support/catalog-d1";
+import { securityHeaders } from "../test-support/security-headers";
 import { bloodInput } from "./blood";
 
 const current = vi.hoisted(() => ({ d1: undefined as unknown }));
@@ -36,13 +37,14 @@ async function runBlood(req: Request, { blood } = loadBlood()) {
 
 const bodyOf = async (res: Response) => (await res.json()) as CalcOut & { error: string };
 const summary = async (res: Response | null) =>
-  res && { status: res.status, type: res.headers.get("content-type"), body: await bodyOf(res) };
+  res && { status: res.status, headers: Object.fromEntries(res.headers), body: await bodyOf(res) };
 
 /** İki uygulamanın aynı yanıtı verdiğini doğrular ve o yanıtı döner. */
 async function same(req: Request) {
-  const [ts, blood] = [await summary(await POST(req.clone() as Request)), await summary(await runBlood(req))];
-  expect(blood).toEqual(ts);
-  return ts!;
+  const [ts, blood] = [(await summary(await POST(req.clone() as Request)))!, await summary(await runBlood(req))];
+  // Next bu başlıkları route'un yanıtına sonradan ekler.
+  expect(blood).toEqual({ ...ts, headers: { ...ts.headers, ...(await securityHeaders()) } });
+  return ts;
 }
 
 describe.skipIf(skipRealWasm)("/api/calculate TS ile eşit", () => {

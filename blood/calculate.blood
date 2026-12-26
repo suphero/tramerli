@@ -145,5 +145,5 @@ priv fn error(status: u16, message: str) -> wire.Reply {
 priv fn json(status: u16, text: str) -> wire.Reply {
     let body = std.bytes.Bytes.new()
     body.push_str(text)
-    .Page(wire.Response { status, headers: [("Content-Type", "application/json")], body })
+    wire.Reply.page(status, ("Content-Type", "application/json"), move body)
 }
