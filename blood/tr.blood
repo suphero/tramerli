@@ -3,7 +3,7 @@ namespace tr
 // lib/format.ts karşılığı: tr-TR para, yüzde ve tarih biçimleri. Eşitliği
 // golden_tests.blood denetler. Tarihler UTC'dir (Workers'ta yerel saat UTC).
 
-const MONTHS: [str; 12] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+pub const MONTHS: [str; 12] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 /// Yeni ayın verisi birkaç gün gecikebilir; fiyat bu kadar gün geçmeden eski sayılmaz.
 const STALE_GRACE_DAYS: i64 = 10

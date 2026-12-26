@@ -138,17 +138,28 @@ describe.skipIf(skipRealWasm)("/api/calculate davranışı", () => {
     expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual([5, 1]);
   });
 
-  it("aynı örnekte 20 paralel istek kendi aracının fiyatını alır", async () => {
+  it("ikinci sorgu turu başarısızsa 503 döner", async () => {
+    const batch = d1.batch.bind(d1);
+    vi.spyOn(d1, "batch").mockImplementationOnce(batch).mockRejectedValueOnce(new Error("D1 yok"));
+    const res = await runBlood(request(JSON.stringify({ ...base, tramers: [{ date: "1999-01-01", amount: 1 }] })));
+    expect([res!.status, res!.headers.get("cache-control")]).toEqual([503, "no-store"]);
+    expect(error).toHaveBeenCalledOnce();
+    error.mockClear();
+  });
+
+  it("aynı örnekte 20 paralel istek kendi aracının sonucunu alır", async () => {
     const models = Array.from({ length: 20 }, (_, i) => 1000 + i);
     for (const model of models) addVehicle(d1, { brand: 7, model, year: 2020 }, [model, model * 2, model * 3]);
     const loaded = loadBlood();
 
-    const prices = await Promise.all(models.map(async (model) => {
+    const bodies = await Promise.all(models.map(async (model) => {
       const body = JSON.stringify({ brand_code: 7, model_code: model, year: 2020, tramers: [{ date: "1999-01-01", amount: 1 }] });
-      return (await bodyOf((await runBlood(request(body), loaded))!)).current_price;
+      return bodyOf((await runBlood(request(body), loaded))!);
     }));
 
-    expect(prices).toEqual(models.map((model) => model * 3));
+    expect(bodies.map((body) => body.current_price)).toEqual(models.map((model) => model * 3));
+    expect(bodies.map((body) => body.total_ratio)).toEqual(models.map((model) => 1 / model)); // En eski fiyat `model`.
+    expect(bodies.map((body) => body.monthly.map((month) => month.tramersiz))).toEqual(models.map((model) => [model, model * 2, model * 3]));
     expect(loaded.instantiate).toHaveBeenCalledOnce();
   });
 

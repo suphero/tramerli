@@ -3,7 +3,7 @@ namespace shell
 // app/layout.tsx karşılığı: belge başı, üst ve alt alan. Gövdenin React çıktısıyla eşitliğini
 // shell_golden_tests.blood denetler.
 
-const SITE_URL: str = "https://tramerli.com"
+pub const SITE_URL: str = "https://tramerli.com"
 
 pub struct Head {
     pub title: str

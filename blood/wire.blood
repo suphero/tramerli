@@ -18,7 +18,10 @@ pub struct Input {
     pub body: str
     pub now_ms: i64
     pub assets: Assets
-    priv results: std.json.Cursor
+    /// Sonuçların boşluksuz JSON listesi ve her sonucun ondaki yeri. Yerler bir kez bulunur; her
+    /// okumada baştan aramak önceki bütün satırları yeniden tarar.
+    priv results: [u8]
+    priv starts: Vec<u64>
 }
 
 @derive(Eq)
@@ -55,6 +58,14 @@ pub fn Input.decode(bytes: [u8]) -> Input from { bytes } fails { std.json.Bad } 
     while pairs.next_elem()? is .Some(pair) {
         query.push((pair.index(0)?.as_str()?, pair.index(1)?.as_str()?))
     }
+    let results = root.field("results")?.raw()?
+    let starts: Vec<u64> = []
+    let items = std.json.Cursor.new(results)
+    loop {
+        let before = items.offset()
+        if items.next_elem()?.is_none() { break }
+        starts.push(before + 1) // `[` ya da `,` atlanır.
+    }
     Input {
         method: root.field("method")?.as_str()?
         path: root.field("path")?.as_str()?
@@ -62,13 +73,20 @@ pub fn Input.decode(bytes: [u8]) -> Input from { bytes } fails { std.json.Bad } 
         body: root.field("body")?.as_str()?
         now_ms: root.field("now_ms")?.as_i64()?
         assets: root.field("assets")?.decode<Assets>()?
-        results: root.field("results")?
+        results
+        starts
     }
 }
 
 /// `i`. sorgunun satırları (JSON nesneleri dizisi); sorgu henüz çalışmadıysa `None`.
 pub fn Input.rows(input: Input, i: u64) -> Option<std.json.Cursor> from { input } {
-    (try input.results.index(i)).ok()
+    if i < input.starts.len() { .Some(std.json.Cursor.new(input.results[input.starts[i]..])) } else { .None }
+}
+
+/// `i`. sorgunun çözülmüş satırları; sorgu henüz çalışmadıysa boş liste.
+pub fn Input.records<T: std.Json>(input: Input, i: u64) -> Vec<T> fails { std.json.Bad } {
+    let .Some(rows) = input.rows(i) else { return [] }
+    rows.decode<Vec<T>>()?
 }
 
 /// Yanıtı `out`'a yazar ve gereken bayt sayısını döner. Sığmıyorsa hiçbir şey yazmaz.

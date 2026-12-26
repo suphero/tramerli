@@ -22,10 +22,14 @@ function readProps(el: Element): VehicleCalculatorProps {
   const script = el.nextElementSibling;
   if (!script?.matches("script[data-island-props]")) throw new Error("props betiği yok");
   const props: Partial<VehicleCalculatorProps> | null = JSON.parse(script.textContent ?? "");
-  if (typeof props?.year !== "number" || !props.brand || !props.model) {
-    throw new Error("year, brand ve model zorunlu");
+  if (typeof props?.year !== "number" || !isItem(props.brand) || !isItem(props.model)) {
+    throw new Error("year ile brand ve model'in code, name, slug alanları zorunlu");
   }
   return props as VehicleCalculatorProps;
+}
+
+function isItem(item: Partial<VehicleCalculatorProps["brand"]> | undefined): boolean {
+  return typeof item?.code === "number" && typeof item.name === "string" && typeof item.slug === "string";
 }
 
 function mount(el: Element, island: ReactNode): void {

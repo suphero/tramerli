@@ -10,7 +10,7 @@ const MAX_AMOUNT: f64 = 9007199254740991.0
 
 const DAY_MS: i64 = 86_400_000
 
-@derive(Eq)
+@derive(Eq, std.Json)
 pub struct Tramer {
     pub date: str
     pub amount: i64
@@ -36,6 +36,12 @@ pub fn clamp(items: Vec<Tramer>, vehicle_year: i64, now_ms: i64) -> Vec<Tramer> 
         if year >= vehicle_year && year <= max_year { out.push(item.clone()) }
     }
     out
+}
+
+/// Kayıtları hesaplayıcının satırlarıyla (components/TramerRows.tsx#tramersAsRows) aynı hâle getirir:
+/// gün ayın 1'ine düşer, tutarı 0 olan elenir.
+pub fn as_rows(items: Vec<Tramer>) -> Vec<Tramer> {
+    [Tramer { date: "${item.date[..8]}01", amount: item.amount } for item in items if item.amount > 0]
 }
 
 /// İlk 10 kaydı sorgu metnine çevirir: `t=2023-05-01%3A5&t=…`; kayıt yoksa boş metin.

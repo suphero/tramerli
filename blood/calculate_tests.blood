@@ -18,7 +18,7 @@ priv fn records() -> Vec<TramerInput> {
 test "ilk turun sonuçları eksikse needs yeniden istenir" {
     for results in ["", "[]", "$CURRENT,$HISTORY,[]"] {
         let json = given(results)
-        let .More(statements) = finish(wire.Input.decode(json)?, 0, 3, 520, 2020, records())? else { fail NotFound {} }
+        let .More(statements) = finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? else { fail NotFound {} }
         assert statements == needs(3, 520, 2020, records())
         assert statements.len() == 4
     }
@@ -26,13 +26,13 @@ test "ilk turun sonuçları eksikse needs yeniden istenir" {
 
 test "tarihinde fiyat olmayan kayıt en eski fiyatı bir kez ister" {
     let json = given("$CURRENT,$HISTORY,[],[]")
-    let .More(statements) = finish(wire.Input.decode(json)?, 0, 3, 520, 2020, records())? else { fail NotFound {} }
+    let .More(statements) = finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? else { fail NotFound {} }
     assert statements == [query.earliest_price(3, 520, 2020)]
 }
 
-test "sonuçlar başka sorgulardan sonra da bulunur" {
-    let json = given("[{\"code\":3}],[],$CURRENT,$HISTORY,[],[{\"price\":1000}],[{\"price\":500}]")
-    let .Done(.Some(valuation)) = finish(wire.Input.decode(json)?, 2, 3, 520, 2020, records())? else { fail NotFound {} }
+test "sonuçlar başka sorguların arasında da bulunur" {
+    let json = given("[{\"code\":3}],[],$CURRENT,$HISTORY,[],[{\"price\":1000}],[{\"price\":7}],[{\"price\":500}]")
+    let .Done(.Some(valuation)) = finish(wire.Input.decode(json)?, 2, 7, 3, 520, 2020, records())? else { fail NotFound {} }
     assert valuation.value_with_tramer == 750
     assert valuation.warnings == ["tramer date 1999-01-01 precedes available data; used earliest known price"]
     assert valuation.monthly.len() == 1
@@ -40,10 +40,10 @@ test "sonuçlar başka sorgulardan sonra da bulunur" {
 
 test "fiyatı olmayan araçta değerleme yoktur" {
     let json = given("[],[],[],[]")
-    assert finish(wire.Input.decode(json)?, 0, 3, 520, 2020, records())? is .Done(.None)
+    assert finish(wire.Input.decode(json)?, 0, 4, 3, 520, 2020, records())? is .Done(.None)
 }
 
 test "beklenmeyen satır biçimi boş sonuç sayılmaz" {
     let json = given("[{\"price\":null}],[]")
-    assert (try finish(wire.Input.decode(json)?, 0, 3, 520, 2020, [])).is_err()
+    assert (try finish(wire.Input.decode(json)?, 0, 2, 3, 520, 2020, [])).is_err()
 }

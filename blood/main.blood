@@ -10,5 +10,5 @@ pub fn handle(input: [u8], mut out: [u8]) -> u32 {
 
 priv fn route(request: wire.Input) -> wire.Reply fails { std.json.Bad } {
     if request.method == "POST" && request.path == "/api/calculate" { return calculate.reply(request)? }
-    .Pass
+    leaf.reply(request)?
 }

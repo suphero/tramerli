@@ -2,12 +2,13 @@ namespace slug
 
 // lib/slug.ts karşılığı. Eşitliği golden_tests.blood denetler.
 
+@derive(std.Json)
 pub struct Item {
     pub code: i64
     pub name: str
 }
 
-@derive(Eq)
+@derive(Eq, std.Json)
 pub struct Slugged {
     pub code: i64
     pub name: str
@@ -17,19 +18,20 @@ pub struct Slugged {
 /// Küçük ASCII harf ve rakamlar kalır, Türkçe harfler karşılığına döner, aradaki her şey
 /// tek tire olur: `Iğdır İ` -> `igdir-i`.
 pub fn slugify(s: str) -> str {
-    let out = ""
+    // Sayfa başına yüzlerce ad çevrilir; `str`'ye tek tek bayt eklemek iki kattan fazla sürüyor.
+    let out = std.bytes.Bytes.with_capacity(s.len())
     let dash = false
     for c in s.chars() {
         let ascii = fold(c)
         if ascii < 128 && std.text.is_ascii_alnum(ascii.to_u8()) {
-            if dash && !out.is_empty() { out.push("-") }
+            if dash && !out.is_empty() { out.push_byte('-') }
             dash = false
             out.push_byte(ascii.to_u8())
         } else {
             dash = true
         }
     }
-    out
+    out.to_str() ?? "" // Yalnızca ASCII yazıldı.
 }
 
 /// Her kayda benzersiz slug verir. Sonuç girdi sırasındadır; aynı ada sahip kayıtlarda

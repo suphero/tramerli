@@ -44,3 +44,13 @@ test "React ile eşit: sayfa iskeleti" {
         "<p class=\"mt-4 max-w-3xl text-[11.5px] leading-relaxed text-navy-muted-foreground\">Tramerli ücretsiz bir araç değerleme aracıdır; kişisel veri toplamaz. Değerler Türkiye Sigorta Birliği (TSB) aylık kasko değer listesine dayalı referans değerlerdir; aracın durumu, kilometresi ve pazarlığa göre değişebilir. Reel değer ve piyasa istatistiklerinde TÜİK verileri kullanılır. Hukuki değer kaybı tazminatı için eksper tespiti gereklidir.</p></div></footer></body></html>",
     ], "")
 }
+
+test "lib/site.ts ile eşit: site adresi ve adı" {
+    assert shell.SITE_URL == "https://tramerli.com"
+    let out = std.bytes.Bytes.new()
+    shell.open(mut out, shell.Head { title: "", description: "", path: "/x", og_image: "" }, wire.Assets { css: [], js: [], ga_id: "" })
+    let page = out.to_str()?
+    assert page.contains("<link rel=\"canonical\" href=\"https://tramerli.com/x\">")
+    assert page.contains("<meta property=\"og:url\" content=\"https://tramerli.com/x\">")
+    assert page.contains("<meta property=\"og:site_name\" content=\"Tramerli\">")
+}

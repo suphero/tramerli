@@ -30,7 +30,8 @@ pub fn raw(mut out: std.bytes.Bytes, s: str) {
 }
 
 /// `<script>` içine gömülen geçerli JSON. `<`, U+2028 ve U+2029 JSON'da yalnızca metin
-/// değerlerinde geçebilir; `\u` kaçışları değeri değiştirmez.
+/// değerlerinde geçebilir; `\u` kaçışları değeri değiştirmez. Tırnak ve `&` kaçırılmaz:
+/// attribute içinde güvenli değildir, orada `attr` kullanılır.
 pub fn json(mut out: std.bytes.Bytes, json: str) {
     let copied: u64 = 0
     for i in 0..json.len() {

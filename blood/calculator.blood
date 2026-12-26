@@ -1,0 +1,243 @@
+namespace calculator
+
+// Hesaplayıcı adası (islands/main.tsx): gömülü props ve ada yüklenene kadar, ya da yüklenemezse,
+// yerinde duran yedek HTML. Yedek, aynı props'la çizilen components/VehicleCalculator.tsx'in sunucu
+// çıktısıdır; yalnızca grafiğin içi boştur. Eşitliği worker/leaf.parity.test.tsx denetler.
+
+/// components/TramerRows.tsx'teki yıl seçenekleri.
+const NEWEST_YEAR: i64 = 2026
+const OLDEST_YEAR: i64 = 2005
+
+/// `VehicleCalculatorProps`
+@derive(std.Json)
+pub struct Props {
+    pub year: i64
+    pub brand: slug.Slugged
+    pub model: slug.Slugged
+    @std.Json(rename: "priceHistory") pub price_history: Vec<Month>
+    @std.Json(rename: "initialTramers") pub initial_tramers: Vec<tramer.Tramer>
+    /// Yıla göre artan.
+    @std.Json(rename: "yearPrices") pub year_prices: Vec<YearPrice>
+    /// Anahtar `YYYYMM`.
+    @std.Json(rename: "fxByPeriod") pub fx_by_period: Map<str, f64>
+    /// `initial_tramers` ile hesaplanmış olmalıdır.
+    @std.Json(rename: "initialResult") pub initial_result: calculate.Valuation
+}
+
+@derive(std.Json)
+pub struct Month {
+    pub period: str
+    pub price: i64
+    pub valid_from: str
+    pub valid_to: str
+}
+
+@derive(Copy, std.Json)
+pub struct YearPrice {
+    pub year: i64
+    pub price: i64
+}
+
+/// Adanın kabını, içinde yedek HTML ile, ve hemen ardından props betiğini yazar.
+pub fn Props.write(props: Props, mut out: std.bytes.Bytes, now_ms: i64) {
+    html.raw(mut out, r#"<div data-island="vehicle-calculator" class="space-y-5">"#)
+    html.raw(mut out, r#"<div class="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">"#)
+    props.valuation_card(mut out, now_ms)
+    props.tramer_card(mut out)
+    html.raw(mut out, "</div>")
+    props.charts(mut out)
+    html.raw(mut out, r#"</div><script type="application/json" data-island-props>"#)
+    html.json(mut out, std.json.encode(props))
+    html.raw(mut out, "</script>")
+}
+
+/// components/ValuationCard.tsx
+priv fn Props.valuation_card(props: Props, mut out: std.bytes.Bytes, now_ms: i64) {
+    html.raw(mut out, r#"<div data-slot="card" data-size="default" class="group/card flex flex-col gap-(--card-spacing) rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl overflow-visible">"#)
+    html.raw(mut out, r#"<div data-slot="card-content" class="px-(--card-spacing) space-y-4">"#)
+    html.raw(mut out, r#"<div class="flex items-start justify-between gap-2"><div class="space-y-0.5">"#)
+    html.raw(mut out, r#"<div class="flex items-center gap-2 text-sm font-semibold text-foreground"><span aria-hidden="true">🚗</span> Aracınız</div>"#)
+    html.raw(mut out, r#"<p class="text-lg font-semibold tracking-tight text-foreground">"#)
+    html.text(mut out, "${props.year} ${props.brand.name} ${props.model.name}")
+    html.raw(mut out, r#"</p></div><div class="flex items-center gap-1">"#)
+    share_buttons(mut out)
+    html.raw(mut out, r#"<a href="/hesapla" data-slot="button" data-variant="outline" data-size="sm" class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5">değiştir</a></div></div>"#)
+    result_body(mut out, props.initial_result, tr.is_stale(props.initial_result.price_valid_to, now_ms))
+    html.raw(mut out, "</div></div>")
+}
+
+/// components/ShareActions.tsx, `icons` görünümü.
+priv fn share_buttons(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<div class="flex items-center gap-0.5">"#)
+    icon_button_open(mut out)
+    html.raw(mut out, r#" aria-label="Linki kopyala" title="Linki kopyala">"#)
+    html.raw(mut out, r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link2 lucide-link-2" aria-hidden="true">"#)
+    html.raw(mut out, r#"<path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line></svg></button>"#)
+    icon_button_open(mut out)
+    html.raw(mut out, r#" aria-label="Görseli indir" title="Görseli indir">"#)
+    html.raw(mut out, r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true">"#)
+    html.raw(mut out, r#"<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg></button>"#)
+    html.raw(mut out, r#"<span aria-live="polite" class="sr-only"></span></div>"#)
+}
+
+/// `<button` etiketini ortak attribute'larla açar; çağıran sürdürür.
+priv fn icon_button_open(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<button data-slot="button" data-variant="ghost" data-size="icon" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 size-8" type="button""#)
+}
+
+/// components/ResultCard.tsx
+priv fn result_body(mut out: std.bytes.Bytes, result: calculate.Valuation, stale: bool) {
+    let has_tramer = result.total_ratio > 0.0
+    let heading = if has_tramer { "Aracınızın tramerli değeri" } else if stale { "Son bilinen değer" } else { "Güncel değer" }
+    let subtitle = if has_tramer {
+        if stale { "Tramer düşülmüş son bilinen piyasa değeri" } else { "Tramer düşülmüş güncel piyasa değeri" }
+    } else if stale {
+        "Son bilinen piyasa değeri · TSB kasko"
+    } else {
+        "Güncel piyasa değeri · TSB kasko"
+    }
+
+    html.raw(mut out, r#"<div class="space-y-4"><div><div class="flex items-start justify-between gap-3">"#)
+    html.raw(mut out, r#"<p class="text-xs uppercase tracking-wide text-muted-foreground">"#)
+    html.text(mut out, heading)
+    html.raw(mut out, r#"</p><div class="flex shrink-0 items-center gap-1.5">"#)
+    html.raw(mut out, r#"<span class="relative inline-flex"><button type="button" aria-expanded="false" class="cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold bg-gold text-gold-foreground">RESMÎ TSB</button></span>"#)
+    if stale {
+        html.raw(mut out, r#"<span class="relative inline-flex"><button type="button" aria-expanded="false" class="cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold bg-destructive text-white">GÜNCEL DEĞİL</button></span>"#)
+    } else {
+        html.raw(mut out, r#"<span class="relative inline-flex"><button type="button" aria-expanded="false" class="cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white">GÜNCEL</button></span>"#)
+    }
+    html.raw(mut out, r#"</div></div><p class="text-4xl font-bold tracking-tight text-foreground tabular-nums">"#)
+    html.text(mut out, tr.currency(result.value_with_tramer))
+    html.raw(mut out, r#"</p><p class="text-xs text-muted-foreground">"#)
+    html.text(mut out, subtitle)
+    html.raw(mut out, "</p></div>")
+
+    if has_tramer {
+        html.raw(mut out, r#"<dl class="text-sm"><div class="flex justify-between gap-4 border-t border-border py-2">"#)
+        html.raw(mut out, r#"<dt class="text-muted-foreground">Tramersiz değeri</dt><dd class="font-semibold tabular-nums">"#)
+        html.text(mut out, tr.currency(result.current_price))
+        html.raw(mut out, r#"</dd></div><div class="flex justify-between gap-4 border-t border-border py-2">"#)
+        html.raw(mut out, r#"<dt class="text-muted-foreground">Tramer etkisi ("#)
+        html.text(mut out, tr.percent(result.total_ratio))
+        html.raw(mut out, r#")</dt><dd class="font-semibold tabular-nums text-destructive">−"#)
+        html.text(mut out, tr.currency(result.current_tramer))
+        html.raw(mut out, "</dd></div></dl>")
+    }
+
+    if !result.warnings.is_empty() {
+        html.raw(mut out, r#"<div data-slot="alert" role="alert" class="group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4 bg-card text-card-foreground">"#)
+        html.raw(mut out, r#"<div data-slot="alert-description" class="text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4"><ul class="list-disc pl-4">"#)
+        for warning in result.warnings {
+            html.raw(mut out, "<li>")
+            html.text(mut out, warning)
+            html.raw(mut out, "</li>")
+        }
+        html.raw(mut out, "</ul></div></div>")
+    }
+    html.raw(mut out, "</div>")
+}
+
+/// Tramer kartı: components/VehicleCalculator.tsx içindeki kart ve components/TramerRows.tsx.
+priv fn Props.tramer_card(props: Props, mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<div data-slot="card" data-size="default" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl">"#)
+    html.raw(mut out, r#"<div data-slot="card-content" class="px-(--card-spacing) space-y-3.5"><div class="flex items-center justify-between">"#)
+    html.raw(mut out, r#"<div class="flex items-center gap-2 text-sm font-semibold text-foreground"><span aria-hidden="true">🛠️</span> Tramer kayıtları</div>"#)
+    html.raw(mut out, r#"<span class="text-xs text-muted-foreground">opsiyonel</span></div><div class="space-y-3">"#)
+    if props.initial_tramers.is_empty() {
+        html.raw(mut out, r#"<p class="rounded-[10px] border border-dashed border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Tramer kaydınız yoksa boş bırakın — yine de güncel kasko değerini görürsünüz.</p>"#)
+    }
+    for record in props.initial_tramers { tramer_row(mut out, record, props.year) }
+    html.raw(mut out, r#"<button type="button" class="flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#c9bfa8] text-sm font-semibold text-primary transition-colors hover:bg-secondary/60">+ Tramer ekle</button></div></div></div>"#)
+}
+
+priv fn tramer_row(mut out: std.bytes.Bytes, record: tramer.Tramer, vehicle_year: i64) {
+    html.raw(mut out, r#"<div class="flex items-center gap-2">"#)
+    select_open(mut out)
+    html.raw(mut out, r#" aria-label="Ay"><option value="">Ay</option>"#)
+    let record_month = std.num.parse_u64(record.date[5..7]) ?? 0
+    for month in 1..=12 { option(mut out, "$month", tr.MONTHS[month - 1], month == record_month) }
+    select_close(mut out)
+
+    select_open(mut out)
+    let year = record.date[..4]
+    let years: Vec<str> = []
+    let y = NEWEST_YEAR
+    while y >= std.num.max(OLDEST_YEAR, vehicle_year) {
+        years.push("$y")
+        y -= 1
+    }
+    html.raw(mut out, r#" aria-label="Yıl">"#)
+    option(mut out, "", "Yıl", !years.any({ y => y == year }))
+    for y in years { option(mut out, y, y, y == year) }
+    select_close(mut out)
+
+    html.raw(mut out, r#"<input type="number" data-slot="input" class="w-full border border-input bg-transparent px-2.5 py-1 transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-10 min-w-0 flex-[1.3] rounded-[10px] text-sm" aria-label="Tutar" inputmode="numeric" min="0" placeholder="₺ Tutar" value=""#)
+    html.attr(mut out, "${record.amount}")
+    html.raw(mut out, r#""><button type="button" aria-label="Tramer satırını sil" class="shrink-0 rounded-md px-2 py-2 text-muted-foreground hover:text-destructive">"#)
+    html.raw(mut out, r#"<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>"#)
+}
+
+/// components/NativeSelect.tsx; `<select` etiketini açık bırakır, çağıran sürdürür.
+priv fn select_open(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<div class="relative"><select class="w-full appearance-none rounded-[10px] border border-input bg-card px-3 pr-9 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 h-10 min-w-0 flex-1 text-sm""#)
+}
+
+priv fn select_close(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"</select><svg class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></div>"#)
+}
+
+priv fn option(mut out: std.bytes.Bytes, value: str, label: str, selected: bool) {
+    html.raw(mut out, r#"<option value=""#)
+    html.attr(mut out, value)
+    html.raw(mut out, if selected { r#"" selected="">"# } else { r#"">"# })
+    html.text(mut out, label)
+    html.raw(mut out, "</option>")
+}
+
+/// components/ChartSwitcher.tsx: en az iki noktası olan grafiklerin yeri.
+priv fn Props.charts(props: Props, mut out: std.bytes.Bytes) {
+    let has_history = props.price_history.len() >= 2
+    let has_years = props.year_prices.len() >= 2
+    if has_history && has_years {
+        html.raw(mut out, r#"<div><div class="mt-5 flex justify-center"><div class="inline-flex gap-1 rounded-full border border-border bg-card p-1">"#)
+        html.raw(mut out, r#"<button type="button" aria-pressed="true" class="rounded-full px-4 py-1.5 text-sm font-semibold transition-colors bg-primary text-primary-foreground">Araç değer değişimi</button>"#)
+        html.raw(mut out, r#"<button type="button" aria-pressed="false" class="rounded-full px-4 py-1.5 text-sm font-semibold transition-colors text-primary hover:bg-secondary/60">Yaşa göre değer</button></div></div>"#)
+        props.history_chart(mut out)
+        html.raw(mut out, "</div>")
+    } else if has_history {
+        props.history_chart(mut out)
+    } else if has_years {
+        props.years_chart(mut out)
+    }
+}
+
+/// components/ValueChart.tsx
+priv fn Props.history_chart(props: Props, mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<section aria-label="Değer-zaman grafiği" class="mt-5"><div class="h-64 w-full"></div><div class="mt-4 flex items-center justify-center gap-3">"#)
+    html.raw(mut out, r#"<button type="button" aria-expanded="false" aria-controls="value-chart-detail" class="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-secondary/60">Detay göster</button>"#)
+    if props.fx_by_period.len() > 0 {
+        html.raw(mut out, r#"<div class="inline-flex gap-1 rounded-full border border-border bg-card p-1">"#)
+        html.raw(mut out, r#"<button type="button" aria-pressed="true" class="rounded-full px-3 py-1.5 text-sm font-semibold transition-colors bg-primary text-primary-foreground">₺</button>"#)
+        html.raw(mut out, r#"<button type="button" aria-pressed="false" class="rounded-full px-3 py-1.5 text-sm font-semibold transition-colors text-primary hover:bg-secondary/60">$</button></div>"#)
+    }
+    html.raw(mut out, "</div></section>")
+}
+
+/// components/DepreciationChart.tsx; ortalama satırının yalnızca yeri ayrılır.
+priv fn Props.years_chart(props: Props, mut out: std.bytes.Bytes) {
+    let prices = props.year_prices
+    html.raw(mut out, r#"<section aria-label="Yıllara göre güncel değer" class="mt-5">"#)
+    if prices.any({ p => p.year == props.year }) {
+        html.raw(mut out, r#"<span class="sr-only">"#)
+        html.text(mut out, "${props.year}")
+        html.raw(mut out, " model yılı grafikte vurgulanmıştır.</span>")
+    }
+    html.raw(mut out, r#"<div class="h-64 w-full"></div>"#)
+    let has_average = false
+    for i in 1..prices.len() {
+        if prices[i].year == prices[i - 1].year + 1 && prices[i].price > 0 { has_average = true }
+    }
+    if has_average { html.raw(mut out, r#"<p class="mt-2 text-center text-sm text-muted-foreground">&nbsp;</p>"#) }
+    html.raw(mut out, "</section>")
+}

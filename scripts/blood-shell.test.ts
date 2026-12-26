@@ -5,6 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { str } from "./blood-literal";
 
 vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }) }));
@@ -32,6 +33,16 @@ test "React ile eşit: sayfa iskeleti" {
     out.clear()
     shell.close(mut out)
     assert out.to_str()? == ${concat(close)}
+}
+
+test "lib/site.ts ile eşit: site adresi ve adı" {
+    assert shell.SITE_URL == ${str(SITE_URL)}
+    let out = std.bytes.Bytes.new()
+    shell.open(mut out, shell.Head { title: "", description: "", path: "/x", og_image: "" }, wire.Assets { css: [], js: [], ga_id: "" })
+    let page = out.to_str()?
+    assert page.contains(${str(`<link rel="canonical" href="${SITE_URL}/x">`)})
+    assert page.contains(${str(`<meta property="og:url" content="${SITE_URL}/x">`)})
+    assert page.contains(${str(`<meta property="og:site_name" content="${SITE_NAME}">`)})
 }
 `;
   await expect(src).toMatchFileSnapshot("../blood/shell_golden_tests.blood");

@@ -38,7 +38,8 @@ pub enum Step {
 pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
     let .Some(request) = Request.parse(input.body) else { return error(400, "invalid body") }
     if request.tramers.len() > MAX_TRAMERS { return error(400, "too many tramer records") }
-    match finish(input, 0, request.brand, request.model, request.year, request.tramers)? {
+    let earliest_at = needs(request.brand, request.model, request.year, request.tramers).len()
+    match finish(input, 0, earliest_at, request.brand, request.model, request.year, request.tramers)? {
         .More(statements) => .Query(statements)
         .Done(.Some(valuation)) => json(200, std.json.encode(valuation))
         .Done(.None) => error(404, "no current price for this vehicle")
@@ -52,25 +53,24 @@ pub fn needs(brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Ve
     out
 }
 
-/// `needs`'in ilk sonucu `at` sırasındaysa değerlemeyi kurar. Bir kaydın tarihinde fiyat yoksa en
-/// eski fiyatı ister ve sonucunu `needs` sonuçlarının hemen ardında arar; başka sorgularla aynı
-/// turda istenecekse `needs` o turun sonunda olmalıdır.
-pub fn finish(input: wire.Input, at: u64, brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Step fails { std.json.Bad } {
+/// Değerlemeyi kurar. `needs`'in ilk sonucu `at` sırasındadır. Bir kaydın tarihinde fiyat yoksa en
+/// eski fiyatı tek başına ister ve sonucunu `earliest_at` sırasında arar. Bu, o ana kadar istenen
+/// bütün sorguların sayısıdır; başka bir sorguyu gösterirse onun fiyatı en eski fiyat sanılır.
+pub fn finish(input: wire.Input, at: u64, earliest_at: u64, brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Step fails { std.json.Bad } {
     let prices_at = at + 2
-    let earliest_at = prices_at + tramers.len()
-    if input.rows(earliest_at - 1).is_none() { return .More(needs(brand, model, year, tramers)) }
+    if input.rows(prices_at + tramers.len() - 1).is_none() { return .More(needs(brand, model, year, tramers)) }
 
-    let .Some(current) = rows<query.MonthPrice>(input, at)?.get_cloned(0) else { return .Done(.None) }
-    let history = rows<query.MonthPrice>(input, at + 1)?
+    let .Some(current) = input.records<query.MonthPrice>(at)?.get_cloned(0) else { return .Done(.None) }
+    let history = input.records<query.MonthPrice>(at + 1)?
 
     let warnings: Vec<str> = []
     let priced: Vec<calc.Priced> = []
     for i in 0..tramers.len() {
         let date = tramers[i].date.clone()
-        let price = rows<query.Price>(input, prices_at + i)?.get_cloned(0)
+        let price = input.records<query.Price>(prices_at + i)?.get_cloned(0)
         if price.is_none() {
             if input.rows(earliest_at).is_none() { return .More([query.earliest_price(brand, model, year)]) }
-            price = rows<query.Price>(input, earliest_at)?.get_cloned(0)
+            price = input.records<query.Price>(earliest_at)?.get_cloned(0)
             if price.is_some() { warnings.push("tramer date $date precedes available data; used earliest known price") }
         }
         let price_at_date = if price is .Some(row) { row.price } else { 0 }
@@ -90,12 +90,6 @@ pub fn finish(input: wire.Input, at: u64, brand: i64, model: i64, year: i64, tra
         warnings
         monthly: calc.series(months, priced)
     }))
-}
-
-/// `i`. sorgunun satırları; sorgu çalışmış olmalıdır.
-priv fn rows<T: std.Json>(input: wire.Input, i: u64) -> Vec<T> fails { std.json.Bad } {
-    let .Some(cursor) = input.rows(i) else { return [] }
-    cursor.decode<Vec<T>>()?
 }
 
 struct Request {

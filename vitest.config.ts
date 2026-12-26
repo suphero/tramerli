@@ -21,6 +21,7 @@ export default defineConfig({
     pool: "threads",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
+    globalSetup: ["./test-support/keep-sqlite-loaded.mjs"],
     // node_modules dışında repo içine düşen geçici çalışma kopyaları
     // (ör. .claude/worktrees/*) test taramasına girmesin.
     exclude: ["**/node_modules/**", "**/.claude/**", "**/.next/**", "**/.open-next/**"],

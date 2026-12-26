@@ -44,7 +44,9 @@ describe("ada derlemesi", () => {
       [...templates.matchAll(/class="([^"]+)"/g)].flatMap((match) => match[1].split(/\s+/)),
     );
     expect(used.size).toBeGreaterThan(30);
-    expect([...used].filter((name) => !styled.has(name))).toEqual([]);
+    // Kendi stili olmayan işaret sınıfları.
+    const markers = /^(group\/|lucide)/;
+    expect([...used].filter((name) => !styled.has(name) && !markers.test(name))).toEqual([]);
   });
 
   it("yalnızca latin ve latin-ext, 400-700 woff2 dosyaları çıkar", () => {

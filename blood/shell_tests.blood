@@ -50,6 +50,16 @@ test "başlıktaki her alan kaçırılır" {
     assert page.split("&quot;&gt;&lt;script&gt;&#39;&amp;").len() == 11
 }
 
+test "CSS ve betik adreslerindeki HTML kaçırılır" {
+    let hostile = "/a\"><script>'&.js"
+    let out = std.bytes.Bytes.new()
+    open(mut out, sample(), wire.Assets { css: [hostile.clone()], js: [hostile.clone()], ga_id: "" })
+    let page = out.to_str()?
+    assert !page.contains(hostile)
+    assert page.contains("<link rel=\"stylesheet\" href=\"/a&quot;&gt;&lt;script&gt;&#39;&amp;.js\">")
+    assert page.contains("<script type=\"module\" src=\"/a&quot;&gt;&lt;script&gt;&#39;&amp;.js\"></script>")
+}
+
 test "ga_id boşken ya da geçersizken GA betiği yok" {
     for ga_id in ["", "G-1'", "G-1</script>", "G 1", "G-1&x=1", "ğ"] {
         let page = opened(sample(), ga_id)?

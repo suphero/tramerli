@@ -58,6 +58,8 @@ describe("mountIslands", () => {
     ["bozuk JSON'da", "{bozuk"],
     ["prop betiği yoksa", null],
     ["zorunlu prop eksikse", JSON.stringify({ ...props, model: undefined })],
+    ...(["brand", "model"] as const).flatMap((key) => (["code", "name", "slug"] as const).map((field): [string, string] =>
+      [`${key}.${field} eksikse`, JSON.stringify({ ...props, [key]: { ...props[key], [field]: undefined } })])),
     ["JSON nesne değilse", "null"],
     ["çizim hatasında", JSON.stringify({ ...props, initialResult: { current_price: 1, warnings: 5 } })],
   ])("%s yedek HTML yerinde kalır ve tek hata yazılır", async (_, json) => {

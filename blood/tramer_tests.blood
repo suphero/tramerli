@@ -19,6 +19,11 @@ test "bozuk değerler trap etmez" {
     assert serialize([]) == ""
 }
 
+test "as_rows günü ayın 1'ine çeker, tutarı 0 olanı eler" {
+    let items: Vec<Tramer> = [Tramer { date: "2024-01-15", amount: 1000 }, Tramer { date: "2024-02-29", amount: 0 }, Tramer { date: "2024-12-01", amount: 5 }]
+    assert as_rows(items) == [Tramer { date: "2024-01-01", amount: 1000 }, Tramer { date: "2024-12-01", amount: 5 }]
+}
+
 test "clamp kayıt olamayacak tarihleri ve uç anları trap etmeden eler" {
     let items: Vec<Tramer> = [Tramer { date: "", amount: 5 }, Tramer { date: "é", amount: 5 }, Tramer { date: "2023-05-01", amount: 5 }]
     assert clamp(items, 2020, 1798761600000) == [Tramer { date: "2023-05-01", amount: 5 }]
