@@ -13,6 +13,8 @@ struct Page {
     around: Around
     /// Modelin güncel fiyatı olan yılları, küçükten büyüğe.
     years: Vec<i64>
+    /// Paylaşılan linkte tramer kayıtları (düzeltilmeden) ya da `paylas=1`; öbür sayfalarda boş.
+    share_query: str
     /// og görselinin tam adresi.
     og_image: str
     calculator: calculator.Props
@@ -98,6 +100,7 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
         model: vehicle.model.clone()
         around: vehicle.around
         years: [p.year for p in year_prices]
+        share_query: share_query(input.query, shared)
         og_image: og_image(path, input.query, shared)
         calculator: calculator.Props {
             year
@@ -157,12 +160,19 @@ priv fn Page.path(page: Page) -> str {
     "${page.brand_path()}/${page.model.slug}"
 }
 
+/// lib/share.ts#SHARE_KEY
+const SHARE_KEY: str = "paylas"
+
+priv fn share_query(params: Vec<(str, str)>, shared: Vec<tramer.Tramer>) -> str {
+    if !shared.is_empty() { return tramer.serialize(shared) }
+    for pair in params { if pair.0 == SHARE_KEY { return "$SHARE_KEY=1" } }
+    ""
+}
+
 /// Paylaşım görseli. Fiyatlı olanı çizmek 100 ms'den fazla CPU harcar: yalnızca paylaşılan linkler alır
 /// (tramer kayıtlı ya da `lib/share.ts` SHARE_KEY'li), öbür sayfalar hazır site görselini verir.
 priv fn og_image(path: Vec<str>, params: Vec<(str, str)>, shared: Vec<tramer.Tramer>) -> str {
-    let marked = false
-    for pair in params { if pair.0 == "paylas" { marked = true } }
-    if shared.is_empty() && !marked { return "${shell.SITE_URL}${shell.SITE_IMAGE}" }
+    if share_query(params, shared).is_empty() { return "${shell.SITE_URL}${shell.SITE_IMAGE}" }
     let url = "${shell.SITE_URL}/api/og?year=${path[0]}&brand=${path[1]}&model=${path[2]}"
     if !shared.is_empty() { url.push("&${tramer.serialize(shared)}") }
     url
@@ -175,6 +185,7 @@ priv fn Page.write(page: Page, mut out: std.bytes.Bytes, input: wire.Input) {
         title: "$name Kaç Para Eder? | Tramerli"
         description: "$name güncel piyasa değeri $price. TSB kasko bazlı, tramer etkili değeri ücretsiz hesaplayın."
         path: page.path()
+        share_query: page.share_query.clone()
         og_image: page.og_image.clone()
     }
 

@@ -16,7 +16,7 @@ import {
 import type { YearPrice } from "@/lib/depreciation";
 import { useTramerCalculation } from "@/lib/useTramerCalculation";
 import { trackCalculate } from "@/lib/analytics";
-import { serializeTramerParams } from "@/lib/share";
+import { SHARE_KEY, serializeTramerParams } from "@/lib/share";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -72,8 +72,10 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
 
   // URL'i tramer durumuyla senkron tut: "Linki kopyala" = adres çubuğu,
   // yenilemede sonuç kaybolmaz. (replaceState — history kirletilmez.)
+  // Paylaşım anahtarı korunur: adres çubuğundan yeniden paylaşılınca da fiyatlı görsel çıksın.
   useEffect(() => {
-    const qs = serializeTramerParams(tramers);
+    const shared = new URLSearchParams(window.location.search).has(SHARE_KEY);
+    const qs = serializeTramerParams(tramers) || (shared ? `${SHARE_KEY}=1` : "");
     window.history.replaceState(null, "", `/hesapla/${year}/${brand.slug}/${model.slug}${qs ? `?${qs}` : ""}`);
   }, [tramers, year, brand.slug, model.slug]);
 

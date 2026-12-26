@@ -127,10 +127,11 @@ it("generateMetadata uses the ready-made site image, which costs no Worker CPU",
 
   const md = await generateMetadata({
     params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
-    searchParams: Promise.resolve({}),
+    searchParams: Promise.resolve({ t: "junk" }),
   });
   const og = (md.openGraph?.images as { url: string }[])[0];
   expect(og.url).toBe("/opengraph-image.png");
+  expect(md.openGraph?.url).toBe("/hesapla/2020/bmw/320i");
   expect(md.twitter?.images).toEqual(["/opengraph-image.png"]);
   // Next merges `openGraph` wholesale rather than deep-merging with the parent
   // layout's — the leaf must carry these itself or the share card silently
@@ -151,6 +152,9 @@ it("generateMetadata sets the priced image for a link sent with the share button
   });
   const og = (md.openGraph?.images as { url: string }[])[0];
   expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
+  // Facebook reads the metadata from og:url: without the key it would show the site image.
+  expect(md.openGraph?.url).toBe("/hesapla/2020/bmw/320i?paylas=1");
+  expect(md.alternates?.canonical).toBe("/hesapla/2020/bmw/320i");
 });
 
 it("generateMetadata carries valid t params into the og image URL", async () => {
@@ -165,4 +169,6 @@ it("generateMetadata carries valid t params into the og image URL", async () => 
   });
   const og = (md.openGraph?.images as { url: string }[])[0];
   expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i&t=2024-01-15%3A50000");
+  expect(md.openGraph?.url).toBe("/hesapla/2020/bmw/320i?t=2024-01-15%3A50000");
+  expect(md.alternates?.canonical).toBe("/hesapla/2020/bmw/320i");
 });

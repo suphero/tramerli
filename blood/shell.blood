@@ -12,6 +12,8 @@ pub struct Head {
     pub description: str
     /// `/` ile başlayan site yolu; canonical ve `og:url` bundan üretilir.
     pub path: str
+    /// Yalnızca `og:url`'e eklenen paylaşım sorgusu, `?` olmadan.
+    pub share_query: str = ""
     /// Tam URL.
     pub og_image: str
 }
@@ -31,6 +33,10 @@ pub fn open(mut out: std.bytes.Bytes, head: Head, assets: wire.Assets) {
     html.attr(mut out, head.description)
     html.raw(mut out, r#""><meta property="og:url" content=""#)
     page_url(mut out, head)
+    if !head.share_query.is_empty() {
+        html.attr(mut out, "?")
+        html.attr(mut out, head.share_query)
+    }
     html.raw(mut out, r#""><meta property="og:site_name" content="Tramerli"><meta property="og:locale" content="tr_TR">"#)
     html.raw(mut out, r#"<meta property="og:image" content=""#)
     html.attr(mut out, head.og_image)

@@ -43,7 +43,9 @@ export async function generateMetadata(
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
   const qs = serializeTramerParams(parseTramerParams(sp.t));
   // Fiyatlı görsel yalnızca paylaşılan linklerde: her birini çizmek 100 ms'den fazla CPU harcar.
-  const ogUrl = qs || sp[SHARE_KEY] !== undefined
+  // Facebook bilgileri og:url'den okur; paylaşım sorgusu orada da durmalı, yoksa site görseli çıkar.
+  const shareQuery = qs || (sp[SHARE_KEY] !== undefined ? `${SHARE_KEY}=1` : "");
+  const ogUrl = shareQuery
     ? `/api/og?year=${year}&brand=${v.brand.slug}&model=${v.model.slug}${qs ? `&${qs}` : ""}`
     : DEFAULT_OG_IMAGE;
   return {
@@ -58,7 +60,7 @@ export async function generateMetadata(
       siteName: SITE_NAME,
       locale: "tr_TR",
       type: "website",
-      url: canonicalPath,
+      url: shareQuery ? `${canonicalPath}?${shareQuery}` : canonicalPath,
       images: [{ url: ogUrl, width: 1200, height: 630 }],
     },
     twitter: { card: "summary_large_image", images: [ogUrl] },

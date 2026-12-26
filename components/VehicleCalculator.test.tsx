@@ -39,6 +39,14 @@ it("shows icon-only share buttons next to the vehicle title, not the old labeled
   await waitFor(() => expect(calculate).toHaveBeenCalled());
 });
 
+it("keeps the share key in the address, so that a copied address still previews the priced image", async () => {
+  window.history.replaceState(null, "", "/hesapla/2020/bmw/520i?paylas=1");
+  render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
+  expect(window.location.search).toBe("?paylas=1");
+  await waitFor(() => expect(calculate).toHaveBeenCalled());
+  window.history.replaceState(null, "", "/");
+});
+
 const history = [
   { period: "2024-01-01", price: 1000000, valid_from: "2024-01-01", valid_to: "2024-02-01" },
   { period: "2024-02-01", price: 900000, valid_from: "2024-02-01", valid_to: "2024-03-01" },
