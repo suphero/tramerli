@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  "main": "worker/index.ts",
   // MUST match the Cloudflare Worker / project name. The WORKER_SELF_REFERENCE
   // binding below must use this exact same string, otherwise Cloudflare treats
   // it as an external binding to a non-existent Worker and deploy fails (10143).
@@ -8,6 +8,11 @@
   "compatibility_date": "2026-06-29",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": {
+    "enabled": true
+  },
+  // Workers Cache: which responses are stored, and for how long, is decided per
+  // response in worker/cache-policy.ts.
+  "cache": {
     "enabled": true
   },
   "assets": {

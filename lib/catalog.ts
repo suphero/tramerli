@@ -15,9 +15,11 @@ import { cached } from "@/lib/cache";
 import { medianByYear, type YearPrice } from "@/lib/depreciation";
 import type { StatPoint } from "@/lib/stats";
 
-// Data changes monthly (data-as-migrations, see backend CLAUDE.md), so 6h
-// staleness on these hot full-latest-period-scan reads is invisible to users.
-export const CATALOG_TTL_SECONDS = 21600;
+// Data changes monthly (data-as-migrations, see backend CLAUDE.md), so staleness
+// of up to 6h is invisible to users. These hot full-latest-period-scan reads take
+// 3h of that; the Next page built from them is then stored at the edge for
+// another 3h (worker/cache-policy.ts).
+export const CATALOG_TTL_SECONDS = 10800;
 
 export type CatalogItem = { code: number; name: string; slug: string };
 export type Vehicle = {

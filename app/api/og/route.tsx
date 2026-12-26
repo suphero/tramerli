@@ -16,7 +16,8 @@ import { formatMonthYear, formatPeriod, isPriceStale } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-// Veri aylık (TSB) — lib/catalog.ts CATALOG_TTL_SECONDS ile aynı gerekçe.
+// Veri aylık (TSB), saatlik gecikmeler görünmez. Kenar cache'i bu yolu saklamaz
+// (worker/cache-policy.ts); bu yüzden CATALOG_TTL_SECONDS'tan uzun olabilir.
 const OG_TTL_SECONDS = 21600;
 
 type CacheLike = { match(req: Request): Promise<Response | undefined>; put(req: Request, res: Response): Promise<void> };
