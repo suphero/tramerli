@@ -132,7 +132,18 @@ function lines(root: Element): string[] {
 type Meta = [name: string, content: string][];
 const sorted = (meta: Meta) => meta.sort(([a], [b]) => (a < b ? -1 : 1));
 
-function nextHead({ title, description, alternates, openGraph, twitter }: Awaited<ReturnType<typeof nextPage>>["metadata"]) {
+/** Next'in etiket yazmayacağı değer: boş ya da yalnızca boş değerlerden oluşan düz nesne. `false` ve URL boş değildir. */
+const isEmpty = (value: unknown): boolean =>
+  value == null || (typeof value === "object" && !(value instanceof URL) && Object.values(value).every(isEmpty));
+const filled = (fields: object) => Object.fromEntries(Object.entries(fields).filter(([, value]) => !isEmpty(value)));
+
+function nextHead({ title, description, alternates, openGraph, twitter, ...others }: Awaited<ReturnType<typeof nextPage>>["metadata"]) {
+  const { canonical, ...otherAlternates } = alternates!;
+  // Blood'un yazmadığı bir alan (robots, keywords, hreflang…) eklenirse burada kırılır. Tek istisna metadataBase:
+  // etiket değildir, adresleri mutlak yapar. Dosyadan gelen ikonları (app/icon.svg) Next burada vermez.
+  expect(filled({ ...others, metadataBase: null }), "Blood'un yazmadığı metadata").toEqual({});
+  expect(filled(otherAlternates), "Blood'un yazmadığı alternates").toEqual({});
+
   const meta: Meta = [];
   for (const [prefix, card] of [["og", openGraph], ["twitter", twitter]] as const) {
     // Bilinmeyen bir alan eklenirse adıyla listeye girer ve test kırılır.
@@ -148,7 +159,7 @@ function nextHead({ title, description, alternates, openGraph, twitter }: Awaite
       } else meta.push([`${prefix}:${key}`, String(value)]);
     }
   }
-  return { title: title!.absolute, description, canonical: String(alternates!.canonical!.url), meta: sorted(meta) };
+  return { title: title!.absolute, description, canonical: String(canonical!.url), meta: sorted(meta) };
 }
 
 function bloodHead({ head, title }: Document) {
