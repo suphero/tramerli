@@ -1,2 +1,6 @@
 /_b/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Next adds a content hash to these names. Without this rule they are sent with max-age=0.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,10 +1,15 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { bloodInput, createBlood } from "./blood";
 import { createHandler, type Fetcher } from "./handler";
 
-const env = {} as Env;
+/** `routes`: Worker'ın BLOOD_ROUTES değişkeni; undefined = tanımsız. */
+const envWith = (routes: string | undefined) => ({ BLOOD_ROUTES: routes }) as unknown as Env;
+const env = envWith("leaf,calculate");
 const ctx = {} as ExecutionContext;
 
+const LEAF = "/hesapla/2020/bmw/520i";
+const CALCULATE = "/api/calculate";
 const get = (path: string, init?: RequestInit) => new Request(new URL(path, "https://tramerli.com"), init);
 const cdn = (res: Response | null) => res?.headers.get("Cloudflare-CDN-Cache-Control");
 const stored = (seconds: number) => `max-age=${seconds}, stale-if-error=0`;
@@ -27,7 +32,7 @@ describe("createHandler", () => {
 
   it("blood null dönerse Next'e düşer", async () => {
     const blood = vi.fn<Fetcher>(async () => null);
-    const res = await createHandler({ next: nextWith(), blood })(get("/hesapla/2020/bmw/520i"), env, ctx);
+    const res = await createHandler({ next: nextWith(), blood })(get(LEAF), env, ctx);
 
     expect(blood).toHaveBeenCalledOnce();
     expect(await res?.text()).toBe("next");
@@ -37,7 +42,7 @@ describe("createHandler", () => {
   it("blood yanıt verirse Next çağrılmaz", async () => {
     const next = nextWith();
     const blood: Fetcher = async () => new Response("blood");
-    const res = await createHandler({ next, blood })(get("/hesapla/2020/bmw/520i"), env, ctx);
+    const res = await createHandler({ next, blood })(get(LEAF), env, ctx);
 
     expect(next).not.toHaveBeenCalled();
     expect(await res?.text()).toBe("blood");
@@ -52,7 +57,7 @@ describe("createHandler", () => {
       return null;
     };
     const next: Fetcher = async (req) => new Response(await req.text());
-    const req = get("/api/calculate", { method: "POST", body: '{"year":2020}' });
+    const req = get(CALCULATE, { method: "POST", body: '{"year":2020}' });
     const res = await createHandler({ next, blood })(req, env, ctx);
 
     expect(seen).toEqual(['{"year":2020}']);
@@ -67,6 +72,17 @@ describe("createHandler", () => {
   ])("%s saklanmaz", async (_ad, reqInit, resInit) => {
     const res = await createHandler({ next: nextWith(resInit), blood: null })(get("/", reqInit), env, ctx);
 
+    expect(cdn(res)).toBe("no-store");
+  });
+
+  it("Blood route'una gelen RSC isteği HTML alır ve saklanmaz", async () => {
+    const next = nextWith();
+    const blood: Fetcher = async () => new Response("<!DOCTYPE html>", { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    const res = await createHandler({ next, blood })(get(`${LEAF}?_rsc=1a2b`, { headers: { RSC: "1" } }), env, ctx);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res?.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(res?.headers.get("Cache-Control")).toBe("no-store");
     expect(cdn(res)).toBe("no-store");
   });
 
@@ -131,6 +147,89 @@ describe("createHandler", () => {
   });
 });
 
+describe("createHandler, BLOOD_ROUTES", () => {
+  const post = () => get(CALCULATE, { method: "POST", body: "{}" });
+  const answeredBy = async (req: Request, routes: string | undefined) => {
+    const blood: Fetcher = async () => new Response("blood");
+    return (await createHandler({ next: nextWith(), blood })(req, envWith(routes), ctx))?.text();
+  };
+
+  it.each([
+    // [BLOOD_ROUTES, araç sayfası, hesaplama API'si]
+    ["", "next", "next"],
+    [undefined, "next", "next"],
+    ["leaf", "blood", "next"],
+    ["calculate", "next", "blood"],
+    ["leaf,calculate", "blood", "blood"],
+    ["  leaf ,\tcalculate ", "blood", "blood"],
+    ["hub, leaf,,toString", "blood", "next"],
+    ["Leaf", "next", "next"],
+  ])("%j: araç sayfası %s, hesaplama %s", async (routes, leaf, calculate) => {
+    expect(await answeredBy(get(LEAF), routes)).toBe(leaf);
+    expect(await answeredBy(get(LEAF, { method: "HEAD" }), routes)).toBe(leaf);
+    expect(await answeredBy(post(), routes)).toBe(calculate);
+  });
+
+  it.each([
+    ["GET", "/"],
+    ["GET", "/hesapla/2020/bmw"],
+    ["GET", "/hesapla/2020/bmw/520i/x"],
+    ["GET", "/hesapla/sitemap/2020.xml"],
+    ["POST", LEAF],
+    ["GET", CALCULATE],
+    ["GET", "/api/years"],
+  ])("bütün route'lar açıkken de %s %s Blood'a sorulmaz", async (method, path) => {
+    expect(await answeredBy(get(path, { method }), "leaf,calculate")).toBe("next");
+  });
+
+  it("her istekte yeniden okunur", async () => {
+    const handler = createHandler({ next: nextWith(), blood: async () => new Response("blood") });
+
+    expect(await (await handler(get(LEAF), envWith("leaf"), ctx))?.text()).toBe("blood");
+    expect(await (await handler(get(LEAF), envWith(""), ctx))?.text()).toBe("next");
+  });
+
+  it("kapalı route'ta istek kopyalanmaz", async () => {
+    const req = get(LEAF);
+    const clone = vi.spyOn(req, "clone");
+    await createHandler({ next: nextWith(), blood: async () => null })(req, envWith("calculate"), ctx);
+
+    expect(clone).not.toHaveBeenCalled();
+  });
+});
+
+describe("createHandler, Blood hatası", () => {
+  /** worker/index.ts'teki bağlantı, örneği kurulamayan bir modülle. */
+  const broken = createBlood({} as WebAssembly.Module, () => {
+    throw new Error("örnek kurulamadı");
+  });
+  const assets = { css: [], js: [], ga_id: "" };
+  const trapping: Fetcher = async (req, { DB }) => broken.run(await bloodInput(req, assets, 0), DB);
+
+  it("trap eden araç sayfası Next'ten 200 döner", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await createHandler({ next: nextWith(), blood: trapping })(get(`${LEAF}?t=gizli`), env, ctx);
+
+    expect(res?.status).toBe(200);
+    expect(await res?.text()).toBe("next");
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_trap", LEAF, "örnek kurulamadı");
+  });
+
+  it.each([
+    ["reddederse", async () => Promise.reject(new TypeError("gizli gövde"))],
+    ["gövdeyi okuyup reddederse", async (req: Request) => Promise.reject(new TypeError(await req.text()))],
+    ["eşzamanlı fırlatırsa", () => { throw new TypeError("gizli"); }],
+  ] as [string, Fetcher][])("%s Next okunmamış gövdeyle yanıtlar; istek verisi loglanmaz", async (_ad, blood) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const next: Fetcher = async (req) => new Response(await req.text());
+    const req = get(`${CALCULATE}?x=gizli`, { method: "POST", body: "gizli gövde" });
+    const res = await createHandler({ next, blood })(req, env, ctx);
+
+    expect(await res?.text()).toBe("gizli gövde");
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_failed", CALCULATE, "TypeError");
+  });
+});
+
 describe("createHandler, D1 hatası", () => {
   const statement = (sql: string) => ({
     all: async () => {
@@ -138,7 +237,7 @@ describe("createHandler, D1 hatası", () => {
       return { results: [] };
     },
   });
-  const dbEnv = { DB: { prepare: statement } } as unknown as Env;
+  const dbEnv = { ...env, DB: { prepare: statement } } as unknown as Env;
 
   /** Sayfaların yaptığı gibi hatayı yutar ve eksik veriyle yanıt döner. */
   const page = (sqlFor: (path: string) => string, status = 200): Fetcher => async (req, { DB }) => {
@@ -184,7 +283,7 @@ describe("createHandler, D1 hatası", () => {
       seen.push(DB);
       return new Response("next");
     };
-    const res = await createHandler({ next, blood })(get("/"), dbEnv, ctx);
+    const res = await createHandler({ next, blood })(get(LEAF), dbEnv, ctx);
 
     expect(seen[0]).toBe(seen[1]);
     expect(cdn(res)).toBe("no-store");

@@ -1,21 +1,33 @@
+import { isBloodRoute } from "./blood-routes";
 import { edgeSeconds, withCachePolicy, type Source } from "./cache-policy";
 import { trackDb } from "./track-db";
 
 /** null: bu isteği almıyorum. */
 export type Fetcher = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response | null>;
 
-/** İsteği önce Blood'a, o almazsa Next'e verir; çıkan yanıta cache politikasını yazar. */
+/** BLOOD_ROUTES'ta açık olan route'u önce Blood'a, o almazsa Next'e verir; çıkan yanıta cache politikasını yazar. */
 export function createHandler({ next, blood }: { next: Fetcher; blood: Fetcher | null }): Fetcher {
   return async (req, originalEnv, ctx) => {
     const { env, failed } = trackDb(originalEnv);
 
-    // Klon: Blood gövdeyi okuyup null dönerse Next aynı gövdeyi yine okuyabilmeli.
-    const fromBlood = blood ? await blood(req.clone() as Request, env, ctx) : null;
+    const fromBlood = blood && isBloodRoute(req, env.BLOOD_ROUTES) ? await askBlood(blood, req, env, ctx) : null;
     if (fromBlood) return applyPolicy(req, fromBlood, "blood", failed());
 
     const fromNext = await next(req, env, ctx);
     return fromNext && applyPolicy(req, fromNext, "next", failed());
   };
+}
+
+/** Hiç reddetmez: Blood tarafındaki her hata null olur ve isteği Next yanıtlar. */
+async function askBlood(blood: Fetcher, req: Request, env: Env, ctx: ExecutionContext): Promise<Response | null> {
+  try {
+    // Klon: Blood gövdeyi okuyup null dönerse Next aynı gövdeyi yine okuyabilmeli.
+    return await blood(req.clone() as Request, env, ctx);
+  } catch (error) {
+    // Yalnızca hatanın adı: ileti istek verisi içerebilir.
+    console.error("blood_failed", new URL(req.url).pathname, error instanceof Error ? error.name : typeof error);
+    return null;
+  }
 }
 
 // Karar başlıklar hazır olunca verilir; gövde akarken oluşan D1 hatası görülmez. Bu,

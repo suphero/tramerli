@@ -11,6 +11,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   "cache": { "enabled": true },
+  "vars": { "BLOOD_ROUTES": "leaf,calculate" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "tramerli-preview" }

@@ -12,7 +12,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Mobile-first Next.js 16 (App Router) UI for **Tramerli**, a Turkish vehicle *kasko* valuation tool.
 It renders a calculator, a vehicle "finder", programmatic per-vehicle pages, and SEO guides backed by
 Cloudflare **D1** (read directly — the former Go `tramerli-backend` + Postgres are retired). Deployed
-to **Cloudflare Workers via OpenNext**.
+to **Cloudflare Workers via OpenNext**, behind our own entry (`worker/`) that sets the cache headers and
+can answer the vehicle page and `/api/calculate` from a **Blood** WASM module (`blood/`) instead of Next.
 
 This repo lives in a non-git container folder (`tramerli/`) alongside its sibling **`tramerli-ingest/`**
 (a standalone repo — the Cloudflare cron Worker that writes monthly TSB + EVDS data into the same D1).
@@ -20,6 +21,10 @@ This repo lives in a non-git container folder (`tramerli/`) alongside its siblin
 proposing new features.
 
 ## Commands
+
+`npm run build`, `check` and `deploy` compile `blood/`, so they need **Blood 0.0.23** (exactly; pinned in
+`blood/package.blood` and `.github/workflows/deploy.yml`), **Clang 16+** and **`wasm-ld`** (LLVM lld) on
+PATH. `npm run dev` and `npm test` work without them.
 
 ```bash
 npm install
@@ -29,9 +34,13 @@ npm test                          # Vitest + React Testing Library (jsdom)
 npx vitest run lib/format.test.ts # a single test file
 npx vitest -t "formats whole TRY"  # a single test by name
 npm run lint                      # eslint (next core-web-vitals + typescript)
-npm run build                     # next build THEN opennextjs-cloudflare build (the deploy artifact)
-npm run preview                   # build + run the Worker locally via wrangler
-npm run deploy                    # build + deploy to Cloudflare Workers
+npm run check                     # lint + typecheck + build:blood + Vitest + check:blood (the CI gate)
+npm run build:blood               # blood/ -> blood/dist/tramerli.wasm
+npm run check:blood               # blood check + lint + test
+npm run build                     # build:blood, next build, OpenNext build, build:islands (the deploy artifact)
+npm run preview                   # build + run the Worker locally via wrangler (BLOOD_ROUTES from wrangler.jsonc)
+npx wrangler dev -c wrangler.preview.jsonc  # after a build: run it locally with the Blood routes on
+npm run deploy                    # check + build + remote D1 migrations + deploy to Cloudflare Workers
 ```
 
 ## Environment variables
@@ -43,6 +52,9 @@ Server-only (must NOT be `NEXT_PUBLIC_*`):
 - `REVALIDATE_TOKEN` — auth for the `/api/revalidate` route.
 - `SKIP_CLOUDFLARE_DEV=1` — skip `initOpenNextCloudflareForDev()` (workerd is glibc-only and can't
   run in the Alpine/musl compose dev container).
+
+Worker variable (`vars` in `wrangler.jsonc`, read on every request):
+- `BLOOD_ROUTES` — which routes Blood answers, see "Blood" below.
 
 There is no backend base-URL env var anymore: the browser client (`lib/api.ts`) calls same-origin
 `/api` route handlers, and server components / `lib/catalog.ts` read Cloudflare **D1 directly**
@@ -60,23 +72,69 @@ via the `DB` binding (`getCloudflareContext().env.DB`).
   functions — no HTTP hop. Used by server components and sitemaps for catalog data. Returns
   `null`/`[]` on not-found (callers degrade gracefully rather than throwing).
 
+### Request path
+
+`worker/index.ts` is the Worker entry; it only binds the build output. `worker/handler.ts` asks Blood first
+when `worker/blood-routes.ts` says the route is switched on, otherwise (or when Blood declines) OpenNext,
+and then writes the cache headers from `worker/cache-policy.ts`. `worker/track-db.ts` watches D1, so that a
+page rendered after a failed query is not cached. `next dev` does not run any of this.
+
 ### Rendering & caching model (the crucial gotcha)
 
-The Cloudflare deploy (`open-next.config.ts`) uses a **read-only static-assets incremental cache**.
-It can serve pages *prerendered at build* but **cannot store runtime output**, so there is **no ISR**
-here. Consequences, by route:
+Next itself has **no ISR** here: `open-next.config.ts` uses a **read-only static-assets incremental cache**,
+which serves pages *prerendered at build* but cannot store runtime output.
 
 - **Static (prerendered at build):** `/rehber` and `/rehber/[slug]` (the latter via
   `generateStaticParams()` + `export const dynamicParams = false` — out-of-range slugs 404).
-- **`force-dynamic` (read live from D1 on every request):** all data-driven routes —
-  `/` (renders `BrowseByYear` from D1, so it must be dynamic — a static prerender has no request
-  context for the `DB` binding), `/hesapla/[year]`, `/hesapla/[year]/[brand]`,
-  `/hesapla/[year]/[brand]/[model]`, `/bul/[slug]`, and the dynamic sitemaps. These carry
-  `export const dynamic = "force-dynamic"`. Data updates therefore appear immediately with no revalidation.
+- **`force-dynamic`:** all data-driven routes — `/`, `/hesapla/[year]…`, `/bul`, `/bul/[slug]`,
+  `/istatistikler/…`, the API routes and the dynamic sitemaps. They read D1 through the `DB` binding, which
+  does not exist while prerendering.
 - **`/hesapla`** is a client component — a static shell that hydrates into the interactive calculator.
 
-`app/api/revalidate/route.ts` (`revalidateTag`) exists but is dormant; it becomes useful only after
-the planned upgrade to a durable R2 + D1 cache re-enables ISR (see the comment in `open-next.config.ts`).
+Two cache layers sit around that, so new data appears **within 6 hours**, not immediately:
+
+| Layer | Where | Lifetime | On deploy |
+|---|---|---|---|
+| Page cache (Workers Cache) | `worker/cache-policy.ts` | Next 3 h, Blood 6 h, 404 1 min | reset |
+| Query cache (Cache API) | `cached()` in `lib/cache.ts`, Next only | 3 h | **survives** |
+
+- Every response gets an explicit decision, because Cloudflare stores a response without cache headers for
+  2 hours. Only the paths and query keys listed in `cache-policy.ts` are stored; add a new page there.
+- The page cache key is path + query, without the host: a response must never depend on the host.
+- If the query cache holds wrong values, bump `KEY_VERSION` in `lib/cache.ts`; a deploy does not clear it.
+- "Latest month" is the newest `source_files` row (`latestPricePeriod` in `lib/db.ts`, the same subquery in
+  `blood/query.blood`), not `MAX(insurance_prices.period)`: ingest writes prices in parts and that row last.
+
+`app/api/revalidate/route.ts` (`revalidateTag`) exists but is dormant; it becomes useful only with a durable
+R2 + D1 incremental cache (see the comment in `open-next.config.ts`).
+
+### Blood
+
+`BLOOD_ROUTES` is a comma-separated list of the routes Blood answers: `leaf` (the vehicle page
+`/hesapla/[year]/[brand]/[model]`, GET/HEAD) and `calculate` (`POST /api/calculate`). Empty or missing means
+Next answers everything; unknown names are ignored. Production value: `wrangler.jsonc`; preview:
+`wrangler.preview.jsonc`. **Rollback:** empty the value and deploy again.
+
+`handle` in `blood/main.blood` is stateless: it returns either SQL to run or the response, and
+`worker/blood.ts` runs the SQL on D1 and calls it again. If Blood fails (`blood_trap`, `blood_loop` or
+`blood_failed` in the logs), Next answers the same request; a D1 error is a 503. The page's calculator is
+the React `VehicleCalculator`, mounted by `islands/main.tsx` and built by Vite into `/_b/`;
+`scripts/write-assets.mjs` writes the file names to `worker/generated/assets.json`.
+
+**The vehicle page and the calculation exist twice, in React/TS and in Blood. Change both.** These tests
+fail when one side is forgotten:
+
+| Changed | Test |
+|---|---|
+| Vehicle page: markup, metadata, JSON-LD | `worker/leaf.parity.test.tsx` |
+| Header, footer, `app/layout.tsx`, `lib/site.ts` | `scripts/blood-shell.test.ts`, then `blood test` |
+| `/api/calculate` | `worker/calculate.parity.test.ts` |
+| Formatting, slug, tramer or calculation rules in `lib/` | `scripts/blood-golden.test.ts`, then `blood test` |
+| SQL in `lib/db.ts` | `scripts/blood-query.test.ts`, then `blood test` |
+
+The `scripts/blood-*.test.ts` files generate `blood/*golden_tests.blood`: refresh with
+`npx vitest run <file> -u`, then fix the Blood code until `npm run check:blood` passes. The parity tests are
+skipped locally when the WASM is older than `blood/`; `npm run check` builds it first.
 
 ### Route map (`app/`)
 
@@ -108,10 +166,13 @@ like `--gold`/`--navy` in `app/globals.css`), **shadcn** (`radix-nova` style, co
 
 ## Deployment (OpenNext → Cloudflare Workers)
 
-`npm run build` runs `next build` (`output: "standalone"`) then `opennextjs-cloudflare build`, which
-emits `.open-next/worker.js` + `.open-next/assets/`. `wrangler.jsonc` wires it up: the Worker name
+`npm run build` compiles Blood, runs `next build` (`output: "standalone"`), then `opennextjs-cloudflare build`
+(emits `.open-next/worker.js` + `.open-next/assets/`), then the islands build, which must come last because
+OpenNext recreates the assets folder. `wrangler.jsonc` wires it up with `worker/index.ts` as entry: the Worker name
 **must** stay `"tramerli"` (the `WORKER_SELF_REFERENCE` service binding depends on the exact match,
-else deploy fails with 10143). `.next/`, `.open-next/`, `.wrangler/` are build output — do not edit.
+else deploy fails with 10143). `.next/`, `.open-next/`, `.wrangler/`, `blood/dist/`, `worker/generated/` are build output — do not edit.
+`public/_headers` sets the browser cache of static files (`/_b/*`, `/_next/static/*`).
 `worker-configuration.d.ts` is generated by `wrangler types` (declares the `DB`/`ASSETS`/`IMAGES`/
 `WORKER_SELF_REFERENCE` binding types for `getCloudflareContext().env`); regenerate it after changing
-`wrangler.jsonc` bindings rather than hand-editing.
+`wrangler.jsonc` bindings or `vars` rather than hand-editing, and with `.env.local` in place: without it
+`NEXT_PUBLIC_GA_ID` drops out of `Env` and typecheck fails.
