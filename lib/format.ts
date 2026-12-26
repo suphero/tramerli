@@ -89,6 +89,14 @@ export function isPriceStale(validTo: string, now: Date): boolean {
   return now >= graceCutoff;
 }
 
+/**
+ * Türkiye'de içinde bulunulan yıl. Sunucu (UTC) ve tarayıcı aynı yılı bulsun diye yerel saat
+ * kullanılmaz; Türkiye 2016'dan beri hep UTC+3'tür. Blood karşılığı: tr.current_year.
+ */
+export function currentYear(now: number = Date.now()): number {
+  return new Date(now + 3 * 3_600_000).getUTCFullYear();
+}
+
 /** Formats a ratio with an explicit sign, e.g. 0.096 -> "+%9,6", -0.007 -> "−%0,7". */
 const signedPercent = new Intl.NumberFormat("tr-TR", {
   style: "percent",

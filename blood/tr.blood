@@ -8,6 +8,7 @@ pub const MONTHS: [str; 12] = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haz
 /// Yeni ayın verisi birkaç gün gecikebilir; fiyat bu kadar gün geçmeden eski sayılmaz.
 const STALE_GRACE_DAYS: i64 = 10
 const DAY_MS: i64 = 86_400_000
+const HOUR_MS: i64 = 3_600_000
 
 /// Tam TL tutarı: `381938` -> `₺381.938`.
 pub fn currency(value: i64) -> str {
@@ -52,6 +53,12 @@ pub fn price_validity(from: str, to: str) -> str {
 pub fn is_stale(valid_to: str, now_ms: i64) -> bool {
     let .Ok(close) = (try std.time.parse_date(valid_to)) else { return false }
     now_ms >= (std.time.days_from_civil(close) + STALE_GRACE_DAYS) * DAY_MS
+}
+
+/// `now_ms` anında Türkiye'de içinde bulunulan yıl; Türkiye 2016'dan beri hep UTC+3'tür.
+pub fn current_year(now_ms: i64) -> i64 {
+    let local_hours = now_ms.div_floor(HOUR_MS) + 3
+    std.time.civil_from_days(local_hours.div_floor(24)).year.to_i64()
 }
 
 priv fn push_grouped(mut out: str, n: u64) {

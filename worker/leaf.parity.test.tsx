@@ -21,6 +21,7 @@ import { tramersAsRows } from "@/components/TramerRows";
 import { VehicleCalculator, type VehicleCalculatorProps } from "@/components/VehicleCalculator";
 import { mountIslands } from "@/islands/main";
 import { runCalculate } from "@/lib/catalog-service";
+import { currentYear } from "@/lib/format";
 import { getRedirectStatusCodeFromError, getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
@@ -29,6 +30,7 @@ const { default: HesaplaLayout } = hesaplaLayout;
 
 const SITE = "https://tramerli.com";
 const NOW = Date.UTC(2026, 5, 15);
+const NEW_YEAR = Date.UTC(2026, 11, 31, 21); // İstanbul'da 1 Ocak 2027 00:00
 const assets = { css: ["/a.css"], js: ["/a.js"], ga_id: "" };
 
 const HOSTILE_BRAND = `A&B "C" <b>`;
@@ -82,7 +84,7 @@ function addBrand(brand: number, name: string, models: string[]) {
 }
 
 async function runBlood(path: string, { blood } = loadBlood(), init?: RequestInit) {
-  return blood.run(await bloodInput(new Request(SITE + path, init), assets, NOW), d1 as unknown as D1Database);
+  return blood.run(await bloodInput(new Request(SITE + path, init), assets, Date.now()), d1 as unknown as D1Database);
 }
 
 async function bloodPage(path: string, loaded = loadBlood()) {
@@ -197,13 +199,19 @@ function visible(root: Element) {
   return { elements, text: root.textContent };
 }
 
+/** Yıl kutusunda seçili olan ve listenin başındaki ("Yıl" seçeneğinden sonraki) yıl. */
+const yearSelect = (select: Element) =>
+  ({ selected: (select as HTMLInputElement).value, newest: select.querySelectorAll("option")[1].textContent });
+
 /** Sayfanın her yerinin Next ile eşit olduğunu doğrular; Blood sayfasını döner. */
 async function same(path: string) {
   const [next, page] = [await nextPage(path), await bloodPage(path)];
   const { initialTramers, initialResult, ...props } = page.props;
 
   expect(bloodHead(page.doc)).toEqual(nextHead(next.metadata));
-  expect(props).toEqual({ ...next.props, initialTramers: undefined });
+  // renderedYear yalnızca hidrasyon içindir; ada hidrasyonla değil, yeniden çizilerek bağlanır.
+  expect(next.props.renderedYear).toBe(currentYear());
+  expect(props).toEqual({ ...next.props, initialTramers: undefined, renderedYear: undefined });
   expect(initialTramers).toEqual(tramersAsRows(next.props.initialTramers, props.year));
   expect(initialResult).toEqual(await runCalculate(d1 as never, {
     brand_code: props.brand.code, model_code: props.model.code, year: props.year, tramers: initialTramers!,
@@ -260,6 +268,17 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
     ["grafik yok", "/hesapla/2020/tek-ay/nokta"],
   ])("%s", async (_ad, path) => {
     await same(path);
+  });
+
+  it.each([
+    ["hemen önce 2027 kaydı elenir", NEW_YEAR - 1, ["2026"], ["2026"]],
+    ["2027 kaydı kalır ve seçilebilir", NEW_YEAR, ["2027", "2026"], ["2027", "2027"]],
+  ])("İstanbul'da yılbaşı: %s", async (_ad, now, selected, newest) => {
+    vi.setSystemTime(now);
+    const { island } = await same(BMW + query("2027-01-01:50000", "2026-05-01:5"));
+    const selects = [...island.querySelectorAll('[aria-label="Yıl"]')].map(yearSelect);
+    expect(selects.map((select) => select.selected)).toEqual(selected);
+    expect(selects.map((select) => select.newest)).toEqual(newest);
   });
 
   it("fiyat eskimişken de eşit", async () => {
@@ -339,6 +358,19 @@ describe.skipIf(skipRealWasm)("araç sayfası davranışı", () => {
     const mounted = document.querySelector("[data-island]")!;
     for (const chart of mounted.querySelectorAll(".h-64")) chart.replaceChildren();
     expect(visible(mounted)).toEqual(visible(page.island));
+  });
+
+  it("yılbaşından önce üretilen sayfa sonra açılınca seçili yıl kalır, 2027 eklenir", async () => {
+    vi.setSystemTime(NEW_YEAR - 1);
+    const page = await bloodPage(BMW + query("2026-05-01:5"));
+    vi.setSystemTime(NEW_YEAR);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    document.body.innerHTML = page.doc.body.innerHTML;
+    const fallback = screen.getByLabelText("Yıl");
+    expect(yearSelect(fallback)).toEqual({ selected: "2026", newest: "2026" });
+    mountIslands();
+    await vi.waitFor(() => expect(fallback.isConnected).toBe(false));
+    expect(yearSelect(screen.getByLabelText("Yıl"))).toEqual({ selected: "2026", newest: "2027" });
   });
 
   it("HEAD aynı durum ve başlıkları boş gövdeyle verir", async () => {

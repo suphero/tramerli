@@ -4,8 +4,7 @@ namespace calculator
 // yerinde duran yedek HTML. Yedek, aynı props'la çizilen components/VehicleCalculator.tsx'in sunucu
 // çıktısıdır; yalnızca grafiğin içi boştur. Eşitliği worker/leaf.parity.test.tsx denetler.
 
-/// components/TramerRows.tsx'teki yıl seçenekleri.
-const NEWEST_YEAR: i64 = 2026
+/// components/TramerRows.tsx'teki yıl seçeneklerinin sonuncusu; ilki içinde bulunulan yıldır.
 const OLDEST_YEAR: i64 = 2005
 
 /// `VehicleCalculatorProps`
@@ -43,7 +42,7 @@ pub fn Props.write(props: Props, mut out: std.bytes.Bytes, now_ms: i64) {
     html.raw(mut out, r#"<div data-island="vehicle-calculator" class="space-y-5">"#)
     html.raw(mut out, r#"<div class="grid gap-5 lg:grid-cols-2 lg:gap-6 lg:items-start">"#)
     props.valuation_card(mut out, now_ms)
-    props.tramer_card(mut out)
+    props.tramer_card(mut out, now_ms)
     html.raw(mut out, "</div>")
     props.charts(mut out)
     html.raw(mut out, r#"</div><script type="application/json" data-island-props>"#)
@@ -139,7 +138,7 @@ priv fn result_body(mut out: std.bytes.Bytes, result: calculate.Valuation, stale
 }
 
 /// Tramer kartı: components/VehicleCalculator.tsx içindeki kart ve components/TramerRows.tsx.
-priv fn Props.tramer_card(props: Props, mut out: std.bytes.Bytes) {
+priv fn Props.tramer_card(props: Props, mut out: std.bytes.Bytes, now_ms: i64) {
     html.raw(mut out, r#"<div data-slot="card" data-size="default" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl">"#)
     html.raw(mut out, r#"<div data-slot="card-content" class="px-(--card-spacing) space-y-3.5"><div class="flex items-center justify-between">"#)
     html.raw(mut out, r#"<div class="flex items-center gap-2 text-sm font-semibold text-foreground"><span aria-hidden="true">🛠️</span> Tramer kayıtları</div>"#)
@@ -147,11 +146,11 @@ priv fn Props.tramer_card(props: Props, mut out: std.bytes.Bytes) {
     if props.initial_tramers.is_empty() {
         html.raw(mut out, r#"<p class="rounded-[10px] border border-dashed border-border px-4 py-3.5 text-center text-sm text-muted-foreground">Tramer kaydınız yoksa boş bırakın — yine de güncel kasko değerini görürsünüz.</p>"#)
     }
-    for record in props.initial_tramers { tramer_row(mut out, record, props.year) }
+    for record in props.initial_tramers { tramer_row(mut out, record, props.year, tr.current_year(now_ms)) }
     html.raw(mut out, r#"<button type="button" class="flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#c9bfa8] text-sm font-semibold text-primary transition-colors hover:bg-secondary/60">+ Tramer ekle</button></div></div></div>"#)
 }
 
-priv fn tramer_row(mut out: std.bytes.Bytes, record: tramer.Tramer, vehicle_year: i64) {
+priv fn tramer_row(mut out: std.bytes.Bytes, record: tramer.Tramer, vehicle_year: i64, newest_year: i64) {
     html.raw(mut out, r#"<div class="flex items-center gap-2">"#)
     select_open(mut out)
     html.raw(mut out, r#" aria-label="Ay"><option value="">Ay</option>"#)
@@ -162,7 +161,7 @@ priv fn tramer_row(mut out: std.bytes.Bytes, record: tramer.Tramer, vehicle_year
     select_open(mut out)
     let year = record.date[..4]
     let years: Vec<str> = []
-    let y = NEWEST_YEAR
+    let y = newest_year
     while y >= std.num.max(OLDEST_YEAR, vehicle_year) {
         years.push("$y")
         y -= 1

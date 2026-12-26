@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear, MAX_URL_TRAMERS } from "@/lib/share";
 
 describe("parseTramerParams", () => {
@@ -54,9 +54,15 @@ describe("clampTramersToVehicleYear", () => {
   it("returns [] for [] in", () => {
     expect(clampTramersToVehicleYear([], 2020, 2026)).toEqual([]);
   });
-  it("defaults maxYear to the current calendar year when omitted", () => {
-    const thisYear = new Date().getFullYear();
-    const tramers = [{ date: `${thisYear}-01-01`, amount: 1 }, { date: `${thisYear + 5}-01-01`, amount: 2 }];
-    expect(clampTramersToVehicleYear(tramers, thisYear - 1)).toEqual([tramers[0]]);
+  describe("maxYear verilmezse İstanbul'un yılı", () => {
+    afterEach(() => { vi.useRealTimers(); });
+    const tramers = [{ date: "2026-12-01", amount: 1 }, { date: "2027-01-01", amount: 2 }, { date: "2028-01-01", amount: 3 }];
+    it.each([
+      ["yılbaşından hemen önce 2026", Date.UTC(2026, 11, 31, 21) - 1, 1],
+      ["yılbaşında 2027", Date.UTC(2026, 11, 31, 21), 2],
+    ])("%s", (_ad, now, kept) => {
+      vi.useFakeTimers({ toFake: ["Date"], now });
+      expect(clampTramersToVehicleYear(tramers, 2020)).toEqual(tramers.slice(0, kept));
+    });
   });
 });

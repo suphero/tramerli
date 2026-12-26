@@ -15,4 +15,5 @@ test "uç değerler trap etmez" {
     assert percent(std.f64.NAN) == "%0"
     assert percent(std.f64.INFINITY).starts_with("%")
     assert !is_stale("9999-12-31", std.i64.MIN)
+    assert current_year(std.i64.MIN) < current_year(std.i64.MAX)
 }

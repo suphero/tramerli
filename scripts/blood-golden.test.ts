@@ -4,7 +4,7 @@
 // npx vitest run scripts/blood-golden.test.ts -u
 import { expect, it } from "vitest";
 import { calculate, calculateSeries, type DatedTramer, type MonthPriceInput } from "@/lib/calc";
-import { formatCurrency, formatMonthYear, formatPercent, formatPriceValidity, isPriceStale } from "@/lib/format";
+import { currentYear, formatCurrency, formatMonthYear, formatPercent, formatPriceValidity, isPriceStale } from "@/lib/format";
 import { clampTramersToVehicleYear, isValidISODate, parseTramerParams, serializeTramerParams } from "@/lib/share";
 import { slugify, slugMaps } from "@/lib/slug";
 import { str } from "./blood-literal";
@@ -102,7 +102,9 @@ const paramLists = [
 ];
 
 const clampItems: Tramer[] = ["2019-12-31", "2020-01-01", "2026-12-31", "2027-01-01"].map((date) => ({ date, amount: 5 }));
-const clampAt = [Date.UTC(2027, 0, 1) - 1, Date.UTC(2027, 0, 1)];
+// İstanbul'da yılbaşı: 31 Aralık 21:00 UTC.
+const newYear = Date.UTC(2026, 11, 31, 21);
+const yearAt = [newYear - 1, newYear, Date.UTC(2027, 0, 1), Date.UTC(2027, 11, 31, 21) - 1];
 
 const serialized: Tramer[][] = [
   [],
@@ -153,14 +155,15 @@ const sections: Record<string, string[]> = {
     `tr.price_validity(${str(from)}, ${str(to)}) == ${str(formatPriceValidity(from, to))}`),
   "tr.is_stale": staleAt.map((now) =>
     holds(`tr.is_stale("2026-12-25", ${int(now)})`, isPriceStale("2026-12-25", new Date(now)))),
+  "tr.current_year": yearAt.map((now) => `tr.current_year(${int(now)}) == ${int(currentYear(now))}`),
   "slug.slugify": names.map((n) => `slug.slugify(${str(n)}) == ${str(slugify(n))}`),
   "slug.assign": itemLists.map((items) => `slug.assign(${list(items, item)}) == ${slugged(items)}`),
   "tramer.is_iso_date": isoDates.map((d) => holds(`tramer.is_iso_date(${str(d)})`, isValidISODate(d))),
   "tramer.parse": paramLists.map((values) =>
     `tramer.parse(${list(values, str)}) == ${list(parseTramerParams(values), tramer)}`),
-  "tramer.clamp": clampAt.map((now) =>
+  "tramer.clamp": yearAt.map((now) =>
     `tramer.clamp(${list(clampItems, tramer)}, 2020, ${int(now)}) == ` +
-    list(clampTramersToVehicleYear(clampItems, 2020, new Date(now).getFullYear()), tramer)),
+    list(clampTramersToVehicleYear(clampItems, 2020, currentYear(now)), tramer)),
   "tramer.serialize": serialized.map((items) =>
     `tramer.serialize(${list(items, tramer)}) == ${str(serializeTramerParams(items))}`),
   "calc.run": calculations.map(([price, tramers]) =>

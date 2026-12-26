@@ -34,9 +34,11 @@ export interface VehicleCalculatorProps {
   fxByPeriod?: Record<string, number>;
   /** Sunucunun `initialTramers` ile hesapladığı sonuç; verilirse açılışta istek atılmaz. */
   initialResult?: CalcResult;
+  /** Bkz. TramerRows. Ada hidrasyon yapmadığı için Blood sayfası vermez. */
+  renderedYear?: number;
 }
 
-export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices, fxByPeriod, initialResult }: VehicleCalculatorProps) {
+export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices, fxByPeriod, initialResult, renderedYear }: VehicleCalculatorProps) {
   const [tramers, setTramers] = useState<Tramer[]>(() => tramersAsRows(initialTramers, year));
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
   const [fx, setFx] = useState<Record<string, number>>(fxByPeriod ?? {});
@@ -137,7 +139,7 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
               </div>
               <span className="text-xs text-muted-foreground">opsiyonel</span>
             </div>
-            <TramerRows vehicleYear={year} onChange={onTramersChange} initial={initialTramers} />
+            <TramerRows vehicleYear={year} onChange={onTramersChange} initial={initialTramers} renderedYear={renderedYear} />
           </CardContent>
         </Card>
       </div>

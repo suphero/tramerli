@@ -5,7 +5,7 @@ import { VehicleCalculator } from "@/components/VehicleCalculator";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
-import { formatCurrency, formatMonthYear } from "@/lib/format";
+import { currentYear, formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear } from "@/lib/share";
 import Link from "next/link";
@@ -154,7 +154,8 @@ export default async function Page({ params, searchParams }: { params: Params; s
       />
 
       <VehicleCalculator year={v.year} brand={v.brand} model={v.model}
-        priceHistory={priceHistory} initialTramers={initialTramers} yearPrices={yearPrices} fxByPeriod={fxByPeriod} />
+        priceHistory={priceHistory} initialTramers={initialTramers} yearPrices={yearPrices} fxByPeriod={fxByPeriod}
+        renderedYear={currentYear()} />
 
       {siblingModels.length > 0 && (
         <section aria-label="Aynı markada diğer modeller" className="space-y-2">

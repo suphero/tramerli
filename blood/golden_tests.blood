@@ -60,6 +60,13 @@ test "TS ile eşit: tr.is_stale" {
     assert tr.is_stale("2026-12-25", 1799107200000)
 }
 
+test "TS ile eşit: tr.current_year" {
+    assert tr.current_year(1798750799999) == 2026
+    assert tr.current_year(1798750800000) == 2027
+    assert tr.current_year(1798761600000) == 2027
+    assert tr.current_year(1830286799999) == 2027
+}
+
 test "TS ile eşit: slug.slugify" {
     assert slug.slugify("ŞAHİN") == "sahin"
     assert slug.slugify("Iğdır İ") == "igdir-i"
@@ -133,8 +140,10 @@ test "TS ile eşit: tramer.parse" {
 }
 
 test "TS ile eşit: tramer.clamp" {
-    assert tramer.clamp([tramer.Tramer { date: "2019-12-31", amount: 5 }, tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }], 2020, 1798761599999) == [tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }]
+    assert tramer.clamp([tramer.Tramer { date: "2019-12-31", amount: 5 }, tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }], 2020, 1798750799999) == [tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }]
+    assert tramer.clamp([tramer.Tramer { date: "2019-12-31", amount: 5 }, tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }], 2020, 1798750800000) == [tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }]
     assert tramer.clamp([tramer.Tramer { date: "2019-12-31", amount: 5 }, tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }], 2020, 1798761600000) == [tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }]
+    assert tramer.clamp([tramer.Tramer { date: "2019-12-31", amount: 5 }, tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }], 2020, 1830286799999) == [tramer.Tramer { date: "2020-01-01", amount: 5 }, tramer.Tramer { date: "2026-12-31", amount: 5 }, tramer.Tramer { date: "2027-01-01", amount: 5 }]
 }
 
 test "TS ile eşit: tramer.serialize" {

@@ -8,8 +8,6 @@ const MAX_RECORDS: u64 = 10
 /// JS'in tam gösterebildiği en büyük tamsayı (2^53 - 1). Üstündeki tutar geçersizdir.
 const MAX_AMOUNT: f64 = 9007199254740991.0
 
-const DAY_MS: i64 = 86_400_000
-
 @derive(Eq, std.Json)
 pub struct Tramer {
     pub date: str
@@ -26,9 +24,9 @@ pub fn parse(values: Vec<str>) -> Vec<Tramer> {
     out
 }
 
-/// Araç yılından önceki ve `now_ms` yılından sonraki kayıtları eler.
+/// Araç yılından önceki ve `now_ms` anındaki yıldan (tr.current_year) sonraki kayıtları eler.
 pub fn clamp(items: Vec<Tramer>, vehicle_year: i64, now_ms: i64) -> Vec<Tramer> {
-    let max_year = std.time.civil_from_days(now_ms.div_floor(DAY_MS)).year.to_i64()
+    let max_year = tr.current_year(now_ms)
     let out: Vec<Tramer> = []
     for item in items {
         let .Ok(date) = (try std.time.parse_date(item.date)) else { continue }

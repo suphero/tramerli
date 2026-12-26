@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Tramer } from "@/lib/api";
+import { currentYear } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/NativeSelect";
 
@@ -12,14 +13,23 @@ const MONTHS = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
-const NOW_YEAR = 2026;
-const ALL_YEARS = Array.from({ length: NOW_YEAR - 2005 + 1 }, (_, i) => NOW_YEAR - i);
+const OLDEST_YEAR = 2005;
 
 // Bir tramer kaydı araçtan eski olamaz: seçilebilir yılları araç yılıyla sınırla.
 // Araç henüz seçilmediyse (null) tüm yılları göster.
-function selectableYears(vehicleYear: number | null): number[] {
-  if (vehicleYear === null) return ALL_YEARS;
-  return ALL_YEARS.filter((y) => y >= vehicleYear);
+function selectableYears(newest: number, vehicleYear: number | null): number[] {
+  const oldest = Math.max(OLDEST_YEAR, vehicleYear ?? OLDEST_YEAR);
+  return Array.from({ length: newest - oldest + 1 }, (_, i) => newest - i);
+}
+
+const neverChanges = () => () => {};
+
+/** Seçilebilecek en yeni yıl. Sayfa cache'ten geldiği için hidrasyon önce sunucunun yılıyla
+ *  çizer, hemen ardından tarayıcının yılına geçer. */
+function useNewestYear(renderedYear: number | undefined, initial: Tramer[] | undefined): number {
+  const year = useSyncExternalStore(neverChanges, () => currentYear(), () => renderedYear ?? currentYear());
+  // Linkten gelen kayıtları sunucu süzdü: cihazın saati geri olsa da yılları listede kalır.
+  return Math.max(year, ...(initial ?? []).map((t) => Number(t.date.slice(0, 4))));
 }
 
 function toTramers(rows: Row[], vehicleYear: number | null): Tramer[] {
@@ -61,14 +71,17 @@ export function TramerRows({
   vehicleYear,
   onChange,
   initial,
+  renderedYear,
 }: {
   vehicleYear: number | null;
   onChange: (tramers: Tramer[]) => void;
   initial?: Tramer[];
+  /** Sunucunun bu HTML'i çizdiği yıl; `initial` ile birlikte sunucuda çizilen sayfa vermelidir. */
+  renderedYear?: number;
 }) {
   const [rows, setRows] = useState<Row[]>(() => rowsFromTramers(initial));
   const nextId = useRef(initial?.length ?? 0);
-  const years = selectableYears(vehicleYear);
+  const years = selectableYears(useNewestYear(renderedYear, initial), vehicleYear);
 
   // Satırlar ya da araç yılı değiştikçe geçerli tramer listesini bildir.
   // Araç yılı yükselince ondan eski kalan kayıtlar otomatik düşer.

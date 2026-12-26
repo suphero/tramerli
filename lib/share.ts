@@ -1,6 +1,7 @@
 // t query paramı sözleşmesi (paylaşım linkleri): tek doğruluk kaynağı.
 // Client + server ortak dosya — server-only IMPORT ETME.
 import type { Tramer } from "@/lib/api";
+import { currentYear } from "@/lib/format";
 
 export const MAX_URL_TRAMERS = 10;
 
@@ -32,13 +33,13 @@ export function parseTramerParams(value: string | string[] | undefined | null): 
   return out;
 }
 
-/** Araç yılından önceki ya da bugünden sonraki tramer kayıtlarını eler —
+/** Araç yılından önceki ya da içinde bulunulan yıldan sonraki tramer kayıtlarını eler —
  *  og görseli ve sayfa hidrasyonu aynı kayıt kümesini kullansın diye
  *  (TramerRows.toTramers'ın yıl filtresiyle hizalı). */
 export function clampTramersToVehicleYear(
   tramers: Tramer[],
   vehicleYear: number,
-  maxYear: number = new Date().getFullYear()
+  maxYear: number = currentYear()
 ): Tramer[] {
   return tramers.filter((t) => {
     const y = Number(t.date.slice(0, 4));
