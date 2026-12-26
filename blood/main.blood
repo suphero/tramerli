@@ -1,11 +1,14 @@
 /// JS girişinin (worker/blood.ts) çağırdığı tek işlev; biçim wire.blood'dadır. Durum tutmaz:
-/// sorgu sonuçları geldikçe aynı istekle yeniden çağrılır. Girdi çözülemezse 0 döner.
+/// sorgu sonuçları geldikçe aynı istekle yeniden çağrılır. Girdi ya da sorgu sonuçları
+/// çözülemezse 0 döner.
 @export("handle")
 pub fn handle(input: [u8], mut out: [u8]) -> u32 {
     let .Ok(request) = (try wire.Input.decode(input)) else { return 0 }
-    route(request).write(mut out)
+    let .Ok(reply) = (try route(request)) else { return 0 }
+    reply.write(mut out)
 }
 
-priv fn route(_request: wire.Input) -> wire.Reply {
+priv fn route(request: wire.Input) -> wire.Reply fails { std.json.Bad } {
+    if request.method == "POST" && request.path == "/api/calculate" { return calculate.reply(request)? }
     .Pass
 }

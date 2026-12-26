@@ -21,11 +21,14 @@ pub struct Input {
     priv results: std.json.Cursor
 }
 
+@derive(Eq)
 pub enum Param {
+    /// JS tarafı `JSON.parse` ile okur: 2^53'ten büyük tam sayılar yuvarlanır.
     Int(i64)
     Text(str)
 }
 
+@derive(Eq)
 pub struct Statement {
     pub sql: str
     pub params: Vec<Param>

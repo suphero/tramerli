@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { makeTestD1 } from "../test-support/d1-sqlite.mjs";
-import { createBlood, type BloodInput } from "./blood";
+import { bloodInput, createBlood, type BloodInput } from "./blood";
 
 const compiled = {} as WebAssembly.Module;
 const input: Omit<BloodInput, "results"> = {
@@ -240,6 +240,18 @@ describe("createBlood", () => {
     expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, "no such column: x");
   });
 
+  it.each([
+    // Bu boydaki değerden kurulan düzenli ifade derlenemez.
+    ["çok uzun bağlanan değer", new Error(`D1_TYPE_ERROR: '${"x".repeat(100_000)}'`)],
+    ["metne çevrilemeyen hata", Object.create(null)],
+  ])("neden gizlenemiyorsa sabit bir neden loglar: %s", async (_ad, thrown) => {
+    const failing = { prepare() { throw thrown; } } as unknown as D1Database;
+    const wasm = fakeWasm(() => query({ sql: "SELECT ?", params: ["x".repeat(100_000)] }));
+
+    expect((await createBlood(compiled, instantiateWith(wasm)).run(input, failing))?.status).toBe(503);
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, "neden gizlendi");
+  });
+
   it("6 turdan fazla sorgu isterse null döner ve blood_loop loglar", async () => {
     const batch = vi.spyOn(db, "batch");
     const wasm = fakeWasm(() => query({ sql: "SELECT 1", params: [] }));
@@ -250,29 +262,76 @@ describe("createBlood", () => {
   });
 });
 
-// Kaynaktan eski bir derleme yanıltır: yerelde atlanır, CI'da (`check` önce derler) atlanmaz.
-const wasmFile = "blood/dist/tramerli.wasm";
-const builtAt = existsSync(wasmFile) ? statSync(wasmFile).mtimeMs : 0;
-const isFresh = readdirSync("blood")
-  .filter((name) => name.endsWith(".blood"))
-  .every((name) => statSync(`blood/${name}`).mtimeMs <= builtAt);
+describe("bloodInput", () => {
+  const LIMIT = 65536;
+  const url = "https://tramerli.com/api/calculate?a=1&t=x%3A1&t=";
+  const post = (body: BodyInit, headers?: HeadersInit) => new Request(url, { method: "POST", body, headers, duplex: "half" } as RequestInit);
+  const bodyOf = async (req: Request) => (await bloodInput(req, input.assets, input.now_ms)).body;
 
-describe.skipIf(!isFresh && !process.env.CI)("gerçek WASM (npm run build:blood)", () => {
-  const load = () => {
-    let instance: WebAssembly.Instance | undefined;
-    const instantiate = vi.fn((module: WebAssembly.Module) => (instance = new WebAssembly.Instance(module, {})));
-    const blood = createBlood(new WebAssembly.Module(readFileSync(wasmFile)), instantiate);
-    const memoryBytes = () => (instance?.exports.memory as WebAssembly.Memory).buffer.byteLength;
-    return { blood, instantiate, memoryBytes };
+  /** Her okumada 16 KB veren, sonsuz bir gövde. */
+  const endless = () => {
+    const pull = vi.fn((controller: ReadableStreamDefaultController) => controller.enqueue(new Uint8Array(16384).fill(120)));
+    return { pull, stream: new ReadableStream({ pull }, { highWaterMark: 0 }) };
   };
 
+  it("isteği Blood girdisine çevirir", async () => {
+    expect(await bloodInput(post("{}"), input.assets, input.now_ms)).toEqual({
+      method: "POST", path: "/api/calculate", query: [["a", "1"], ["t", "x:1"], ["t", ""]], body: "{}",
+      now_ms: input.now_ms, assets: input.assets,
+    });
+    expect(await bodyOf(new Request(url))).toBe("");
+  });
+
+  it("content-length sınırı aşıyorsa gövdeyi okumaz", async () => {
+    const { pull, stream } = endless();
+    expect(await bodyOf(post(stream, { "content-length": String(LIMIT + 1) }))).toBe("");
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "10"])("content-length %s iken de sınırdan fazlasını okumaz", async (length) => {
+    const { pull, stream } = endless();
+    expect(await bodyOf(post(stream, length ? { "content-length": length } : {}))).toBe("");
+    expect(pull.mock.calls.length).toBeLessThanOrEqual(LIMIT / 16384 + 2);
+  });
+
+  it("sınır bayt sayar: tam sınır geçer, bir fazlası geçmez", async () => {
+    const full = "ş".repeat(LIMIT / 2);
+    expect(await bodyOf(post(full))).toBe(full);
+    expect(await bodyOf(post(`${full}x`))).toBe("");
+  });
+
+  it("parçalar arasında bölünen karakteri bozmaz", async () => {
+    const bytes = new TextEncoder().encode("Citroën ₺");
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(new Uint8Array([byte]));
+        controller.close();
+      },
+    });
+    expect(await bodyOf(post(stream))).toBe("Citroën ₺");
+  });
+
+  it("yarıda kopan gövde boş sayılır", async () => {
+    const stream = new ReadableStream({ pull: (controller) => controller.error(new Error("koptu")) });
+    expect(await bodyOf(post(stream))).toBe("");
+  });
+
+  it("klonun büyük gövdesi reddedilince asıl istek hâlâ okunur", async () => {
+    const big = "x".repeat(LIMIT * 4);
+    const req = post(big);
+    expect(await bodyOf(req.clone() as Request)).toBe("");
+    expect(await req.text()).toBe(big);
+  });
+});
+
+describe.skipIf(skipRealWasm)("gerçek WASM (npm run build:blood)", () => {
   it("bilinmeyen yol için null döner", async () => {
-    expect(await load().blood.run({ ...input, path: "/yok" }, db)).toBeNull();
+    expect(await loadBlood().blood.run({ ...input, path: "/yok" }, db)).toBeNull();
     expect(error).not.toHaveBeenCalled();
   });
 
   it("çok sayıda çağrıda bellek büyümez", async () => {
-    const { blood, instantiate, memoryBytes } = load();
+    const { blood, instantiate, memoryBytes } = loadBlood();
     const run = (i: number) => blood.run({ ...input, body: "ğ".repeat((i % 50) * 1000) }, db);
 
     for (let i = 0; i < 50; i++) await run(i);

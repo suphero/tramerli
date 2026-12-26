@@ -30,8 +30,43 @@ type Exports = {
 };
 
 const MAX_QUERY_ROUNDS = 6;
+const MAX_BODY_BYTES = 65536;
 const INITIAL_OUTPUT_BYTES = 256 * 1024;
 const ALIGN = 16;
+
+/**
+ * İsteği `run`'ın girdisine çevirir. Sınırı aşan ya da yarıda kopan gövde boş metin olur: gövde
+ * bekleyen route onu bozuk gövde gibi reddeder, ötekiler etkilenmez.
+ */
+export async function bloodInput(
+  req: Request, assets: BloodInput["assets"], now_ms: number,
+): Promise<Omit<BloodInput, "results">> {
+  const url = new URL(req.url);
+  const body = await readBody(req).catch(() => "");
+  return { method: req.method, path: url.pathname, query: [...url.searchParams], body, now_ms, assets };
+}
+
+/** Gövde MAX_BODY_BYTES'tan büyükse boş metin; fazlası okunmaz. */
+async function readBody(req: Request): Promise<string> {
+  if (Number.parseInt(req.headers.get("content-length") ?? "", 10) > MAX_BODY_BYTES) return "";
+  if (!req.body) return "";
+
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0; // Başlık eksik ya da yanlış olabilir; gerçekten okunan baytlar da sayılır.
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      // Beklenmez: klonlanmış gövdede iptal, öteki kopya da bitene kadar tamamlanmaz.
+      reader.cancel().catch(() => {});
+      return "";
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 
 const instantiateModule = (module: WebAssembly.Module) => new WebAssembly.Instance(module, {});
 
@@ -69,7 +104,7 @@ export function createBlood(module: WebAssembly.Module, instantiate = instantiat
         } catch (error) {
           // Neden yalnızca burada bilinir: track-db.ts hatanın olduğunu işaretler, ne olduğunu değil.
           const values = [...reply.statements.flatMap(({ params }) => params), ...input.query.map(([, value]) => value), input.body];
-          console.error("blood_d1", input.path, redact(error instanceof Error ? error.message : String(error), values));
+          console.error("blood_d1", input.path, reason(error, values));
           return unavailable();
         }
       }
@@ -133,7 +168,19 @@ function parseReply(bytes: Uint8Array<ArrayBuffer>): Reply {
   return { kind: "response", response: new Response(body.length ? body : null, header) };
 }
 
-/** D1 iletileri bağlanan değeri içerebilir (D1_TYPE_ERROR); istek verisi günlüğe yazılmaz. */
+/** Hatanın günlüğe yazılacak nedeni. Hiç fırlatmaz: gizlenemeyen ileti yazılmaz. */
+function reason(error: unknown, values: (string | number)[]): string {
+  try {
+    return redact(error instanceof Error ? error.message : String(error), values);
+  } catch {
+    return "neden gizlendi";
+  }
+}
+
+/**
+ * D1 iletileri bağlanan değeri içerebilir (D1_TYPE_ERROR); istek verisi günlüğe yazılmaz.
+ * On binlerce karakterlik bir değerden kurulan düzenli ifade derlenemez ve fırlatır.
+ */
 function redact(message: string, values: (string | number)[]): string {
   const patterns = values
     .map(String)

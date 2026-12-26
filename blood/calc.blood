@@ -26,7 +26,7 @@ pub struct Month {
     pub valid_to: str
 }
 
-@derive(Eq)
+@derive(Eq, std.Json)
 pub struct MonthValue {
     pub period: str
     pub tramersiz: i64

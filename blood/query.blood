@@ -1,0 +1,67 @@
+namespace query
+
+// D1 sorguları ve satırları. SQL, lib/db.ts'tekiyle aynıdır; tek fark, ayrı bir turda okunan son
+// dönemin burada alt sorgu olmasıdır. Eşitliği query_golden_tests.blood denetler.
+
+/// `current_price` ve `price_history` satırı.
+@derive(std.Json)
+pub struct MonthPrice {
+    pub price: i64
+    @std.Json(rename: "validFrom") pub valid_from: str
+    @std.Json(rename: "validTo") pub valid_to: str
+}
+
+/// `price_at` ve `earliest_price` satırı.
+@derive(Copy, std.Json)
+pub struct Price {
+    pub price: i64
+}
+
+/// Tamamlanmış son ay. Ingest `source_files` kaydını ayın bütün fiyatlarından sonra yazar;
+/// yalnızca fiyat tablosuna bakmak yazım sürerken yarım ayı döndürür.
+const LATEST_PERIOD: str = "(SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices)))"
+
+pub fn brands(year: i64) -> wire.Statement {
+    ints("SELECT b.code, b.name FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = $LATEST_PERIOD AND ip.year = ? AND ip.brand_code = b.code) ORDER BY b.name", [year])
+}
+
+pub fn models(year: i64, brand: i64) -> wire.Statement {
+    ints("SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name", [year, brand])
+}
+
+pub fn current_price(brand: i64, model: i64, year: i64) -> wire.Statement {
+    ints("SELECT price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period DESC LIMIT 1", [brand, model, year])
+}
+
+pub fn model_years(brand: i64, model: i64) -> wire.Statement {
+    ints("SELECT DISTINCT year FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND period = $LATEST_PERIOD ORDER BY year", [brand, model])
+}
+
+pub fn price_history(brand: i64, model: i64, year: i64) -> wire.Statement {
+    ints("SELECT valid_from AS period, price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period ASC", [brand, model, year])
+}
+
+pub fn prices_by_year(brand: i64, model: i64) -> wire.Statement {
+    ints("SELECT year, price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND period = $LATEST_PERIOD ORDER BY year ASC", [brand, model])
+}
+
+pub fn fx() -> wire.Statement {
+    ints("SELECT period, usd FROM fx_index ORDER BY period ASC", [])
+}
+
+/// Aracın `date` tarihinde geçerli olan fiyatı.
+pub fn price_at(brand: i64, model: i64, year: i64, date: str) -> wire.Statement {
+    wire.Statement {
+        sql: "SELECT price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? AND valid_from <= ? AND valid_to > ? ORDER BY valid_from DESC LIMIT 1"
+        params: [.Int(brand), .Int(model), .Int(year), .Text(date.clone()), .Text(date.clone())]
+    }
+}
+
+pub fn earliest_price(brand: i64, model: i64, year: i64) -> wire.Statement {
+    ints("SELECT price FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period ASC LIMIT 1", [brand, model, year])
+}
+
+/// Bütün parametreleri tam sayı olan sorgu.
+priv fn ints(sql: str, params: Vec<i64>) -> wire.Statement {
+    wire.Statement { sql: sql.clone(), params: [wire.Param.Int(param) for param in params] }
+}

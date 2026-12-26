@@ -1,0 +1,155 @@
+namespace calculate
+
+// Tramer hesabı ve onu sunan POST /api/calculate. Karşılığı: lib/catalog-service.ts#runCalculate
+// ve app/api/calculate/route.ts. Eşitliği worker/calculate.parity.test.ts denetler.
+
+const MAX_TRAMERS: u64 = 50
+
+/// JS'in tam gösterebildiği en büyük tam sayı (2^53 - 1).
+const MAX_SAFE_INTEGER: f64 = 9007199254740991.0
+
+/// Kullanıcının girdiği bir tramer kaydı; `date` geçerli bir `YYYY-MM-DD` olmalıdır.
+pub struct TramerInput {
+    pub date: str
+    pub amount: f64
+}
+
+/// API yanıtı; alan adları lib/catalog-service.ts'teki `CalcOut` ile aynıdır.
+@derive(std.Json)
+pub struct Valuation {
+    pub current_price: i64
+    pub total_ratio: f64
+    pub current_tramer: i64
+    pub value_with_tramer: i64
+    pub price_valid_from: str
+    pub price_valid_to: str
+    pub warnings: Vec<str>
+    pub monthly: Vec<calc.MonthValue>
+}
+
+pub enum Step {
+    /// Önce bu sorguların sonuçları gerekli.
+    More(Vec<wire.Statement>)
+    /// `None`: aracın hiç fiyatı yok.
+    Done(Option<Valuation>)
+}
+
+/// Yolu ve metodu çağıran denetler.
+pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
+    let .Some(request) = Request.parse(input.body) else { return error(400, "invalid body") }
+    if request.tramers.len() > MAX_TRAMERS { return error(400, "too many tramer records") }
+    match finish(input, 0, request.brand, request.model, request.year, request.tramers)? {
+        .More(statements) => .Query(statements)
+        .Done(.Some(valuation)) => json(200, std.json.encode(valuation))
+        .Done(.None) => error(404, "no current price for this vehicle")
+    }
+}
+
+/// `finish`'in ilk turda istediği sorgular: güncel fiyat, geçmiş ve her kaydın tarihindeki fiyat.
+pub fn needs(brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Vec<wire.Statement> {
+    let out = [query.current_price(brand, model, year), query.price_history(brand, model, year)]
+    for tramer in tramers { out.push(query.price_at(brand, model, year, tramer.date)) }
+    out
+}
+
+/// `needs`'in ilk sonucu `at` sırasındaysa değerlemeyi kurar. Bir kaydın tarihinde fiyat yoksa en
+/// eski fiyatı ister ve sonucunu `needs` sonuçlarının hemen ardında arar; başka sorgularla aynı
+/// turda istenecekse `needs` o turun sonunda olmalıdır.
+pub fn finish(input: wire.Input, at: u64, brand: i64, model: i64, year: i64, tramers: Vec<TramerInput>) -> Step fails { std.json.Bad } {
+    let prices_at = at + 2
+    let earliest_at = prices_at + tramers.len()
+    if input.rows(earliest_at - 1).is_none() { return .More(needs(brand, model, year, tramers)) }
+
+    let .Some(current) = rows<query.MonthPrice>(input, at)?.get_cloned(0) else { return .Done(.None) }
+    let history = rows<query.MonthPrice>(input, at + 1)?
+
+    let warnings: Vec<str> = []
+    let priced: Vec<calc.Priced> = []
+    for i in 0..tramers.len() {
+        let date = tramers[i].date.clone()
+        let price = rows<query.Price>(input, prices_at + i)?.get_cloned(0)
+        if price.is_none() {
+            if input.rows(earliest_at).is_none() { return .More([query.earliest_price(brand, model, year)]) }
+            price = rows<query.Price>(input, earliest_at)?.get_cloned(0)
+            if price.is_some() { warnings.push("tramer date $date precedes available data; used earliest known price") }
+        }
+        let price_at_date = if price is .Some(row) { row.price } else { 0 }
+        priced.push(calc.Priced { date, price_at_date, amount: tramers[i].amount })
+    }
+
+    let outcome = calc.run(current.price, priced)
+    for warning in outcome.warnings { warnings.push(warning.clone()) }
+    let months = [calc.Month { period: m.valid_from.clone(), price: m.price, valid_to: m.valid_to.clone() } for m in history]
+    .Done(.Some(Valuation {
+        current_price: outcome.current_price
+        total_ratio: outcome.total_ratio
+        current_tramer: outcome.current_tramer
+        value_with_tramer: outcome.value_with_tramer
+        price_valid_from: current.valid_from.clone()
+        price_valid_to: current.valid_to.clone()
+        warnings
+        monthly: calc.series(months, priced)
+    }))
+}
+
+/// `i`. sorgunun satırları; sorgu çalışmış olmalıdır.
+priv fn rows<T: std.Json>(input: wire.Input, i: u64) -> Vec<T> fails { std.json.Bad } {
+    let .Some(cursor) = input.rows(i) else { return [] }
+    cursor.decode<Vec<T>>()?
+}
+
+struct Request {
+    brand: i64
+    model: i64
+    year: i64
+    tramers: Vec<TramerInput>
+}
+
+/// Gövde geçersizse `None`. Kayıt sayısını denetlemez.
+priv fn Request.parse(body: str) -> Option<Request> {
+    let .Ok(doc) = (try std.json.Doc.parse(body)) else { return .None }
+    let root = doc.root()
+    let .Some(brand) = integer(root, "brand_code") else { return .None }
+    let .Some(model) = integer(root, "model_code") else { return .None }
+    let .Some(year) = integer(root, "year") else { return .None }
+    let .Some(tramers) = tramer_list(root) else { return .None }
+    .Some(Request { brand, model, year, tramers })
+}
+
+/// Alan yoksa ya da `null` ise boş liste.
+priv fn tramer_list(root: std.json.DocNode) -> Option<Vec<TramerInput>> {
+    let out: Vec<TramerInput> = []
+    let .Some(list) = root.get("tramers") else { return .Some(out) }
+    if list.is_null() { return .Some(out) }
+    if !list.is_array() { return .None }
+    let items = list.elems()
+    while items.next(list) is .Some(item) {
+        let .Some(date_node) = item.get("date") else { return .None }
+        let .Some(date) = date_node.as_str() else { return .None }
+        let .Some(amount_node) = item.get("amount") else { return .None }
+        // Sonsuza taşan sayıda da `None` döner.
+        let .Some(amount) = amount_node.as_f64() else { return .None }
+        if !tramer.is_iso_date(date) || amount < 0.0 { return .None }
+        out.push(TramerInput { date, amount })
+    }
+    .Some(out)
+}
+
+/// JS `Number.isInteger` gibi: `2020.0` da tam sayıdır. Güvenli aralığı aşan değer sınıra çekilir;
+/// böyle bir kod hiçbir satırla eşleşmez.
+priv fn integer(root: std.json.DocNode, key: str) -> Option<i64> {
+    let .Some(node) = root.get(key) else { return .None }
+    let .Some(value) = node.as_f64() else { return .None }
+    if value.floor() != value { return .None }
+    .Some(value.clamp(-MAX_SAFE_INTEGER, MAX_SAFE_INTEGER).to_i64())
+}
+
+priv fn error(status: u16, message: str) -> wire.Reply {
+    json(status, "{\"error\":\"$message\"}")
+}
+
+priv fn json(status: u16, text: str) -> wire.Reply {
+    let body = std.bytes.Bytes.new()
+    body.push_str(text)
+    .Page(wire.Response { status, headers: [("Content-Type", "application/json")], body })
+}
