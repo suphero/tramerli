@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHandler, type Fetcher } from "./handler";
 
 const env = {} as Env;
@@ -11,6 +11,8 @@ const stored = (seconds: number) => `max-age=${seconds}, stale-if-error=0`;
 
 /** Her çağrıda aynı içerikle yeni yanıt dönen Next taklidi. */
 const nextWith = (init?: ResponseInit) => vi.fn<Fetcher>(async () => new Response("next", init));
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("createHandler", () => {
   it("Next yanıtına politikayı uygular", async () => {
@@ -114,5 +116,65 @@ describe("createHandler", () => {
     expect(new TextDecoder().decode((await reader.read()).value)).toBe("ilk");
     stream.close();
     expect((await reader.read()).done).toBe(true);
+  });
+});
+
+describe("createHandler, D1 hatası", () => {
+  const statement = (sql: string) => ({
+    all: async () => {
+      if (sql === "bad") throw new Error("D1_ERROR");
+      return { results: [] };
+    },
+  });
+  const dbEnv = { DB: { prepare: statement } } as unknown as Env;
+
+  /** Sayfaların yaptığı gibi hatayı yutar ve eksik veriyle yanıt döner. */
+  const page = (sqlFor: (path: string) => string, status = 200): Fetcher => async (req, { DB }) => {
+    await DB.prepare(sqlFor(new URL(req.url).pathname)).all().catch(() => null);
+    return new Response("sayfa", { status });
+  };
+
+  it.each([200, 404])("sayfa hatayı yutup %i dönse de saklanmaz", async (status) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await createHandler({ next: page(() => "bad", status), blood: null })(get("/bul"), dbEnv, ctx);
+
+    expect(res?.status).toBe(status);
+    expect(cdn(res)).toBe("no-store");
+    expect(warn).toHaveBeenCalledExactlyOnceWith("d1_failed", "/bul");
+  });
+
+  it("hata yoksa saklanır", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await createHandler({ next: page(() => "ok"), blood: null })(get("/bul"), dbEnv, ctx);
+
+    expect(cdn(res)).toBe(stored(10800));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("bir isteğin hatası paralel isteği etkilemez", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handler = createHandler({ next: page((path) => (path === "/bul" ? "bad" : "ok")), blood: null });
+    const [bad, ok] = await Promise.all([handler(get("/bul"), dbEnv, ctx), handler(get("/"), dbEnv, ctx)]);
+
+    expect(cdn(bad)).toBe("no-store");
+    expect(cdn(ok)).toBe(stored(10800));
+  });
+
+  it("blood ve Next aynı izlenen DB'yi görür", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const seen: unknown[] = [];
+    const blood: Fetcher = async (_req, { DB }) => {
+      seen.push(DB);
+      await DB.prepare("bad").all().catch(() => null);
+      return null;
+    };
+    const next: Fetcher = async (_req, { DB }) => {
+      seen.push(DB);
+      return new Response("next");
+    };
+    const res = await createHandler({ next, blood })(get("/"), dbEnv, ctx);
+
+    expect(seen[0]).toBe(seen[1]);
+    expect(cdn(res)).toBe("no-store");
   });
 });

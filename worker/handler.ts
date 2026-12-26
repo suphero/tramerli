@@ -1,22 +1,32 @@
 import { edgeSeconds, withCachePolicy, type Source } from "./cache-policy";
+import { trackDb } from "./track-db";
 
 /** null: bu isteği almıyorum. */
 export type Fetcher = (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response | null>;
 
 /** İsteği önce Blood'a, o almazsa Next'e verir; çıkan yanıta cache politikasını yazar. */
 export function createHandler({ next, blood }: { next: Fetcher; blood: Fetcher | null }): Fetcher {
-  return async (req, env, ctx) => {
+  return async (req, originalEnv, ctx) => {
+    const { env, failed } = trackDb(originalEnv);
+
     // Klon: Blood gövdeyi okuyup null dönerse Next aynı gövdeyi yine okuyabilmeli.
     const fromBlood = blood ? await blood(req.clone() as Request, env, ctx) : null;
-    if (fromBlood) return applyPolicy(req, fromBlood, "blood");
+    if (fromBlood) return applyPolicy(req, fromBlood, "blood", failed());
 
     const fromNext = await next(req, env, ctx);
-    return fromNext && applyPolicy(req, fromNext, "next");
+    return fromNext && applyPolicy(req, fromNext, "next", failed());
   };
 }
 
-function applyPolicy(req: Request, res: Response, source: Source): Response {
-  const seconds = isShareable(req, res) ? edgeSeconds(req.method, new URL(req.url), res.status, source) : 0;
+// Karar başlıklar hazır olunca verilir; gövde akarken oluşan D1 hatası görülmez. Bu,
+// app/ altında loading.tsx ya da Suspense olmadığı için yeterli: Next yanıtı ancak
+// sayfanın veri okumaları bitince döner. generateMetadata ayrı akabilir, ama yalnızca
+// sayfanın da beklediği okumaları yapar. Bunlar değişirse bu karar da değişmeli.
+function applyPolicy(req: Request, res: Response, source: Source, d1Failed: boolean): Response {
+  const url = new URL(req.url);
+  if (d1Failed) console.warn("d1_failed", url.pathname);
+
+  const seconds = !d1Failed && isShareable(req, res) ? edgeSeconds(req.method, url, res.status, source) : 0;
   const out = withCachePolicy(res, seconds);
   if (seconds > 0 && source === "next") varyOnRsc(out.headers);
   return out;
