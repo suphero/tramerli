@@ -200,18 +200,44 @@ describe("createBlood", () => {
   });
 
   it.each([
-    ["batch reddederse", { sql: "SELECT * FROM yok", params: [] }, db],
-    ["prepare fırlatırsa", { sql: "SELECT 1", params: [] }, { prepare() { throw new TypeError("D1_ERROR"); } } as unknown as D1Database],
-  ])("D1 hatasında 503 ve no-store döner: %s", async (_ad, statement, failing) => {
-    const wasm = fakeWasm(() => query(statement));
+    ["batch reddederse", "SELECT x FROM brands", db, "no such column: x"],
+    ["prepare fırlatırsa", "SELECT 1", { prepare() { throw new TypeError("D1_ERROR"); } } as unknown as D1Database, "D1_ERROR"],
+    ["DB binding'i yoksa", "SELECT 1", undefined as unknown as D1Database, "DB binding'i yok"],
+  ])("D1 hatasında 503 ve no-store döner, nedeni loglar: %s", async (_ad, sql, failing, reason) => {
+    const wasm = fakeWasm(() => query({ sql, params: [] }));
     const res = await createBlood(compiled, instantiateWith(wasm)).run(input, failing);
 
     expect(res?.status).toBe(503);
     expect(res?.headers.get("Cache-Control")).toBe("no-store");
     expect(res?.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
     expect(await res?.text()).toMatch(/tekrar deneyin/);
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, reason);
     expect(wasm.exports.handle).toHaveBeenCalledOnce();
     expect(wasm.live.size).toBe(1);
+  });
+
+  it.each([
+    // D1 istemcisinin tip hatası bağlanan değeri iletiye koyar.
+    ["D1_TYPE_ERROR: Type 'object' not supported for value 'Şahin (S)'", "D1_TYPE_ERROR: Type 'object' not supported for value '[değer]'"],
+    ["D1_ERROR: Şahin: no such column: price1", "D1_ERROR: [değer]: no such column: price1"],
+    ["D1_ERROR: 1 near gizli, gizli gövde", "D1_ERROR: [değer] near [değer], [değer]"],
+  ])("D1 hatasının nedeni istek verisi olmadan loglanır: %s", async (message, logged) => {
+    const failing = {
+      prepare: () => ({ bind: () => ({}) }),
+      batch: async () => { throw new Error(message); },
+    } as unknown as D1Database;
+    const wasm = fakeWasm(() => query({ sql: "SELECT ?, ?", params: ["Şahin", 1] }, { sql: "SELECT ?, ?", params: ["Şahin (S)", ""] }));
+
+    expect((await createBlood(compiled, instantiateWith(wasm)).run(input, failing))?.status).toBe(503);
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, logged);
+  });
+
+  it("çok büyük gövdede de D1 hatası 503 döner", async () => {
+    const big = { ...input, body: "x".repeat(20_000_000) };
+    const wasm = fakeWasm(() => query({ sql: "SELECT x FROM brands", params: [] }));
+
+    expect((await createBlood(compiled, instantiateWith(wasm)).run(big, db))?.status).toBe(503);
+    expect(error).toHaveBeenCalledExactlyOnceWith("blood_d1", input.path, "no such column: x");
   });
 
   it("6 turdan fazla sorgu isterse null döner ve blood_loop loglar", async () => {

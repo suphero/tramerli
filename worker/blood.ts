@@ -63,10 +63,14 @@ export function createBlood(module: WebAssembly.Module, instantiate = instantiat
         }
 
         try {
+          if (!db) throw new Error("DB binding'i yok");
           const statements = reply.statements.map(({ sql, params }) => db.prepare(sql).bind(...params));
           results.push(...(await db.batch<Row>(statements)).map((result) => result.results));
-        } catch {
-          return unavailable(); // Hatayı izlenen DB binding'i (track-db.ts) kaydeder.
+        } catch (error) {
+          // Neden yalnızca burada bilinir: track-db.ts hatanın olduğunu işaretler, ne olduğunu değil.
+          const values = [...reply.statements.flatMap(({ params }) => params), ...input.query.map(([, value]) => value), input.body];
+          console.error("blood_d1", input.path, redact(error instanceof Error ? error.message : String(error), values));
+          return unavailable();
         }
       }
     },
@@ -127,6 +131,21 @@ function parseReply(bytes: Uint8Array<ArrayBuffer>): Reply {
   const body = bytes.subarray(bodyAt);
   // 304 gibi durum kodları boş da olsa gövde kabul etmez.
   return { kind: "response", response: new Response(body.length ? body : null, header) };
+}
+
+/** D1 iletileri bağlanan değeri içerebilir (D1_TYPE_ERROR); istek verisi günlüğe yazılmaz. */
+function redact(message: string, values: (string | number)[]): string {
+  const patterns = values
+    .map(String)
+    .filter((value) => value !== "" && message.includes(value)) // Büyük gövde düzenli ifadeye girmesin.
+    .sort((a, b) => b.length - a.length) // Bir değer başka birinin parçasıysa uzun olan önce eşleşir.
+    .map((value) => {
+      // "1" değeri "price1" adını bozmasın: sözcük karakterleri yalnızca bütün sözcük olarak eşleşir.
+      const before = /^[\p{L}\p{N}_]/u.test(value) ? "(?<![\\p{L}\\p{N}_])" : "";
+      const after = /[\p{L}\p{N}_]$/u.test(value) ? "(?![\\p{L}\\p{N}_])" : "";
+      return before + value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") + after;
+    });
+  return patterns.length ? message.replace(new RegExp(patterns.join("|"), "gu"), "[değer]") : message;
 }
 
 function unavailable(): Response {

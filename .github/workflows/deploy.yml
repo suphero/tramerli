@@ -30,10 +30,12 @@ jobs:
         run: npm ci
 
       # Blood WASM'ı hem kalite kapısında hem build'de derlenir. Sürüm blood/package.blood
-      # içindeki `toolchain` ile aynı olmalı; SHA-256 tutmazsa adım düşer.
+      # içindeki `toolchain` ile aynı olmalı. BLOOD_SHA256 o sürümün linux-x86_64 arşivinin
+      # özetidir: ikisi birlikte değişir. Özet tutmazsa adım düşer.
       - name: Install Blood toolchain
         env:
           BLOOD_VERSION: 0.0.23
+          BLOOD_SHA256: 22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang lld
@@ -41,11 +43,9 @@ jobs:
           wasm-ld --version
 
           archive="blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
-          base="https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION"
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 -O "$base/$archive"
-          curl -fsSL --retry 3 -O "$base/SHA256SUMS.txt"
-          grep "  $archive\$" SHA256SUMS.txt | sha256sum -c -
+          curl -fsSL --retry 3 -O "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/$archive"
+          echo "$BLOOD_SHA256  $archive" | sha256sum -c -
           mkdir blood
           tar -xzf "$archive" -C blood
           echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
