@@ -39,10 +39,11 @@ npm run build    # Blood WASM, Next, OpenNext, islands
 
 ## Blood routes
 
-The Worker can answer two routes from the Blood WASM module instead of Next. The variable `BLOOD_ROUTES`
+The Worker can answer three routes from the Blood WASM module instead of Next. The variable `BLOOD_ROUTES`
 in `wrangler.jsonc` lists them, comma-separated:
 
 - `leaf` — the vehicle page, `/hesapla/[year]/[brand]/[model]`
+- `brand` — the brand page, `/hesapla/[year]/[brand]`; so far only on in `wrangler.preview.jsonc`
 - `calculate` — `POST /api/calculate`
 
 Empty means Next answers everything.
@@ -57,8 +58,8 @@ To roll back:
 2. Empty `BLOOD_ROUTES` in `wrangler.jsonc` and push to `main`. The rollback does not change the repo, so
    without this step the next push switches Blood on again. This deploy does need the Blood toolchain.
 
-Both routes also exist in React/TypeScript. A change to the vehicle page, the header, the footer or the
-calculation must be made in `blood/` too; `npm run check` fails if one side is forgotten.
+These routes also exist in React/TypeScript. A change to the vehicle page, the brand page, the header, the
+footer or the calculation must be made in `blood/` too; `npm run check` fails if one side is forgotten.
 
 ## Caching
 
@@ -78,5 +79,5 @@ and drawn from the query cache, so they can lag up to 9 hours.
 - `lib/api.ts` — same-origin `/api` client; `lib/catalog.ts` — server-side D1 client;
   `lib/format.ts` — tr-TR currency/percent
 - `worker/` — Worker entry: chooses Blood or Next, sets the cache headers
-- `blood/` — vehicle page and `/api/calculate` in Blood, compiled to WASM
-- `islands/` — mounts the React calculator on Blood pages
+- `blood/` — vehicle page, brand page and `/api/calculate` in Blood, compiled to WASM
+- `islands/` — mounts the React calculator and the depreciation chart on Blood pages

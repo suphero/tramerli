@@ -9,6 +9,7 @@ const env = envWith("leaf,calculate");
 const ctx = {} as ExecutionContext;
 
 const LEAF = "/hesapla/2020/bmw/520i";
+const BRAND = "/hesapla/2020/bmw";
 const CALCULATE = "/api/calculate";
 const get = (path: string, init?: RequestInit) => new Request(new URL(path, "https://tramerli.com"), init);
 const cdn = (res: Response | null) => res?.headers.get("Cloudflare-CDN-Cache-Control");
@@ -155,31 +156,36 @@ describe("createHandler, BLOOD_ROUTES", () => {
   };
 
   it.each([
-    // [BLOOD_ROUTES, araç sayfası, hesaplama API'si]
-    ["", "next", "next"],
-    [undefined, "next", "next"],
-    ["leaf", "blood", "next"],
-    ["calculate", "next", "blood"],
-    ["leaf,calculate", "blood", "blood"],
-    ["  leaf ,\tcalculate ", "blood", "blood"],
-    ["hub, leaf,,toString", "blood", "next"],
-    ["Leaf", "next", "next"],
-  ])("%j: araç sayfası %s, hesaplama %s", async (routes, leaf, calculate) => {
+    // [BLOOD_ROUTES, araç sayfası, marka sayfası, hesaplama API'si]
+    ["", "next", "next", "next"],
+    [undefined, "next", "next", "next"],
+    ["leaf", "blood", "next", "next"],
+    ["brand", "next", "blood", "next"],
+    ["calculate", "next", "next", "blood"],
+    ["leaf,calculate", "blood", "next", "blood"],
+    ["leaf,calculate,brand", "blood", "blood", "blood"],
+    ["  leaf ,\tcalculate ", "blood", "next", "blood"],
+    ["hub, leaf,,toString", "blood", "next", "next"],
+    ["Leaf", "next", "next", "next"],
+  ])("%j: araç sayfası %s, marka sayfası %s, hesaplama %s", async (routes, leaf, brand, calculate) => {
     expect(await answeredBy(get(LEAF), routes)).toBe(leaf);
     expect(await answeredBy(get(LEAF, { method: "HEAD" }), routes)).toBe(leaf);
+    expect(await answeredBy(get(`${BRAND}?sayfa=2`), routes)).toBe(brand);
+    expect(await answeredBy(get(BRAND, { method: "HEAD" }), routes)).toBe(brand);
     expect(await answeredBy(post(), routes)).toBe(calculate);
   });
 
   it.each([
     ["GET", "/"],
-    ["GET", "/hesapla/2020/bmw"],
+    ["GET", "/hesapla/2020"],
+    ["POST", BRAND],
     ["GET", "/hesapla/2020/bmw/520i/x"],
     ["GET", "/hesapla/sitemap/2020.xml"],
     ["POST", LEAF],
     ["GET", CALCULATE],
     ["GET", "/api/years"],
   ])("bütün route'lar açıkken de %s %s Blood'a sorulmaz", async (method, path) => {
-    expect(await answeredBy(get(path, { method }), "leaf,calculate")).toBe("next");
+    expect(await answeredBy(get(path, { method }), "leaf,calculate,brand")).toBe("next");
   });
 
   it("her istekte yeniden okunur", async () => {

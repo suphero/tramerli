@@ -1,0 +1,332 @@
+namespace hub
+
+// Marka sayfası: /hesapla/{yıl}/{marka}, `?sayfa=N`. Karşılığı: app/hesapla/[year]/[brand]/page.tsx.
+// Eşitliği worker/hub.parity.test.tsx denetler.
+
+/// Bir sayfada listelenen en çok model.
+const PAGE_SIZE: u64 = 200
+
+const CHART_LABEL: str = "Markanın yıllara göre medyan değeri"
+const CHART_NOTE: str = "Model karması yıldan yıla değişir; medyan gösterge niteliğindedir."
+
+/// Yılın son dönemde fiyatı olan bir modeli.
+@derive(std.Json)
+struct Model {
+    code: i64
+    name: str
+    price: i64
+}
+
+struct Page {
+    year: i64
+    brand: slug.Slugged
+    /// Ada göre; boş olamaz.
+    models: Vec<Model>
+    /// Model koduna göre.
+    slugs: Map<i64, str>
+    /// `models`'in fiyat döneminin ilk günü.
+    valid_from: str
+    /// 1'den başlar.
+    number: u64
+    count: u64
+    /// Markanın bütün model yılları, küçükten büyüğe.
+    medians: Vec<Median>
+}
+
+/// Bir model yılındaki fiyatların ortancası; çift sayıda fiyatta buçuklu olabilir.
+@derive(Copy, std.Json)
+struct Median {
+    year: i64
+    price: f64
+}
+
+/// components/DepreciationChart.tsx'in props'u.
+@derive(std.Json)
+struct Chart {
+    series: Vec<Median>
+    label: str
+    note: str
+}
+
+/// Ardışık model yılları arasındaki farkların ortalaması; eski yılın fiyatı düşükse eksidir.
+@derive(Copy)
+struct Drop {
+    amount: f64
+    ratio: f64
+}
+
+pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
+    let path = hesapla.route(input)
+    if path.len() != 2 { return .Pass }
+    let .Some(number) = page_number(input) else { return .Pass }
+    let year = std.num.parse_i64(path[0]) ?? 0 // Dört rakam her zaman okunur.
+    let year_path = "/hesapla/${path[0]}"
+
+    if input.rows(0).is_none() { return .Query([query.brands(year)]) }
+    let brands = slug.assign(input.records<slug.Item>(0)?)
+    let .Some(brand) = brands.find({ b => b.slug == path[1] }) else { return hesapla.redirect(year_path) }
+
+    let .Some(prices) = input.rows(3) else {
+        return .Query([query.models(year, brand.code), query.priced_models(year, brand.code), query.brand_prices(brand.code)])
+    }
+    // Slug, yılın bütün modelleri arasında benzersizdir; fiyatsızlar listeye girmez ama slug'ı etkiler.
+    let slugs: Map<i64, str> = Map.new()
+    for model in slug.assign(input.records<slug.Item>(1)?) { slugs.insert(model.code, model.slug.clone()) }
+    let models = input.records<Model>(2)?
+    models.retain { model => slugs.contains(model.code) }
+    if models.is_empty() { return hesapla.redirect(year_path) }
+
+    let count = (models.len() + PAGE_SIZE - 1) / PAGE_SIZE
+    if number > count { return hesapla.redirect("$year_path/${path[1]}") }
+
+    let body = std.bytes.Bytes.new()
+    if input.method == "GET" {
+        let .Some(priced) = input.rows(2) else { return .Pass } // 3. sonuç varsa bu da vardır.
+        let page = Page {
+            year
+            brand: brand.clone()
+            models
+            slugs
+            valid_from: priced.index(0)?.field("validFrom")?.as_str()?
+            number
+            count
+            medians: medians(move prices)?
+        }
+        page.write(mut body, input.assets)
+    }
+    wire.Reply.page(200, ("Content-Type", "text/html; charset=utf-8"), move body)
+}
+
+/// İlk `sayfa` değerini JS `Number` gibi okur; 1'den büyük bir tam sayı değilse 1. JS'in `0x2` gibi
+/// onluk olmayan yazımlarında `None`.
+priv fn page_number(input: wire.Input) -> Option<u64> {
+    let .Some(pair) = input.query.find({ pair => pair.0 == "sayfa" }) else { return .Some(1) }
+    let text = pair.1.trim_view()
+    if text.len() > 1 && text.byte(0) == '0' {
+        match text.byte(1) {
+            'x' | 'X' | 'o' | 'O' | 'b' | 'B' => return .None
+            _ => {}
+        }
+    }
+    let value = std.num.parse_f64(text) ?? 0.0
+    if value > 1.0 && value.is_finite() && value.floor() == value { .Some(std.num.min(value, 1e9).to_u64()) } else { .Some(1) }
+}
+
+/// lib/depreciation.ts#medianByYear. `rows`: yıla göre sıralı `year` ve `price` satırları.
+priv fn medians(move rows: std.json.Cursor) -> Vec<Median> fails { std.json.Bad } {
+    let out: Vec<Median> = []
+    let year: i64 = 0
+    let prices: Vec<i64> = []
+    while rows.next_elem()? is .Some(row) {
+        let row_year = row.field("year")?.as_i64()?
+        if row_year != year && !prices.is_empty() {
+            out.push(Median { year, price: median(mut prices) })
+            prices.clear()
+        }
+        year = row_year
+        prices.push(row.field("price")?.as_i64()?)
+    }
+    if !prices.is_empty() { out.push(Median { year, price: median(mut prices) }) }
+    out
+}
+
+/// `prices` boş olamaz; sıralanmış olarak kalır.
+priv fn median(mut prices: Vec<i64>) -> f64 {
+    prices.sort()
+    let middle = prices.len() / 2
+    if prices.len() % 2 == 1 { prices[middle].to_f64() } else { (prices[middle - 1] + prices[middle]).to_f64() / 2.0 }
+}
+
+/// `2020 BMW`
+priv fn Page.name(page: Page) -> str {
+    "${page.year} ${page.brand.name}"
+}
+
+priv fn Page.path(page: Page) -> str {
+    "/hesapla/${page.year}/${page.brand.slug}"
+}
+
+/// 1. sayfanın adresi her zaman parametresizdir.
+priv fn Page.path_of(page: Page, number: u64) -> str {
+    if number == 1 { page.path() } else { "${page.path()}?sayfa=$number" }
+}
+
+/// Bu sayfada listelenen modellerin `models`'teki ilk ve (hariç) son sırası.
+priv fn Page.first(page: Page) -> u64 {
+    (page.number - 1) * PAGE_SIZE
+}
+
+priv fn Page.end(page: Page) -> u64 {
+    std.num.min(page.first() + PAGE_SIZE, page.models.len())
+}
+
+priv fn Page.model_path(page: Page, model: Model) -> str {
+    "${page.path()}/${page.slugs.get_view(model.code) ?? ""}"
+}
+
+priv fn Page.write(page: Page, mut out: std.bytes.Bytes, assets: wire.Assets) {
+    let name = page.name()
+    let suffix = if page.number > 1 { " — Sayfa ${page.number}" } else { "" }
+    let head = shell.Head {
+        title: "$name Modelleri ve Güncel Piyasa Değerleri$suffix | Tramerli"
+        description: "${page.year} model ${page.brand.name} araçlarının güncel piyasa değerlerini inceleyin. TSB kasko baz değeri ve tramer etkisi hesaba katılmıştır."
+        path: page.path_of(page.number)
+        og_image: "${shell.SITE_URL}/opengraph-image.png"
+    }
+
+    shell.open(mut out, head, assets)
+    html.raw(mut out, r#"<main class="mx-auto w-full max-w-2xl space-y-5 p-4 sm:p-6">"#)
+    hesapla.json_ld(mut out, page.item_list_json())
+    hesapla.breadcrumbs(mut out, [
+        ("Ana sayfa", "/"),
+        ("${page.year}", "/hesapla/${page.year}"),
+        (page.brand.name.clone(), page.path()),
+    ])
+    html.raw(mut out, r#"<header class="space-y-1"><h1 class="text-3xl font-bold tracking-tight text-foreground">"#)
+    html.text(mut out, name)
+    html.raw(mut out, r#" Modelleri ve Güncel Piyasa Değerleri</h1><p class="text-sm text-muted-foreground">Model seçerek güncel piyasa değerini ve tramer etkisini hesaplayın.</p></header>"#)
+    hesapla.year_switcher(mut out, [m.year for m in page.medians], page.year) { year => "/hesapla/$year/${page.brand.slug}" }
+    page.price_range(mut out)
+    if page.medians.len() >= 2 { chart(mut out, page.medians) }
+    html.raw(mut out, r#"<p class="text-[15px] leading-relaxed text-muted-foreground">"#)
+    html.text(mut out, "${page.year} model ${page.brand.name}")
+    html.raw(mut out, " araçlarının güncel TSB kasko değerleri aşağıda. Bir model seçip tramer kaydınızı girerek tramer etkili güncel piyasa değerini ve değerin aylara göre seyrini görebilirsiniz.</p>")
+    page.model_list(mut out)
+    html.raw(mut out, r#"<section aria-label="Değere göre keşfet" class="space-y-2"><h2 class="text-sm font-semibold text-foreground">Değere göre keşfet</h2><ul class="flex flex-wrap gap-2">"#)
+    html.raw(mut out, r#"<li><a class="inline-block rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary" href="/bul/reel-degerini-koruyan-araclar">Değerini en iyi koruyan araçlar</a></li>"#)
+    html.raw(mut out, r#"<li><a class="inline-block rounded-full border border-border bg-card px-3 py-1.5 text-sm text-secondary-foreground hover:border-primary" href="/bul/en-yuksek-degerli-araclar">En yüksek değerli araçlar</a></li></ul></section></main>"#)
+    shell.close(mut out)
+}
+
+/// Yalnızca bu sayfada görünen modeller, listenin tamamındaki sıralarıyla.
+priv fn Page.item_list_json(page: Page) -> str {
+    let w = std.json.Writer.new()
+    w.object { w =>
+        w.field_str("@context", "https://schema.org")
+        w.field_str("@type", "ItemList")
+        w.field_str("name", "${page.name()} modelleri")
+        w.field_u64("numberOfItems", page.models.len())
+        w.field_array("itemListElement") { w =>
+            for i in page.first()..page.end() {
+                let model = page.models[i]
+                w.object { w =>
+                    w.field_str("@type", "ListItem")
+                    w.field_u64("position", i + 1)
+                    w.field_str("url", "${shell.SITE_URL}${page.model_path(model)}")
+                    w.field_str("name", "${page.name()} ${model.name}")
+                }
+            }
+        }
+    }
+    w.finish()
+}
+
+/// En düşük ve en yüksek değer; aynı fiyatlı modellerden adı önce gelen yazılır.
+priv fn Page.price_range(page: Page, mut out: std.bytes.Bytes) {
+    let lowest: u64 = 0
+    let highest: u64 = 0
+    for i in 1..page.models.len() {
+        if page.models[i].price < page.models[lowest].price { lowest = i }
+        if page.models[i].price > page.models[highest].price { highest = i }
+    }
+    html.raw(mut out, r#"<div class="rounded-xl border border-border bg-card p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">"#)
+    html.text(mut out, page.name())
+    html.raw(mut out, r#" · TSB kasko değer aralığı</p><p class="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">"#)
+    html.text(mut out, tr.currency(page.models[lowest].price))
+    html.raw(mut out, r#"<span class="mx-1.5 font-medium text-muted-foreground">—</span>"#)
+    html.text(mut out, tr.currency(page.models[highest].price))
+    html.raw(mut out, r#"</p><p class="mt-1 text-sm text-muted-foreground">"#)
+    html.text(mut out, "${page.models.len()}")
+    html.raw(mut out, r#" model · en uygun: <span class="font-medium text-secondary-foreground">"#)
+    html.text(mut out, page.models[lowest].name)
+    html.raw(mut out, r#"</span> · en yüksek: <span class="font-medium text-secondary-foreground">"#)
+    html.text(mut out, page.models[highest].name)
+    html.raw(mut out, r#"</span> · <span class="font-medium text-secondary-foreground">"#)
+    html.text(mut out, tr.month_year(page.valid_from))
+    html.raw(mut out, " dönemi</span></p></div>")
+}
+
+/// Grafik adasının kabı, içinde yedek HTML ile, ve hemen ardından props betiği (islands/main.tsx).
+/// Yedek, components/DepreciationChart.tsx'in sunucu çıktısıdır; yalnızca grafiğin içi boştur.
+priv fn chart(mut out: std.bytes.Bytes, medians: Vec<Median>) {
+    html.raw(mut out, r#"<div data-island="depreciation-chart"><section aria-label=""#)
+    html.attr(mut out, CHART_LABEL)
+    html.raw(mut out, r#"" class="mt-5"><div class="h-64 w-full"></div>"#)
+    if average_drop(medians) is .Some(drop) {
+        html.raw(mut out, r#"<p class="mt-2 text-center text-sm text-muted-foreground">Ardışık yıllar arasında ortalama fark: "#)
+        if drop.amount < 0.0 {
+            html.raw(mut out, r#"<span class="font-semibold tabular-nums text-destructive">−"#)
+        } else {
+            html.raw(mut out, r#"<span class="font-semibold tabular-nums text-[#1F7A54]">+"#)
+        }
+        // JS Math.round: yarım her zaman yukarı yuvarlanır, eksi sayıda da.
+        html.text(mut out, tr.currency((drop.amount + 0.5).floor().abs().to_i64()))
+        html.raw(mut out, " (")
+        html.text(mut out, tr.signed_percent(drop.ratio))
+        html.raw(mut out, ")</span></p>")
+    }
+    html.raw(mut out, r#"<p class="mt-1 text-center text-xs italic text-muted-foreground">"#)
+    html.text(mut out, CHART_NOTE)
+    html.raw(mut out, r#"</p></section></div><script type="application/json" data-island-props>"#)
+    html.json(mut out, std.json.encode(Chart { series: medians.clone(), label: CHART_LABEL, note: CHART_NOTE }))
+    html.raw(mut out, "</script>")
+}
+
+/// lib/depreciation.ts#avgYearlyDrop; ardışık yıl yoksa `None`.
+priv fn average_drop(medians: Vec<Median>) -> Option<Drop> {
+    let count: f64 = 0.0
+    let sum = Drop { amount: 0.0, ratio: 0.0 }
+    for i in 1..medians.len() {
+        let older = medians[i - 1]
+        let newer = medians[i]
+        if newer.year - older.year != 1 || newer.price <= 0.0 { continue }
+        let amount = older.price - newer.price
+        count += 1.0
+        sum.amount += amount
+        sum.ratio += amount / newer.price
+    }
+    if count == 0.0 { .None } else { .Some(Drop { amount: sum.amount / count, ratio: sum.ratio / count }) }
+}
+
+/// components/HubModelList.tsx
+priv fn Page.model_list(page: Page, mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<section aria-label="Modeller" class="space-y-2"><h2 class="text-sm font-semibold text-foreground">Modeller — güncel değer"#)
+    if page.count > 1 {
+        html.raw(mut out, r#"<span class="ml-1.5 font-normal text-muted-foreground">"#)
+        html.text(mut out, "(${page.first() + 1}–${page.end()} / ${page.models.len()})")
+        html.raw(mut out, "</span>")
+    }
+    html.raw(mut out, r#"</h2><div class="overflow-hidden rounded-xl border border-border bg-card"><ol>"#)
+    for i in page.first()..page.end() {
+        let model = page.models[i]
+        html.raw(mut out, r#"<li><a href=""#)
+        html.attr(mut out, page.model_path(model))
+        html.raw(mut out, r#"" class="flex items-center justify-between gap-3 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted"><span class="font-medium text-foreground">"#)
+        html.text(mut out, model.name)
+        html.raw(mut out, r#"</span><span class="font-semibold tabular-nums text-foreground">"#)
+        html.text(mut out, tr.currency(model.price))
+        html.raw(mut out, "</span></a></li>")
+    }
+    html.raw(mut out, "</ol></div>")
+    page.pagination(mut out)
+    html.raw(mut out, "</section>")
+}
+
+priv fn Page.pagination(page: Page, mut out: std.bytes.Bytes) {
+    if page.count <= 1 { return }
+    html.raw(mut out, r#"<nav aria-label="Model listesi sayfaları" class="flex flex-wrap items-center gap-1.5"><span class="mr-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Sayfa</span>"#)
+    for number in 1..=page.count {
+        if number == page.number {
+            html.raw(mut out, r#"<span aria-current="page" class="inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">"#)
+            html.text(mut out, "$number")
+            html.raw(mut out, "</span>")
+        } else {
+            html.raw(mut out, r#"<a href=""#)
+            html.attr(mut out, page.path_of(number))
+            html.raw(mut out, r#"" class="inline-block rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground">"#)
+            html.text(mut out, "$number")
+            html.raw(mut out, "</a>")
+        }
+    }
+    html.raw(mut out, "</nav>")
+}

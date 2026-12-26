@@ -18,12 +18,14 @@ const props: VehicleCalculatorProps = {
   },
 };
 
+const chart = { series: [{ year: 2020, price: 900000 }, { year: 2021, price: 950000.5 }], label: "Medyan değer", note: "gösterge" };
+
 const FALLBACK = "<p>yedek içerik</p>";
 let errorLog: ReturnType<typeof vi.spyOn>;
 
-function page(json: string | null) {
+function page(json: string | null, name = "vehicle-calculator") {
   document.body.innerHTML =
-    `<main><div data-island="vehicle-calculator" class="space-y-5">${FALLBACK}</div>` +
+    `<main><div data-island="${name}">${FALLBACK}</div>` +
     (json === null ? "" : `<script type="application/json" data-island-props>${json}</script>`) +
     "</main>";
 }
@@ -48,7 +50,6 @@ describe("mountIslands", () => {
     mountIslands();
     expect(await screen.findByText("₺900.000")).toBeInTheDocument();
     expect(screen.queryByText("yedek içerik")).toBeNull();
-    expect(island()).toHaveClass("space-y-5");
     await pastDebounce();
     expect(fetch).not.toHaveBeenCalled();
     expect(errorLog).not.toHaveBeenCalled();
@@ -66,6 +67,31 @@ describe("mountIslands", () => {
     page(json);
     mountIslands();
     await waitFor(() => expect(errorLog).toHaveBeenCalledTimes(1));
+    expect(island().innerHTML).toBe(FALLBACK);
+  });
+
+  it("grafik adası bağlanır", async () => {
+    page(JSON.stringify(chart), "depreciation-chart");
+    mountIslands();
+    expect(await screen.findByRole("region", { name: "Medyan değer" })).toBeInTheDocument();
+    expect(screen.getByText("gösterge")).toBeInTheDocument();
+    expect(screen.queryByText("yedek içerik")).toBeNull();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["label eksikse", "depreciation-chart", JSON.stringify({ ...chart, label: undefined })],
+    ["series eksikse", "depreciation-chart", JSON.stringify({ ...chart, series: undefined })],
+    ["series'in bir yılı eksikse", "depreciation-chart", JSON.stringify({ ...chart, series: [chart.series[0], { price: 1 }] })],
+    ["series'in bir fiyatı sayı değilse", "depreciation-chart", JSON.stringify({ ...chart, series: [chart.series[0], { year: 2021, price: "1" }] })],
+    ["props başka bir adanınsa", "depreciation-chart", JSON.stringify(props)],
+    ["ada adı bilinmiyorsa", "yok", JSON.stringify(chart)],
+    ["ada adı nesnelerin hazır alanıysa", "toString", JSON.stringify(chart)],
+  ])("%s yedek HTML yerinde kalır ve adanın adıyla tek hata yazılır", async (_ad, name, json) => {
+    page(json, name);
+    mountIslands();
+    await waitFor(() => expect(errorLog).toHaveBeenCalledTimes(1));
+    expect(errorLog.mock.calls[0][0]).toContain(name);
     expect(island().innerHTML).toBe(FALLBACK);
   });
 

@@ -1,0 +1,47 @@
+namespace hub
+
+// Sayfanın Next ile eşitliği worker/hub.parity.test.tsx'tedir; burada yalnızca sorgu turları denetlenir.
+
+/// Sonuçları verilen marka sayfası isteği.
+priv fn asked(method: str, results: Vec<str>) -> str {
+    let list = std.text.join(results, ",")
+    "{\"method\":\"$method\",\"path\":\"/hesapla/2020/bmw\",\"query\":[],\"body\":\"\",\"now_ms\":1781481600000,\"assets\":{\"css\":[],\"js\":[],\"ga_id\":\"\"},\"results\":[$list]}"
+}
+
+/// İki turun bütün sonuçları, `hub.reply`'ın istediği sırada.
+priv fn answers() -> Vec<str> {
+    [
+        "[{\"code\":3,\"name\":\"BMW\"}]",
+        "[{\"code\":520,\"name\":\"520I\"}]",
+        "[{\"code\":520,\"name\":\"520I\",\"price\":1000,\"validFrom\":\"2026-06-01\",\"validTo\":\"2026-07-01\"}]",
+        "[{\"year\":2020,\"price\":1000}]",
+    ]
+}
+
+test "yarıda kesilmiş sonuç listesi yanıt değil sorgu üretir" {
+    let all = answers()
+    for count in 0..all.len() {
+        let json = asked("GET", all.slice(0, count))
+        assert reply(wire.Input.decode(json)?)? is .Query(_)
+    }
+    let json = asked("GET", all)
+    assert reply(wire.Input.decode(json)?)? is .Page(_)
+}
+
+test "sorgular tamamlanınca HEAD gövdesiz, GET gövdeli yanıt verir" {
+    for method in ["GET", "HEAD"] {
+        let json = asked(method, answers())
+        let .Page(response) = reply(wire.Input.decode(json)?)? else { fail NotFound {} }
+        assert response.status == 200
+        assert response.body.is_empty() == (method == "HEAD")
+    }
+}
+
+test "beklenmeyen satır biçimi eksik sayfa üretmez" {
+    for i in 0..answers().len() {
+        let results = answers()
+        results[i] = "[{\"code\":null,\"year\":null,\"price\":null,\"validFrom\":null}]"
+        let json = asked("GET", results)
+        assert (try reply(wire.Input.decode(json)?)).is_err()
+    }
+}

@@ -8,6 +8,8 @@
 const ROUTES = [
   // blood/leaf.blood
   { name: "leaf", methods: ["GET", "HEAD"], path: /^\/hesapla\/\d{4}\/[^/]+\/[^/]+$/ },
+  // blood/hub.blood
+  { name: "brand", methods: ["GET", "HEAD"], path: /^\/hesapla\/\d{4}\/[^/]+$/ },
   // blood/calculate.blood
   { name: "calculate", methods: ["POST"], path: /^\/api\/calculate$/ },
 ];

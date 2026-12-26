@@ -29,7 +29,7 @@ export function makeCatalogD1() {
   return d1;
 }
 
-type TestD1 = ReturnType<typeof makeTestD1>;
+export type TestD1 = ReturnType<typeof makeTestD1>;
 type Vehicle = { brand: number; model: number; year: number };
 
 /** `prices`: Nisan, Mayıs ve Haziran 2026 fiyatları. */

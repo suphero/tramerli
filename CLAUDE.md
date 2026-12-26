@@ -13,7 +13,7 @@ Mobile-first Next.js 16 (App Router) UI for **Tramerli**, a Turkish vehicle *kas
 It renders a calculator, a vehicle "finder", programmatic per-vehicle pages, and SEO guides backed by
 Cloudflare **D1** (read directly — the former Go `tramerli-backend` + Postgres are retired). Deployed
 to **Cloudflare Workers via OpenNext**, behind our own entry (`worker/`) that sets the cache headers and
-can answer the vehicle page and `/api/calculate` from a **Blood** WASM module (`blood/`) instead of Next.
+can answer the vehicle page, the brand page and `/api/calculate` from a **Blood** WASM module (`blood/`) instead of Next.
 
 This repo lives in a non-git container folder (`tramerli/`) alongside its sibling **`tramerli-ingest/`**
 (a standalone repo — the Cloudflare cron Worker that writes monthly TSB + EVDS data into the same D1).
@@ -112,9 +112,9 @@ R2 + D1 incremental cache (see the comment in `open-next.config.ts`).
 ### Blood
 
 `BLOOD_ROUTES` is a comma-separated list of the routes Blood answers: `leaf` (the vehicle page
-`/hesapla/[year]/[brand]/[model]`, GET/HEAD) and `calculate` (`POST /api/calculate`). Empty or missing means
-Next answers everything; unknown names are ignored. Production value: `wrangler.jsonc`; preview:
-`wrangler.preview.jsonc`.
+`/hesapla/[year]/[brand]/[model]`, GET/HEAD), `brand` (the brand page `/hesapla/[year]/[brand]`, GET/HEAD)
+and `calculate` (`POST /api/calculate`). Empty or missing means Next answers everything; unknown names are
+ignored. Production value: `wrangler.jsonc`; preview: `wrangler.preview.jsonc`.
 
 **Rollback**, in this order; a deploy needs the Blood toolchain from GitHub, the first step does not:
 
@@ -128,19 +128,22 @@ Next answers everything; unknown names are ignored. Production value: `wrangler.
 
 `handle` in `blood/main.blood` is stateless: it returns either SQL to run or the response, and
 `worker/blood.ts` runs the SQL on D1 and calls it again. If Blood fails (`blood_trap`, `blood_loop` or
-`blood_failed` in the logs), Next answers the same request; a D1 error is a 503, logged as `blood_d1`. The
-page's calculator is the React `VehicleCalculator`, mounted by `islands/main.tsx` and built by Vite into `/_b/`;
-`scripts/write-assets.mjs` writes the file names to `worker/generated/assets.json`.
+`blood_failed` in the logs), Next answers the same request; a D1 error is a 503, logged as `blood_d1`.
 
-**The vehicle page and the calculation exist twice, in React/TS and in Blood. Change both.** These tests
+The vehicle page's `VehicleCalculator` and the brand page's `DepreciationChart` are React islands: `islands/main.tsx`
+mounts them by their `data-island` name. Vite builds both into one file in `/_b/`, so a visitor downloads the chart
+code once; `scripts/write-assets.mjs` writes the file names to `worker/generated/assets.json`.
+
+**The vehicle page, the brand page and the calculation exist twice, in React/TS and in Blood. Change both.** These tests
 fail when one side is forgotten:
 
 | Changed | Test |
 |---|---|
 | Vehicle page and `app/hesapla/layout.tsx`: markup, metadata, viewport, JSON-LD | `worker/leaf.parity.test.tsx` |
+| Brand page: markup, metadata, JSON-LD, page numbers | `worker/hub.parity.test.tsx` |
 | Header, footer, `app/layout.tsx`, `lib/site.ts` | `scripts/blood-shell.test.ts`, then `blood test` |
 | `/api/calculate` | `worker/calculate.parity.test.ts` |
-| Headers in `next.config.ts` (Blood: `Reply.page` in `wire.blood`; the 503: `worker/blood.ts`) | both parity tests, `worker/blood.test.ts` |
+| Headers in `next.config.ts` (Blood: `Reply.page` in `wire.blood`; the 503: `worker/blood.ts`) | all parity tests, `worker/blood.test.ts` |
 | Formatting, slug, tramer or calculation rules in `lib/` | `scripts/blood-golden.test.ts`, then `blood test` |
 | SQL in `lib/db.ts` | `scripts/blood-query.test.ts`, then `blood test` |
 

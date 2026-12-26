@@ -1,0 +1,100 @@
+namespace hesapla
+
+// /hesapla/{yıl}/… sayfalarının ortak yanları: adres, yönlendirme ve sayfa parçaları.
+
+/// Adresin `/hesapla/`'dan sonraki parçaları: 4 rakamlı yıl, ardından yalnızca `[a-z0-9-]` içeren
+/// slug'lar. Başka bir yol ya da metotsa boş liste.
+pub fn route(input: wire.Input) -> Vec<str> {
+    if input.method != "GET" && input.method != "HEAD" { return [] }
+    let parts = input.path.split("/")
+    if parts.len() < 3 || !parts[0].is_empty() || parts[1] != "hesapla" { return [] }
+    if parts[2].len() != 4 || !is_made_of(parts[2], { c => c >= '0' && c <= '9' }) { return [] }
+    if parts[3..].any({ part => !is_slug(part) }) { return [] }
+    parts.slice(2, parts.len())
+}
+
+priv fn is_slug(s: str) -> bool {
+    !s.is_empty() && is_made_of(s, { c => c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' })
+}
+
+priv fn is_made_of(s: str, allowed: u8 -> bool) -> bool {
+    for i in 0..s.len() {
+        if !allowed(s.byte(i)) { return false }
+    }
+    true
+}
+
+/// Site içinde geçici yönlendirme.
+pub fn redirect(location: str) -> wire.Reply {
+    wire.Reply.page(307, ("Location", location.clone()), std.bytes.Bytes.new())
+}
+
+pub fn json_ld(mut out: std.bytes.Bytes, json: str) {
+    html.raw(mut out, r#"<script type="application/ld+json">"#)
+    html.json(mut out, json)
+    html.raw(mut out, "</script>")
+}
+
+/// components/Breadcrumbs.tsx; `crumbs`: ad ve site yolu.
+pub fn breadcrumbs(mut out: std.bytes.Bytes, crumbs: Vec<(str, str)>) {
+    html.raw(mut out, r#"<nav aria-label="breadcrumb" class="text-xs text-muted-foreground">"#)
+    json_ld(mut out, breadcrumbs_json(crumbs))
+    html.raw(mut out, r#"<ol class="flex flex-wrap items-center gap-1.5">"#)
+    for i in 0..crumbs.len() {
+        html.raw(mut out, r#"<li class="flex items-center gap-1.5">"#)
+        if i + 1 == crumbs.len() {
+            html.raw(mut out, r#"<span aria-current="page" class="text-foreground">"#)
+            html.text(mut out, crumbs[i].0)
+            html.raw(mut out, "</span></li>")
+        } else {
+            html.raw(mut out, r#"<a class="hover:text-foreground" href=""#)
+            html.attr(mut out, crumbs[i].1)
+            html.raw(mut out, r#"">"#)
+            html.text(mut out, crumbs[i].0)
+            html.raw(mut out, r#"</a><span aria-hidden="true">›</span></li>"#)
+        }
+    }
+    html.raw(mut out, "</ol></nav>")
+}
+
+priv fn breadcrumbs_json(crumbs: Vec<(str, str)>) -> str {
+    let w = std.json.Writer.new()
+    w.object { w =>
+        w.field_str("@context", "https://schema.org")
+        w.field_str("@type", "BreadcrumbList")
+        w.field_array("itemListElement") { w =>
+            for i in 0..crumbs.len() {
+                w.object { w =>
+                    w.field_str("@type", "ListItem")
+                    w.field_u64("position", i + 1)
+                    w.field_str("name", crumbs[i].0)
+                    w.field_str("item", "${shell.SITE_URL}${crumbs[i].1}")
+                }
+            }
+        }
+    }
+    w.finish()
+}
+
+/// components/YearSwitcher.tsx: `years`'i (küçükten büyüğe) yeni yıldan eskiye yazar; `path` bir yılın
+/// site yolunu verir.
+pub fn year_switcher(mut out: std.bytes.Bytes, years: Vec<i64>, current: i64, path: i64 -> str) {
+    if years.len() <= 1 { return }
+    html.raw(mut out, r#"<nav aria-label="Diğer yıllar" class="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">"#)
+    html.raw(mut out, r#"<span class="mr-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Diğer yıllar</span>"#)
+    for i in 0..years.len() {
+        let year = years[years.len() - 1 - i]
+        if year == current {
+            html.raw(mut out, r#"<span aria-current="page" class="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">"#)
+            html.text(mut out, "$year")
+            html.raw(mut out, "</span>")
+        } else {
+            html.raw(mut out, r#"<a class="inline-block rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground" href=""#)
+            html.attr(mut out, path(year))
+            html.raw(mut out, r#"">"#)
+            html.text(mut out, "$year")
+            html.raw(mut out, "</a>")
+        }
+    }
+    html.raw(mut out, "</nav>")
+}

@@ -31,6 +31,28 @@ test "TS ile eşit: tr.percent" {
     assert tr.percent(-0.25) == "-%25"
 }
 
+test "TS ile eşit: tr.signed_percent" {
+    assert tr.signed_percent(0.0) == "+%0,00"
+    assert tr.signed_percent(-0.00004) == "−%0,00"
+    assert tr.signed_percent(0.00005) == "+%0,01"
+    assert tr.signed_percent(0.096) == "+%9,60"
+    assert tr.signed_percent(-0.007) == "−%0,70"
+    assert tr.signed_percent(0.2562) == "+%25,62"
+    assert tr.signed_percent(0.12345) == "+%12,35"
+    assert tr.signed_percent(-0.12345) == "−%12,35"
+    assert tr.signed_percent(0.99995) == "+%100,00"
+    assert tr.signed_percent(1.0) == "+%100,00"
+    assert tr.signed_percent(-1.5) == "−%150,00"
+    assert tr.signed_percent(12.3456) == "+%1.234,56"
+    assert tr.signed_percent(0.00015) == "+%0,02"
+    assert tr.signed_percent(0.00045) == "+%0,05"
+    assert tr.signed_percent(0.01115) == "+%1,12"
+    assert tr.signed_percent(0.02565) == "+%2,57"
+    assert tr.signed_percent(1.00005) == "+%100,01"
+    assert tr.signed_percent(0.3333333333333333) == "+%33,33"
+    assert tr.signed_percent(1e-7) == "+%0,00"
+}
+
 test "TS ile eşit: tr.month_year" {
     assert tr.month_year("2026-01-01") == "Ocak 2026"
     assert tr.month_year("2026-02-01") == "Şubat 2026"

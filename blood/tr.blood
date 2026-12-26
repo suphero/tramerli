@@ -19,12 +19,7 @@ pub fn currency(value: i64) -> str {
 
 /// 0..1 oranını en çok bir ondalıkla yazar: `0.2562` -> `%25,6`.
 pub fn percent(ratio: f64) -> str {
-    let magnitude = ratio.abs()
-    let whole = (magnitude * 1000.0).floor()
-    // Intl oranın en kısa ondalık yazımını yuvarlar: 0.0015 ikilikte 0,15'in altında kalsa da
-    // %0,2 olur. Yarım sınırına en yakın f64 ile karşılaştırmak aynı sonucu verir.
-    let rounded = if magnitude >= (whole + 0.5) / 1000.0 { whole + 1.0 } else { whole }
-    let tenths = rounded.to_u64()
+    let tenths = rounded(ratio.abs(), 1000.0)
     let out = if ratio < 0.0 { "-%" } else { "%" }
     push_grouped(mut out, tenths / 10)
     if tenths % 10 != 0 {
@@ -32,6 +27,24 @@ pub fn percent(ratio: f64) -> str {
         out.push_u64(tenths % 10)
     }
     out
+}
+
+/// Oranı işaretiyle ve iki ondalıkla yazar: `0.096` -> `+%9,60`. Eksi işareti U+2212'dir.
+pub fn signed_percent(ratio: f64) -> str {
+    let hundredths = rounded(ratio.abs(), 10000.0)
+    let out = if ratio < 0.0 { "−%" } else { "+%" }
+    push_grouped(mut out, hundredths / 100)
+    out.push(",")
+    std.text.push_u64_pad_start(mut out, hundredths % 100, 2, std.text.Char('0'))
+    out
+}
+
+/// `magnitude * scale`, en yakın tam sayıya yuvarlanmış.
+priv fn rounded(magnitude: f64, scale: f64) -> u64 {
+    let whole = (magnitude * scale).floor()
+    // Intl oranın en kısa ondalık yazımını yuvarlar: 0.0015 ikilikte 0,15'in altında kalsa da
+    // %0,2 olur. Yarım sınırına en yakın f64 ile karşılaştırmak aynı sonucu verir.
+    (if magnitude >= (whole + 0.5) / scale { whole + 1.0 } else { whole }).to_u64()
 }
 
 /// `2026-06-01` -> `Haziran 2026`. Geçersiz tarih için boş metin.

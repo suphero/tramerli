@@ -29,6 +29,16 @@ pub fn models(year: i64, brand: i64) -> wire.Statement {
     ints("SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name", [year, brand])
 }
 
+/// Markanın o yıl son dönemde fiyatı olan modelleri.
+pub fn priced_models(year: i64, brand: i64) -> wire.Statement {
+    ints("SELECT m.code, m.name, ip.price, ip.valid_from AS validFrom, ip.valid_to AS validTo FROM models m JOIN insurance_prices ip ON ip.brand_code = m.brand_code AND ip.model_code = m.code AND ip.year = ? AND ip.period = $LATEST_PERIOD WHERE m.brand_code = ? ORDER BY m.name", [year, brand])
+}
+
+/// Markanın bütün modellerinin bütün yıllardaki fiyatları.
+pub fn brand_prices(brand: i64) -> wire.Statement {
+    ints("SELECT year, price FROM insurance_prices INDEXED BY idx_ip_period_covering WHERE brand_code = ? AND period = $LATEST_PERIOD ORDER BY year ASC", [brand])
+}
+
 pub fn current_price(brand: i64, model: i64, year: i64) -> wire.Statement {
     ints("SELECT price, valid_from AS validFrom, valid_to AS validTo FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY period DESC LIMIT 1", [brand, model, year])
 }

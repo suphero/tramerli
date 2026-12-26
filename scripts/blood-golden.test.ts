@@ -4,7 +4,7 @@
 // npx vitest run scripts/blood-golden.test.ts -u
 import { expect, it } from "vitest";
 import { calculate, calculateSeries, type DatedTramer, type MonthPriceInput } from "@/lib/calc";
-import { currentYear, formatCurrency, formatMonthYear, formatPercent, formatPriceValidity, isPriceStale } from "@/lib/format";
+import { currentYear, formatCurrency, formatMonthYear, formatPercent, formatPriceValidity, formatSignedPercent, isPriceStale } from "@/lib/format";
 import { clampTramersToVehicleYear, isValidISODate, parseTramerParams, serializeTramerParams } from "@/lib/share";
 import { slugify, slugMaps } from "@/lib/slug";
 import { str } from "./blood-literal";
@@ -54,6 +54,12 @@ const ratios = [
   0, 0.0004, 0.0005, 0.2562, 0.25649999, 0.9995, 1,
   // İkilikte tam yazılamayan yarımlar: Intl en kısa ondalık yazımı yuvarlar.
   0.0015, 0.0045, 0.1115, 0.2565, 0.9985, 1 / 3, 1e-7, 12.3456, -0.0001, -0.25,
+];
+
+const signedRatios = [
+  0, -0.00004, 0.00005, 0.096, -0.007, 0.2562, 0.12345, -0.12345, 0.99995, 1, -1.5, 12.3456,
+  // İkilikte tam yazılamayan yarımlar.
+  0.00015, 0.00045, 0.01115, 0.02565, 1.00005, 1 / 3, 1e-7,
 ];
 
 const months = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}-01`);
@@ -150,6 +156,7 @@ const series: [MonthPriceInput[], DatedTramer[]][] = [
 const sections: Record<string, string[]> = {
   "tr.currency": amounts.map((v) => `tr.currency(${int(v)}) == ${str(formatCurrency(v))}`),
   "tr.percent": ratios.map((v) => `tr.percent(${float(v)}) == ${str(formatPercent(v))}`),
+  "tr.signed_percent": signedRatios.map((v) => `tr.signed_percent(${float(v)}) == ${str(formatSignedPercent(v))}`),
   "tr.month_year": months.map((d) => `tr.month_year(${str(d)}) == ${str(formatMonthYear(d))}`),
   "tr.price_validity": validity.map(([from, to]) =>
     `tr.price_validity(${str(from)}, ${str(to)}) == ${str(formatPriceValidity(from, to))}`),

@@ -19,6 +19,8 @@ const LATEST_SQL =
 const queries: Record<string, (d: D1) => Promise<unknown>> = {
   "brands(2020)": (d) => db.listBrands(d, 2020),
   "models(2020, 3)": (d) => db.listModels(d, 2020, 3),
+  "priced_models(2020, 3)": (d) => db.brandModelsWithPrice(d, 2020, 3),
+  "brand_prices(3)": (d) => db.brandPricesByYear(d, 3),
   "current_price(3, 520, 2020)": (d) => db.currentPrice(d, 3, 520, 2020),
   "model_years(3, 520)": (d) => db.modelYears(d, 3, 520),
   "price_history(3, 520, 2020)": (d) => db.priceHistory(d, 3, 520, 2020),
@@ -68,11 +70,12 @@ describe("Blood sorguları", () => {
     expect(planOf(d1, blood)).toEqual(expect.arrayContaining(planOf(d1, ts)));
   });
 
-  it("brands ve prices_by_year index'te arar, dönemi taramaz", async () => {
+  it("brands, brand_prices ve prices_by_year index'te arar, dönemi taramaz", async () => {
     const d1 = makeCatalogD1();
     const plan = async (name: string) => planOf(d1, toBlood(await captured(queries[name], d1))).join("\n");
 
     expect(await plan("brands(2020)")).toMatch(/idx_ip_period_year_brand \(period=\? AND year=\? AND brand_code=\?\)/);
+    expect(await plan("brand_prices(3)")).toMatch(/COVERING INDEX idx_ip_period_covering \(period=\? AND brand_code=\?\)/);
     expect(await plan("prices_by_year(3, 520)")).toMatch(/\(period=\? AND brand_code=\? AND model_code=\?\)/);
   });
 

@@ -10,5 +10,9 @@ pub fn handle(input: [u8], mut out: [u8]) -> u32 {
 
 priv fn route(request: wire.Input) -> wire.Reply fails { std.json.Bad } {
     if request.method == "POST" && request.path == "/api/calculate" { return calculate.reply(request)? }
-    leaf.reply(request)?
+    match hesapla.route(request).len() {
+        2 => hub.reply(request)?
+        3 => leaf.reply(request)?
+        _ => .Pass
+    }
 }

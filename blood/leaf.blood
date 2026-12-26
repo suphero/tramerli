@@ -6,13 +6,6 @@ namespace leaf
 /// "Diğer modeller"de listelenen en çok model.
 const MAX_SIBLINGS: u64 = 18
 
-/// Adresteki değerler; `year` 4 rakam, ötekiler yalnızca `[a-z0-9-]`.
-struct Route {
-    year: str
-    brand: str
-    model: str
-}
-
 struct Page {
     year: i64
     brand: slug.Slugged
@@ -39,17 +32,19 @@ struct FxRow {
 }
 
 pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
-    if input.method != "GET" && input.method != "HEAD" { return .Pass }
-    let .Some(route) = Route.parse(input.path) else { return .Pass }
-    let year = std.num.parse_i64(route.year) ?? 0 // Dört rakam her zaman okunur.
+    let path = hesapla.route(input)
+    if path.len() != 3 { return .Pass }
+    let year = std.num.parse_i64(path[0]) ?? 0 // Dört rakam her zaman okunur.
+    // Bu adreste araç yoksa marka sayfasına geçici yönlendirme.
+    let brand_path = "/hesapla/${path[0]}/${path[1]}"
 
     if input.rows(0).is_none() { return .Query([query.brands(year)]) }
     let brands = slug.assign(input.records<slug.Item>(0)?)
-    let .Some(brand) = brands.find({ b => b.slug == route.brand }) else { return route.to_brand() }
+    let .Some(brand) = brands.find({ b => b.slug == path[1] }) else { return hesapla.redirect(brand_path) }
 
     if input.rows(1).is_none() { return .Query([query.models(year, brand.code)]) }
     let models = slug.assign(input.records<slug.Item>(1)?)
-    let .Some(model_at) = models.find_index({ m => m.slug == route.model }) else { return route.to_brand() }
+    let .Some(model_at) = models.find_index({ m => m.slug == path[2] }) else { return hesapla.redirect(brand_path) }
     let model = models[model_at].clone()
 
     let shared = tramer.parse([pair.1.clone() for pair in input.query if pair.0 == "t"])
@@ -65,7 +60,7 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
 
     let valuation = match calculate.finish(input, needs_at, earliest_at, brand.code, model.code, year, amounts)? {
         .More(statements) => return .Query(statements)
-        .Done(.None) => return route.to_brand()
+        .Done(.None) => return hesapla.redirect(brand_path)
         .Done(.Some(valuation)) => valuation
     }
 
@@ -95,32 +90,6 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
     let body = std.bytes.Bytes.new()
     if input.method == "GET" { page.write(mut body, input) }
     wire.Reply.page(200, ("Content-Type", "text/html; charset=utf-8"), move body)
-}
-
-priv fn Route.parse(path: str) -> Option<Route> {
-    let parts = path.split("/")
-    if parts.len() != 5 || !parts[0].is_empty() || parts[1] != "hesapla" { return .None }
-    let year = parts[2].clone()
-    if year.len() != 4 || !is_made_of(year, { c => c >= '0' && c <= '9' }) { return .None }
-    if !is_slug(parts[3]) || !is_slug(parts[4]) { return .None }
-    .Some(Route { year, brand: parts[3].clone(), model: parts[4].clone() })
-}
-
-priv fn is_slug(s: str) -> bool {
-    !s.is_empty() && is_made_of(s, { c => c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' })
-}
-
-priv fn is_made_of(s: str, allowed: u8 -> bool) -> bool {
-    for i in 0..s.len() {
-        if !allowed(s.byte(i)) { return false }
-    }
-    true
-}
-
-/// Bu adreste araç yok: marka sayfasına geçici yönlendirme.
-priv fn Route.to_brand(route: Route) -> wire.Reply {
-    let location = "/hesapla/${route.year}/${route.brand}"
-    wire.Reply.page(307, ("Location", location), std.bytes.Bytes.new())
 }
 
 /// `2020 BMW 520I`
@@ -155,23 +124,22 @@ priv fn Page.write(page: Page, mut out: std.bytes.Bytes, input: wire.Input) {
 
     shell.open(mut out, head, input.assets)
     html.raw(mut out, r#"<main class="mx-auto w-full max-w-xl lg:max-w-4xl space-y-5 p-4 sm:p-6">"#)
-    json_ld(mut out, page.product_json())
-    page.breadcrumbs(mut out)
+    hesapla.json_ld(mut out, page.product_json())
+    hesapla.breadcrumbs(mut out, [
+        ("Ana sayfa", "/"),
+        ("${page.year}", "/hesapla/${page.year}"),
+        (page.brand.name.clone(), page.brand_path()),
+        (page.model.name.clone(), page.path()),
+    ])
     html.raw(mut out, r#"<header><h1 class="text-3xl font-bold tracking-tight text-foreground">"#)
     html.text(mut out, name)
     html.raw(mut out, " kaç para eder?</h1></header>")
-    page.year_switcher(mut out)
+    hesapla.year_switcher(mut out, page.years, page.year) { year => "/hesapla/$year/${page.brand.slug}/${page.model.slug}" }
     page.calculator.write(mut out, input.now_ms)
     page.siblings(mut out)
     page.about(mut out, price)
     html.raw(mut out, "</main>")
     shell.close(mut out)
-}
-
-priv fn json_ld(mut out: std.bytes.Bytes, json: str) {
-    html.raw(mut out, r#"<script type="application/ld+json">"#)
-    html.json(mut out, json)
-    html.raw(mut out, "</script>")
 }
 
 priv fn Page.product_json(page: Page) -> str {
@@ -200,76 +168,6 @@ priv fn Page.product_json(page: Page) -> str {
         }
     }
     w.finish()
-}
-
-/// components/Breadcrumbs.tsx
-priv fn Page.breadcrumbs(page: Page, mut out: std.bytes.Bytes) {
-    let crumbs: Vec<(str, str)> = [
-        ("Ana sayfa", "/"),
-        ("${page.year}", "/hesapla/${page.year}"),
-        (page.brand.name.clone(), page.brand_path()),
-        (page.model.name.clone(), page.path()),
-    ]
-    html.raw(mut out, r#"<nav aria-label="breadcrumb" class="text-xs text-muted-foreground">"#)
-    json_ld(mut out, breadcrumbs_json(crumbs))
-    html.raw(mut out, r#"<ol class="flex flex-wrap items-center gap-1.5">"#)
-    for i in 0..crumbs.len() {
-        html.raw(mut out, r#"<li class="flex items-center gap-1.5">"#)
-        if i + 1 == crumbs.len() {
-            html.raw(mut out, r#"<span aria-current="page" class="text-foreground">"#)
-            html.text(mut out, crumbs[i].0)
-            html.raw(mut out, "</span></li>")
-        } else {
-            html.raw(mut out, r#"<a class="hover:text-foreground" href=""#)
-            html.attr(mut out, crumbs[i].1)
-            html.raw(mut out, r#"">"#)
-            html.text(mut out, crumbs[i].0)
-            html.raw(mut out, r#"</a><span aria-hidden="true">›</span></li>"#)
-        }
-    }
-    html.raw(mut out, "</ol></nav>")
-}
-
-/// `crumbs`: ad ve site yolu.
-priv fn breadcrumbs_json(crumbs: Vec<(str, str)>) -> str {
-    let w = std.json.Writer.new()
-    w.object { w =>
-        w.field_str("@context", "https://schema.org")
-        w.field_str("@type", "BreadcrumbList")
-        w.field_array("itemListElement") { w =>
-            for i in 0..crumbs.len() {
-                w.object { w =>
-                    w.field_str("@type", "ListItem")
-                    w.field_u64("position", i + 1)
-                    w.field_str("name", crumbs[i].0)
-                    w.field_str("item", "${shell.SITE_URL}${crumbs[i].1}")
-                }
-            }
-        }
-    }
-    w.finish()
-}
-
-/// components/YearSwitcher.tsx: yeni yıldan eskiye.
-priv fn Page.year_switcher(page: Page, mut out: std.bytes.Bytes) {
-    if page.years.len() <= 1 { return }
-    html.raw(mut out, r#"<nav aria-label="Diğer yıllar" class="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">"#)
-    html.raw(mut out, r#"<span class="mr-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Diğer yıllar</span>"#)
-    for i in 0..page.years.len() {
-        let year = page.years[page.years.len() - 1 - i]
-        if year == page.year {
-            html.raw(mut out, r#"<span aria-current="page" class="inline-block rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">"#)
-            html.text(mut out, "$year")
-            html.raw(mut out, "</span>")
-        } else {
-            html.raw(mut out, r#"<a class="inline-block rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-accent hover:text-accent-foreground" href=""#)
-            html.attr(mut out, "/hesapla/$year/${page.brand.slug}/${page.model.slug}")
-            html.raw(mut out, r#"">"#)
-            html.text(mut out, "$year")
-            html.raw(mut out, "</a>")
-        }
-    }
-    html.raw(mut out, "</nav>")
 }
 
 /// Aynı markanın modelleri. Pencere listenin başından değil mevcut modelin çevresinden alınır:

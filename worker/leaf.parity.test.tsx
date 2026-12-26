@@ -1,37 +1,30 @@
 // Aynı adresi bugünkü Next sayfasına ve gerçek WASM'a verir. Bilinen tek fark adanın içidir: Next
 // fiyatı tarayıcıda hesaplar, Blood sunucuda. O kısım, aynı props'la çizilen VehicleCalculator ile
 // karşılaştırılır.
-import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBlood, skipRealWasm } from "../test-support/blood-wasm";
 import { addPrice, addVehicle, makeCatalogD1 } from "../test-support/catalog-d1";
-import { resolveMetadata } from "../test-support/next-metadata";
 import { securityHeaders } from "../test-support/security-headers";
-import { bloodInput } from "./blood";
 
 const current = vi.hoisted(() => ({ d1: undefined as unknown }));
 vi.mock("@/lib/d1", () => ({ getDb: () => current.d1 }));
 vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }) }));
-import * as rootLayout from "@/app/layout";
-import * as hesaplaLayout from "@/app/hesapla/layout";
 import * as leafPage from "@/app/hesapla/[year]/[brand]/[model]/page";
 import { tramersAsRows } from "@/components/TramerRows";
 import { VehicleCalculator, type VehicleCalculatorProps } from "@/components/VehicleCalculator";
 import { mountIslands } from "@/islands/main";
 import { runCalculate } from "@/lib/catalog-service";
 import { currentYear } from "@/lib/format";
-import { getRedirectStatusCodeFromError, getURLFromRedirectError } from "next/dist/client/components/redirect";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
+import { slugify } from "@/lib/slug";
+import * as parity from "../test-support/page-parity";
 
 const { default: Page, generateMetadata } = leafPage;
-const { default: HesaplaLayout } = hesaplaLayout;
+const { addBrand, addModelYear, addNames, bloodContent, bloodHead, lines, nextHead, numbered, parse } = parity;
 
-const SITE = "https://tramerli.com";
 const NOW = Date.UTC(2026, 5, 15);
 const NEW_YEAR = Date.UTC(2026, 11, 31, 21); // İstanbul'da 1 Ocak 2027 00:00
-const assets = { css: ["/a.css"], js: ["/a.js"], ga_id: "" };
 
 const HOSTILE_BRAND = `A&B "C" <b>`;
 const HOSTILE_MODEL = `X'</script><script>alert(1)</script>&amp;`;
@@ -42,18 +35,18 @@ let error: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   current.d1 = d1 = makeCatalogD1();
-  addBrand(8, "TOFAŞ ŞAHİN", ["Iğdır 1.6 İ Çğüö", "Doğan"]);
-  addBrand(9, HOSTILE_BRAND, [HOSTILE_MODEL, `Y"<i>`]);
-  for (const count of [19, 20, 40]) addBrand(count, `M${count}`, numbered(count));
+  addBrand(d1, 8, "TOFAŞ ŞAHİN", ["Iğdır 1.6 İ Çğüö", "Doğan"]);
+  addBrand(d1, 9, HOSTILE_BRAND, [HOSTILE_MODEL, `Y"<i>`]);
+  for (const count of [19, 20, 40]) addBrand(d1, count, `M${count}`, numbered(count));
   // Tek aylık veri: zaman grafiği yok. 1'in yıl eğrisi var, 2'nin o da yok.
-  addNames(10, "TEK AY", ["EGRI", "NOKTA", "KOPUK"]);
+  addNames(d1, 10, "TEK AY", ["EGRI", "NOKTA", "KOPUK"]);
   for (const [model, year] of [[1, 2020], [1, 2021], [2, 2020], [3, 2020], [3, 2022]]) {
-    addModelYear(10, model, year);
+    addModelYear(d1, 10, model, year);
     addPrice(d1, { brand: 10, model, year }, { ...june, price: 500000 + year });
   }
   addVehicle(d1, { brand: 3, model: 520, year: 2003 }, [90000, 95000, 99000]);
-  addNames(3, null, [[999, "FIYATSIZ"]]);
-  addModelYear(3, 999, 2020);
+  addNames(d1, 3, null, [[999, "FIYATSIZ"]]);
+  addModelYear(d1, 3, 999, 2020);
   error = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -64,139 +57,39 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const numbered = (count: number) => Array.from({ length: count }, (_, i) => `MODEL ${String(i + 1).padStart(2, "0")}`);
-
-/** Kodu verilmeyen modeller 1'den başlayarak numaralanır. */
-function addNames(brand: number, name: string | null, models: (string | [number, string])[]) {
-  if (name !== null) d1._sqlite.prepare("INSERT INTO brands (code, name) VALUES (?, ?)").run(brand, name);
-  const insert = d1._sqlite.prepare("INSERT INTO models (brand_code, code, name) VALUES (?, ?, ?)");
-  models.forEach((model, i) => insert.run(brand, ...(typeof model === "string" ? [i + 1, model] : model)));
-}
-
-function addModelYear(brand: number, model: number, year: number) {
-  d1._sqlite.prepare("INSERT INTO model_years (year, brand_code, model_code) VALUES (?, ?, ?)").run(year, brand, model);
-}
-
-/** 2020 model araçlarıyla bir marka; fiyatlar modele göre değişir. */
-function addBrand(brand: number, name: string, models: string[]) {
-  addNames(brand, name, models);
-  models.forEach((_, i) => addVehicle(d1, { brand, model: i + 1, year: 2020 }, [600000 + i, 650000 + i, 700000 + i]));
-}
-
-async function runBlood(path: string, { blood } = loadBlood(), init?: RequestInit) {
-  return blood.run(await bloodInput(new Request(SITE + path, init), assets, Date.now()), d1 as unknown as D1Database);
-}
+const runBlood = (path: string, loaded = loadBlood(), init?: RequestInit) => parity.runBlood(d1, loaded, path, init);
 
 async function bloodPage(path: string, loaded = loadBlood()) {
   const res = (await runBlood(path, loaded))!;
   expect(res.status).toBe(200);
   const html = await res.text();
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const island = doc.querySelector('[data-island="vehicle-calculator"]')!;
-  const script = island.nextElementSibling!;
-  expect(script.matches('script[type="application/json"][data-island-props]')).toBe(true);
-  const props = JSON.parse(script.textContent!) as VehicleCalculatorProps;
+  const doc = parse(html);
+  const { island, script, props } = parity.readIsland<VehicleCalculatorProps>(doc, "vehicle-calculator");
   return { html, doc, island, script, props };
 }
 
-/** Next'in sayfaya verdiği `params` ve `searchParams`. */
 function pageArgs(path: string) {
-  const url = new URL(SITE + path);
-  const [, , year, brand, model] = url.pathname.split("/");
-  const t = url.searchParams.getAll("t");
-  return {
-    params: Promise.resolve({ year, brand, model }),
-    searchParams: Promise.resolve({ t: t.length > 1 ? t : t[0] }),
-  };
+  const [, , year, brand, model] = path.split("?")[0].split("/");
+  return { params: Promise.resolve({ year, brand, model }), searchParams: parity.searchParamsOf(path) };
 }
 
-/** Bugünkü sayfa, app/hesapla/layout.tsx içinde; ada yerine boş kap konur ve props'u ayrıca döner. */
+/** Bugünkü sayfa; ada yerine boş kap konur ve props'u ayrıca döner. */
 async function nextPage(path: string) {
   const args = pageArgs(path);
-  const metadata = await resolveMetadata(new URL(SITE + path).pathname, rootLayout.metadata, hesaplaLayout.metadata, await generateMetadata(args));
-  const main = (await Page(args)) as ReactElement<{ children: ReactNode[] }>;
-
   let props: VehicleCalculatorProps | undefined;
-  const children = main.props.children.map((child, i) => {
-    if (!isValidElement(child) || child.type !== VehicleCalculator) return isValidElement(child) ? cloneElement(child, { key: i }) : child;
+  const page = await parity.renderNext(path, await generateMetadata(args), await Page(args), (child) => {
+    if (child.type !== VehicleCalculator) return null;
     props = child.props as VehicleCalculatorProps;
-    return <div key={i} data-island="vehicle-calculator" className="space-y-5" />;
+    return <div data-island="vehicle-calculator" className="space-y-5" />;
   });
-  const html = renderToStaticMarkup(<HesaplaLayout>{cloneElement(main, undefined, children)}</HesaplaLayout>);
-  return { metadata, props: props!, content: parse(`<body>${html}`).body };
+  return { ...page, props: props! };
 }
 
-/** Blood gövdesinin, app/layout.tsx'in çizdikleri (site JSON-LD'si, üst ve alt alan) dışında kalanı. */
-function bloodContent(doc: Document): Element {
-  const body = doc.body.cloneNode(true) as Element;
-  body.removeAttribute("class"); // scripts/blood-shell.test.ts denetler
-  for (const part of ["script", "header", "footer"]) body.querySelector(`:scope > ${part}`)!.remove();
-  return body;
-}
-
-const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
-/** Etiket başına bir satır: fark okunur kalır. JSON-LD ayrıştırılıp yazılır; kaçış biçimi fark sayılmaz. */
-function lines(root: Element): string[] {
-  for (const script of root.querySelectorAll("script")) script.textContent = JSON.stringify(JSON.parse(script.textContent!));
-  return root.outerHTML.split(/(?=<[a-z])/);
-}
-
-type Meta = [name: string, content: string][];
-const sorted = (meta: Meta) => meta.sort(([a], [b]) => (a < b ? -1 : 1));
-
-/** Next'in etiket yazmayacağı değer: boş ya da yalnızca boş değerlerden oluşan düz nesne. `false` ve URL boş değildir. */
-const isEmpty = (value: unknown): boolean =>
-  value == null || (typeof value === "object" && !(value instanceof URL) && Object.values(value).every(isEmpty));
-const filled = (fields: object) => Object.fromEntries(Object.entries(fields).filter(([, value]) => !isEmpty(value)));
-
-function nextHead({ title, description, alternates, openGraph, twitter, ...others }: Awaited<ReturnType<typeof nextPage>>["metadata"]) {
-  const { canonical, ...otherAlternates } = alternates!;
-  // Blood'un yazmadığı bir alan (robots, keywords, hreflang…) eklenirse burada kırılır. Tek istisna metadataBase:
-  // etiket değildir, adresleri mutlak yapar. Dosyadan gelen ikonları (app/icon.svg) Next burada vermez.
-  expect(filled({ ...others, metadataBase: null }), "Blood'un yazmadığı metadata").toEqual({});
-  expect(filled(otherAlternates), "Blood'un yazmadığı alternates").toEqual({});
-
-  const meta: Meta = [];
-  for (const [prefix, card] of [["og", openGraph], ["twitter", twitter]] as const) {
-    // Bilinmeyen bir alan eklenirse adıyla listeye girer ve test kırılır.
-    for (const [key, value] of Object.entries(card!)) {
-      if (value === null) continue;
-      if (key === "title") meta.push([`${prefix}:title`, value.absolute]);
-      else if (key === "siteName") meta.push([`${prefix}:site_name`, value]);
-      else if (key === "images") {
-        for (const { url, ...size } of value) {
-          meta.push([`${prefix}:image`, String(url)]);
-          for (const [name, n] of Object.entries(size)) meta.push([`${prefix}:image:${name}`, String(n)]);
-        }
-      } else meta.push([`${prefix}:${key}`, String(value)]);
-    }
-  }
-  return { title: title!.absolute, description, canonical: String(canonical!.url), meta: sorted(meta) };
-}
-
-function bloodHead({ head, title }: Document) {
-  const tags = [...head.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"]')];
-  return {
-    title,
-    description: head.querySelector('meta[name="description"]')!.getAttribute("content"),
-    canonical: head.querySelector('link[rel="canonical"]')!.getAttribute("href"),
-    meta: sorted(tags.map((tag) => [(tag.getAttribute("property") ?? tag.getAttribute("name"))!, tag.getAttribute("content")!])),
-  };
-}
-
-/** Bilinen farklar: grafiğin içi boştur, yaş eğrisinin altındaki ortalama yazılmaz; ikisinin de yeri ayrılır. */
+/** Bir bilinen fark daha: yaş eğrisinin altındaki ortalama yazılmaz, yeri ayrılır. */
 function withoutChart(html: string): Element {
-  const root = parse(`<main>${html}</main>`).querySelector("main")!;
-  for (const chart of root.querySelectorAll(".h-64")) chart.replaceChildren();
+  const root = parity.withoutChart(html);
   for (const average of root.querySelectorAll("section > p.text-center")) average.textContent = "\u00a0";
   return root;
-}
-
-/** Görünen her şey: etiketler, sınıflar, form değerleri ve metin. Tarayıcı seçili seçeneği attribute olarak yazmaz. */
-function visible(root: Element) {
-  const elements = [...root.querySelectorAll("*")].map((element) =>
-    [element.localName, element.getAttribute("class"), (element as HTMLInputElement).value ?? null]);
-  return { elements, text: root.textContent };
 }
 
 /** Yıl kutusunda seçili olan ve listenin başındaki ("Yıl" seçeneğinden sonraki) yıl. */
@@ -227,13 +120,12 @@ async function same(path: string) {
   return { ...page, next };
 }
 
-const slugOf = async (name: string) => (await import("@/lib/slug")).slugify(name);
 const BMW = "/hesapla/2020/bmw/520i-a";
 const query = (...records: string[]) => `?${new URLSearchParams(records.map((record) => ["t", record]))}`;
 const eleven = Array.from({ length: 11 }, (_, i) => `2024-${String((i % 12) + 1).padStart(2, "0")}-15:${1000 + i}`);
 
 it("Next'e Blood'un yazmadığı bir viewport verilmez", () => {
-  for (const segment of [rootLayout, hesaplaLayout, leafPage]) {
+  for (const segment of [...parity.layouts, leafPage]) {
     expect(Object.keys(segment)).not.toContain("viewport");
     expect(Object.keys(segment)).not.toContain("generateViewport");
   }
@@ -282,22 +174,24 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
   });
 
   it("fiyat eskimişken de eşit", async () => {
-    vi.setSystemTime(Date.UTC(2026, 6, 11));
-    const { blood } = loadBlood();
+    const staleFrom = Date.UTC(2026, 6, 11);
+    vi.setSystemTime(staleFrom);
+    const loaded = loadBlood();
     const run = async (now: number) => {
-      const res = await blood.run(await bloodInput(new Request(SITE + BMW), assets, now), d1 as unknown as D1Database);
+      vi.setSystemTime(now);
+      const res = await runBlood(BMW, loaded);
       return parse(await res!.text()).querySelector("[data-island]")!;
     };
     const { props } = await bloodPage(BMW);
-    const stale = await run(Date.now());
+    const stale = await run(staleFrom);
     expect(stale.textContent).toContain("GÜNCEL DEĞİL");
     expect(lines(withoutChart(stale.innerHTML))).toEqual(lines(withoutChart(renderToStaticMarkup(<VehicleCalculator {...props} />))));
-    expect((await run(Date.now() - 1)).textContent).not.toContain("GÜNCEL DEĞİL");
+    expect((await run(staleFrom - 1)).textContent).not.toContain("GÜNCEL DEĞİL");
   });
 
   it("adında </script>, & ve tırnak olan model sayfayı bozmaz", async () => {
     const plain = await bloodPage(BMW);
-    const path = `/hesapla/2020/${await slugOf(HOSTILE_BRAND)}/${await slugOf(HOSTILE_MODEL)}`;
+    const path = `/hesapla/2020/${slugify(HOSTILE_BRAND)}/${slugify(HOSTILE_MODEL)}`;
     const { doc, props } = await same(path);
     expect(doc.querySelector("h1")!.textContent).toBe(`2020 ${HOSTILE_BRAND} ${HOSTILE_MODEL} kaç para eder?`);
     expect(props.model.name).toBe(HOSTILE_MODEL);
@@ -313,10 +207,8 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
     ["sıfırla başlayan yılda", "/hesapla/0020/bmw/520i-a", "/hesapla/0020/bmw"],
     ["sorgu parametresi taşınmaz", `/hesapla/2020/bmw/yok${query("2026-05-10:5")}`, "/hesapla/2020/bmw"],
   ])("%s", async (_ad, path, location) => {
-    const thrown = await Page(pageArgs(path)).catch((e: unknown) => e);
-    if (!isRedirectError(thrown)) throw thrown;
     const res = (await runBlood(path))!;
-    expect([res.status, res.headers.get("location")]).toEqual([getRedirectStatusCodeFromError(thrown), getURLFromRedirectError(thrown)]);
+    expect([res.status, res.headers.get("location")]).toEqual(await parity.nextRedirect(Page(pageArgs(path))));
     expect([res.status, res.headers.get("location")]).toEqual([307, location]);
     expect(await res.text()).toBe("");
   });
@@ -357,7 +249,7 @@ describe.skipIf(skipRealWasm)("araç sayfası davranışı", () => {
     expect(screen.getAllByText((text) => text.startsWith(price)).length).toBeGreaterThan(0);
     const mounted = document.querySelector("[data-island]")!;
     for (const chart of mounted.querySelectorAll(".h-64")) chart.replaceChildren();
-    expect(visible(mounted)).toEqual(visible(page.island));
+    expect(parity.visible(mounted)).toEqual(parity.visible(page.island));
   });
 
   it("yılbaşından önce üretilen sayfa sonra açılınca seçili yıl kalır, 2027 eklenir", async () => {
@@ -385,7 +277,7 @@ describe.skipIf(skipRealWasm)("araç sayfası davranışı", () => {
   it("başka yolları ve metotları almaz, sorgu çalıştırmaz", async () => {
     const batch = vi.spyOn(d1, "batch");
     for (const path of [
-      `${BMW}/`, `${BMW}/x`, "/hesapla/2020/bmw", "/hesapla/2020/bmw/", "/hesapla/2020//520i-a", "/hesapla/20/bmw/520i-a",
+      `${BMW}/`, `${BMW}/x`, "/hesapla/2020/bmw/", "/hesapla/2020//520i-a", "/hesapla/20/bmw/520i-a",
       "/hesapla/20201/bmw/520i-a", "/hesapla/2O20/bmw/520i-a", "/hesapla/2020/BMW/520i-a", "/hesapla/2020/bmw/520I-A",
       "/hesapla/2020/bmw/520i%2Da", "/hesapla/2020/bmw/%C5%9Fahin", "/hesapla/2020/bmw/520i_a", "/Hesapla/2020/bmw/520i-a",
       "/x/hesapla/2020/bmw/520i-a", "/",
