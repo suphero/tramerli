@@ -13,8 +13,8 @@ struct Page {
     around: Around
     /// Modelin güncel fiyatı olan yılları, küçükten büyüğe.
     years: Vec<i64>
-    /// Linkteki kayıtlar, düzeltilmeden: og görseli bugünkü sayfadakiyle aynı adresi alır.
-    shared: Vec<tramer.Tramer>
+    /// og görselinin tam adresi.
+    og_image: str
     calculator: calculator.Props
 }
 
@@ -98,7 +98,7 @@ pub fn reply(input: wire.Input) -> wire.Reply fails { std.json.Bad } {
         model: vehicle.model.clone()
         around: vehicle.around
         years: [p.year for p in year_prices]
-        shared
+        og_image: og_image(path, input.query, shared)
         calculator: calculator.Props {
             year
             brand
@@ -157,21 +157,25 @@ priv fn Page.path(page: Page) -> str {
     "${page.brand_path()}/${page.model.slug}"
 }
 
-/// Paylaşım görselinin tam adresi, tramer kayıtları olmadan.
-priv fn Page.image(page: Page) -> str {
-    "${shell.SITE_URL}/api/og?year=${page.year}&brand=${page.brand.slug}&model=${page.model.slug}"
+/// Paylaşım görseli. Fiyatlı olanı çizmek 100 ms'den fazla CPU harcar: yalnızca paylaşılan linkler alır
+/// (tramer kayıtlı ya da `lib/share.ts` SHARE_KEY'li), öbür sayfalar hazır site görselini verir.
+priv fn og_image(path: Vec<str>, params: Vec<(str, str)>, shared: Vec<tramer.Tramer>) -> str {
+    let marked = false
+    for pair in params { if pair.0 == "paylas" { marked = true } }
+    if shared.is_empty() && !marked { return "${shell.SITE_URL}${shell.SITE_IMAGE}" }
+    let url = "${shell.SITE_URL}/api/og?year=${path[0]}&brand=${path[1]}&model=${path[2]}"
+    if !shared.is_empty() { url.push("&${tramer.serialize(shared)}") }
+    url
 }
 
 priv fn Page.write(page: Page, mut out: std.bytes.Bytes, input: wire.Input) {
     let name = page.name()
     let price = tr.currency(page.calculator.initial_result.current_price)
-    let og_image = page.image()
-    if !page.shared.is_empty() { og_image.push("&${tramer.serialize(page.shared)}") }
     let head = shell.Head {
         title: "$name Kaç Para Eder? | Tramerli"
         description: "$name güncel piyasa değeri $price. TSB kasko bazlı, tramer etkili değeri ücretsiz hesaplayın."
         path: page.path()
-        og_image
+        og_image: page.og_image.clone()
     }
 
     shell.open(mut out, head, input.assets)
@@ -204,7 +208,7 @@ priv fn Page.product_json(page: Page) -> str {
         w.field_str("name", page.name())
         w.field_str("description", "${page.name()} güncel piyasa değeri")
         w.field_str("url", url)
-        w.field_str("image", page.image())
+        w.field_str("image", "${shell.SITE_URL}${shell.SITE_IMAGE}")
         w.field_object("brand") { w =>
             w.field_str("@type", "Brand")
             w.field_str("name", page.brand.name)

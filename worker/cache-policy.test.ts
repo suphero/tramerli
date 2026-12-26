@@ -10,6 +10,7 @@ describe("edgeSeconds", () => {
     ["GET",  "/hesapla/2020/bmw/520i", 200, "next", 10800],
     ["HEAD", "/", 200, "next", 10800],
     ["GET",  "/hesapla/2020/bmw/520i?t=2023-05-01:1000", 200, "blood", 2592000],
+    ["GET",  "/hesapla/2020/bmw/520i?paylas=1", 200, "blood", 2592000],
     ["GET",  "/hesapla/2020/bmw/520i?utm_source=x", 200, "blood", 0],
     ["GET",  "/hesapla/2020/bmw?sayfa=2", 200, "next", 10800],
     ["GET",  "/hesapla/2020?_rsc=abc", 200, "next", 0],

@@ -7,7 +7,8 @@ import { YearSwitcher } from "@/components/YearSwitcher";
 import { JsonLd } from "@/components/JsonLd";
 import { currentYear, formatCurrency, formatMonthYear } from "@/lib/format";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
-import { parseTramerParams, serializeTramerParams, clampTramersToVehicleYear } from "@/lib/share";
+import { SHARE_KEY, parseTramerParams, serializeTramerParams, clampTramersToVehicleYear } from "@/lib/share";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 import Link from "next/link";
 
 // Rendered dynamically on every request — data is read live from the backend.
@@ -41,7 +42,10 @@ export async function generateMetadata(
   }
   const canonicalPath = `/hesapla/${year}/${v.brand.slug}/${v.model.slug}`;
   const qs = serializeTramerParams(parseTramerParams(sp.t));
-  const ogUrl = `/api/og?year=${year}&brand=${v.brand.slug}&model=${v.model.slug}${qs ? `&${qs}` : ""}`;
+  // Fiyatlı görsel yalnızca paylaşılan linklerde: her birini çizmek 100 ms'den fazla CPU harcar.
+  const ogUrl = qs || sp[SHARE_KEY] !== undefined
+    ? `/api/og?year=${year}&brand=${v.brand.slug}&model=${v.model.slug}${qs ? `&${qs}` : ""}`
+    : DEFAULT_OG_IMAGE;
   return {
     title: `${year} ${v.brand.name} ${v.model.name} Kaç Para Eder? | ${SITE_NAME}`,
     description: `${year} ${v.brand.name} ${v.model.name} güncel piyasa değeri ${formatCurrency(v.current_price)}. TSB kasko bazlı, tramer etkili değeri ücretsiz hesaplayın.`,
@@ -112,7 +116,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
     name: `${v.year} ${v.brand.name} ${v.model.name}`,
     description: `${v.year} ${v.brand.name} ${v.model.name} güncel piyasa değeri`,
     url: `${SITE_URL}${canonicalPath}`,
-    image: `${SITE_URL}/api/og?year=${v.year}&brand=${v.brand.slug}&model=${v.model.slug}`,
+    image: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
     brand: { "@type": "Brand", name: v.brand.name },
     offers: {
       "@type": "Offer",

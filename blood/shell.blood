@@ -4,6 +4,8 @@ namespace shell
 // shell_golden_tests.blood denetler.
 
 pub const SITE_URL: str = "https://tramerli.com"
+/// lib/seo.ts#DEFAULT_OG_IMAGE
+pub const SITE_IMAGE: str = "/opengraph-image.png"
 
 pub struct Head {
     pub title: str

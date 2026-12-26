@@ -116,10 +116,10 @@ it("Product JSON-LD is schema.org-valid: validFrom, brand and image — no price
   expect(product.offers.priceValidUntil).toBe("2026-07-01");
   expect(product.offers).not.toHaveProperty("priceValidFrom");
   expect(product.brand).toEqual({ "@type": "Brand", name: "BMW" });
-  expect(product.image).toContain("/api/og?year=2020&brand=bmw&model=520i");
+  expect(product.image).toBe("https://tramerli.com/opengraph-image.png");
 });
 
-it("generateMetadata sets the dynamic og image for the vehicle", async () => {
+it("generateMetadata uses the ready-made site image, which costs no Worker CPU", async () => {
   vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
     year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
     current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
@@ -130,12 +130,27 @@ it("generateMetadata sets the dynamic og image for the vehicle", async () => {
     searchParams: Promise.resolve({}),
   });
   const og = (md.openGraph?.images as { url: string }[])[0];
-  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
+  expect(og.url).toBe("/opengraph-image.png");
+  expect(md.twitter?.images).toEqual(["/opengraph-image.png"]);
   // Next merges `openGraph` wholesale rather than deep-merging with the parent
   // layout's — the leaf must carry these itself or the share card silently
   // loses siteName/locale/type when a crawler reads it.
   expect(md.openGraph?.siteName).toBe("Tramerli");
   expect(md.openGraph?.locale).toBe("tr_TR");
+});
+
+it("generateMetadata sets the priced image for a link sent with the share button", async () => {
+  vi.mocked(catalog.getVehicle).mockResolvedValueOnce({
+    year: 2020, brand: { code: 3, name: "BMW", slug: "bmw" }, model: { code: 320, name: "320i", slug: "320i" },
+    current_price: 1650000, price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", years: [2020],
+  });
+
+  const md = await generateMetadata({
+    params: Promise.resolve({ year: "2020", brand: "bmw", model: "320i" }),
+    searchParams: Promise.resolve({ paylas: "1" }),
+  });
+  const og = (md.openGraph?.images as { url: string }[])[0];
+  expect(og.url).toBe("/api/og?year=2020&brand=bmw&model=320i");
 });
 
 it("generateMetadata carries valid t params into the og image URL", async () => {

@@ -186,7 +186,7 @@ priv fn Page.write(page: Page, mut out: std.bytes.Bytes, assets: wire.Assets) {
         title: "$name Modelleri ve Güncel Piyasa Değerleri$suffix | Tramerli"
         description: "${page.year} model ${page.brand.name} araçlarının güncel piyasa değerlerini inceleyin. TSB kasko baz değeri ve tramer etkisi hesaba katılmıştır."
         path: page.path_of(page.number)
-        og_image: "${shell.SITE_URL}/opengraph-image.png"
+        og_image: "${shell.SITE_URL}${shell.SITE_IMAGE}"
     }
 
     shell.open(mut out, head, assets)

@@ -47,6 +47,10 @@ export function clampTramersToVehicleYear(
   });
 }
 
+/** "Paylaş" düğmesinin linke eklediği anahtar: önizlemede site görseli yerine fiyatlı görsel çıkar.
+ *  Tramerli linklerde gerekmez. Her araç sayfası fiyatlı görsel verseydi botlar on binlerce görsel çizdirirdi. */
+export const SHARE_KEY = "paylas";
+
 /** Tramer listesini query string'e çevirir ("" | "t=…&t=…"). */
 export function serializeTramerParams(tramers: Tramer[]): string {
   const qs = new URLSearchParams();

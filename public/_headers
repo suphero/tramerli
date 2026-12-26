@@ -4,3 +4,7 @@
 # These names carry a content hash or the build ID. Without this rule they are sent with max-age=0.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Link previews of every page use this image.
+/opengraph-image.png
+  Cache-Control: public, max-age=86400

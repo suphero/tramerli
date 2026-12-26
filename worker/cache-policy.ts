@@ -16,7 +16,7 @@ const ROUTES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^\/$/, []],
   [/^\/hesapla(\/\d{4})?$/, []],
   [/^\/hesapla\/\d{4}\/[^/]+$/, ["sayfa"]],
-  [/^\/hesapla\/\d{4}\/[^/]+\/[^/]+$/, ["t"]],
+  [/^\/hesapla\/\d{4}\/[^/]+\/[^/]+$/, ["t", "paylas"]],
   [/^\/bul$/, []],
   [/^\/bul\/[^/]+$/, ["n", "m"]],
   [/^\/istatistikler\/([^/]+|ikinci-el-devir\/[^/]+)$/, []],

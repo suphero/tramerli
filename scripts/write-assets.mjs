@@ -1,6 +1,6 @@
 // Ada derlemesinin (vite.islands.config.ts) manifestinden worker/generated/assets.json'ı
-// yazar: Blood sayfalarının <head>'ine giren dosya yolları ve GA kimliği.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// yazar: Blood sayfalarının <head>'ine giren dosya yolları ve GA kimliği. Site görselini de statik dosya yapar.
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
@@ -34,6 +34,9 @@ function main() {
   const manifest = JSON.parse(readFileSync(path.join(viteDir, "manifest.json"), "utf8"));
   const gaId = loadEnv("production", root, "NEXT_PUBLIC_").NEXT_PUBLIC_GA_ID ?? "";
   const assets = assetsFromManifest(manifest, gaId);
+
+  // Next bu görseli her istekte Worker'da sunar. Aynı adreste statik dosya olunca Worker hiç çalışmaz.
+  copyFileSync(path.join(root, "app/opengraph-image.png"), path.join(root, ".open-next/assets/opengraph-image.png"));
 
   const outDir = path.join(root, "worker/generated");
   mkdirSync(outDir, { recursive: true });

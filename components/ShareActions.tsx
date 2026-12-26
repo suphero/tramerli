@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Link2, Download, Share2, Check } from "lucide-react";
 import type { Tramer } from "@/lib/api";
-import { serializeTramerParams } from "@/lib/share";
+import { SHARE_KEY, serializeTramerParams } from "@/lib/share";
 import { trackShare } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 
@@ -168,7 +168,7 @@ export function ShareActions({ year, brandSlug, modelSlug, brandName, modelName,
   const labels = { year, brand: brandName, model: modelName, tramerCount: tramers.length };
   return (
     <ShareActionsBase
-      sharePath={`/hesapla/${year}/${brandSlug}/${modelSlug}${qs ? `?${qs}` : ""}`}
+      sharePath={`/hesapla/${year}/${brandSlug}/${modelSlug}?${qs || `${SHARE_KEY}=1`}`}
       ogPath={`/api/og?year=${year}&brand=${brandSlug}&model=${modelSlug}${qs ? `&${qs}` : ""}`}
       fileName={`tramerli-${modelSlug}-${year}.png`}
       shareTitle={`${year} ${brandName ?? ""} ${modelName ?? ""} — Tramerli değeri`}

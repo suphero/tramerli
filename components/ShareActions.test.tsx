@@ -14,6 +14,14 @@ const props = {
   tramers: [{ date: "2024-01-15", amount: 50000 }],
 };
 
+it("marks a share link without tramers, so that its preview shows the priced image", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+  render(<ShareActions {...props} tramers={[]} />);
+  await userEvent.click(screen.getByRole("button", { name: /linki kopyala/i }));
+  expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/hesapla\/2020\/alfa-romeo\/giulia-2-0\?paylas=1$/));
+});
+
 it("copies the share link (with t params) to the clipboard", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.assign(navigator, { clipboard: { writeText } });

@@ -168,6 +168,11 @@ fail when one side is forgotten:
 | `lib/db.ts`: other queries of these pages (`priceAt`, `earliestPrice`, `currentPrice`, `modelYears`, `brandModelsWithPrice`, `brandPricesByYear`) | the parity test of the page; Blood gets the same data with different SQL, so only the cases in those tests are compared |
 | SQL in `blood/query.blood` | the same tests; query plans: `worker/blood-queries.test.ts` |
 
+**Share images:** `/api/og` draws a PNG and costs over 100 ms of CPU, so a vehicle page names it only when the link has
+tramer records (`t`) or `SHARE_KEY` (`lib/share.ts`, added by the share button). All other vehicle and brand pages, and
+the Product JSON-LD, use `/opengraph-image.png`, which `scripts/write-assets.mjs` publishes as a static file: Next would
+run the Worker for every request. Do not put an `/api/og` address on pages that crawlers find by themselves.
+
 The `scripts/blood-*.test.ts` files generate `blood/*golden_tests.blood`: refresh with
 `npx vitest run <file> -u`, then fix the Blood code until `npm run check:blood` passes. The parity tests are
 skipped locally when the WASM is older than `blood/`; `npm run check` builds it first.
