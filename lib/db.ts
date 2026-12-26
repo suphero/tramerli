@@ -38,8 +38,15 @@ async function scalarInt(db: D1Database, sql: string, ...args: unknown[]): Promi
   return Number(row?.v ?? 0);
 }
 
+// Tamamlanmış son ay. Ingest (tramerli-ingest/src/write.ts) ayın fiyatlarını parça parça
+// yazar ve source_files kaydını en son ekler; MAX(insurance_prices.period) yazım sürerken
+// yarım ayı döndürür. Fiyat tablosu yalnızca source_files boşken (yerel/test) kullanılır.
 export const latestPricePeriod = cache(async (db: D1Database): Promise<number | null> => {
-  const p = await scalarInt(db, "SELECT COALESCE(MAX(period),0) AS v FROM insurance_prices");
+  const p = await scalarInt(
+    db,
+    `SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files),
+                     (SELECT MAX(period) FROM insurance_prices), 0) AS v`
+  );
   return p > 0 ? p : null;
 });
 
@@ -47,10 +54,13 @@ export async function latestCommonPeriod(
   db: D1Database, basis: "enflasyon" | "usd" = "enflasyon"
 ): Promise<number | null> {
   const table = basis === "usd" ? "fx_index" : "cpi_index";
+  const latest = await latestPricePeriod(db);
+  if (latest === null) return null;
   const p = await scalarInt(
     db,
     `SELECT COALESCE(MAX(ip.period),0) AS v FROM insurance_prices ip
-     WHERE EXISTS (SELECT 1 FROM ${table} c WHERE c.period = ip.period)`
+     WHERE ip.period <= ? AND EXISTS (SELECT 1 FROM ${table} c WHERE c.period = ip.period)`,
+    latest
   );
   return p > 0 ? p : null;
 }

@@ -121,3 +121,35 @@ describe("query plans stay selective", () => {
     expect(await db.listBrands(D1 as never, 2020)).toEqual([{ code: 3, name: "Ford" }]);
   });
 });
+
+// Ingest ayın satırlarını parça parça yazar, source_files kaydını EN SON ekler. Yazım
+// sürerken okunan ay yarımdır; yarım marka listesi cache'e girip saatlerce kalıyordu.
+describe("ingest sürerken son dönem", () => {
+  const partialJune = `
+    INSERT INTO source_files (year, month, revision, file_name, row_count) VALUES (2024, 5, 1, '202405R1.xlsx', 2);
+    INSERT INTO brands (code, name) VALUES (60, 'Honda');
+    INSERT INTO insurance_prices (brand_code, model_code, year, period, valid_from, valid_to, price) VALUES
+      (60, 1, 2020, 202405, '2024-05-01', '2024-06-01', 80000),
+      (3, 143, 2020, 202406, '2024-06-01', '2024-07-01', 140000);
+    INSERT INTO cpi_index (period, idx) VALUES (202406, 1400.0);`;
+
+  it("yarım yazılmış ayı değil, tamamlanmış son ayı kullanır", async () => {
+    const raw = makeTestD1(schema);
+    seed(raw._sqlite);
+    raw._sqlite.exec(partialJune);
+    const d1 = raw as unknown as Parameters<typeof db.listBrands>[0];
+    expect(await db.latestPricePeriod(d1)).toBe(202405);
+    expect(await db.latestCommonPeriod(d1)).toBe(202405);
+    expect((await db.listBrands(d1, 2020)).map((b) => b.name)).toEqual(["Ford", "Honda"]);
+  });
+
+  it("source_files kaydı yazılınca yeni aya geçer", async () => {
+    const raw = makeTestD1(schema);
+    seed(raw._sqlite);
+    raw._sqlite.exec(partialJune + `
+      INSERT INTO source_files (year, month, revision, file_name, row_count) VALUES (2024, 6, 1, '202406R1.xlsx', 1);`);
+    const d1 = raw as unknown as Parameters<typeof db.listBrands>[0];
+    expect(await db.latestPricePeriod(d1)).toBe(202406);
+    expect(await db.latestCommonPeriod(d1)).toBe(202406);
+  });
+});
