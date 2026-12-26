@@ -14,15 +14,18 @@ import { bloodInput } from "./blood";
 const current = vi.hoisted(() => ({ d1: undefined as unknown }));
 vi.mock("@/lib/d1", () => ({ getDb: () => current.d1 }));
 vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }) }));
-import { metadata as rootMetadata } from "@/app/layout";
-import { metadata as hesaplaMetadata } from "@/app/hesapla/layout";
-import Page, { generateMetadata } from "@/app/hesapla/[year]/[brand]/[model]/page";
+import * as rootLayout from "@/app/layout";
+import * as hesaplaLayout from "@/app/hesapla/layout";
+import * as leafPage from "@/app/hesapla/[year]/[brand]/[model]/page";
 import { tramersAsRows } from "@/components/TramerRows";
 import { VehicleCalculator, type VehicleCalculatorProps } from "@/components/VehicleCalculator";
 import { mountIslands } from "@/islands/main";
 import { runCalculate } from "@/lib/catalog-service";
 import { getRedirectStatusCodeFromError, getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
+
+const { default: Page, generateMetadata } = leafPage;
+const { default: HesaplaLayout } = hesaplaLayout;
 
 const SITE = "https://tramerli.com";
 const NOW = Date.UTC(2026, 5, 15);
@@ -105,10 +108,10 @@ function pageArgs(path: string) {
   };
 }
 
-/** Bugünkü sayfa; ada yerine boş kap konur ve props'u ayrıca döner. */
+/** Bugünkü sayfa, app/hesapla/layout.tsx içinde; ada yerine boş kap konur ve props'u ayrıca döner. */
 async function nextPage(path: string) {
   const args = pageArgs(path);
-  const metadata = await resolveMetadata(new URL(SITE + path).pathname, rootMetadata, hesaplaMetadata, await generateMetadata(args));
+  const metadata = await resolveMetadata(new URL(SITE + path).pathname, rootLayout.metadata, hesaplaLayout.metadata, await generateMetadata(args));
   const main = (await Page(args)) as ReactElement<{ children: ReactNode[] }>;
 
   let props: VehicleCalculatorProps | undefined;
@@ -117,8 +120,16 @@ async function nextPage(path: string) {
     props = child.props as VehicleCalculatorProps;
     return <div key={i} data-island="vehicle-calculator" className="space-y-5" />;
   });
-  const html = renderToStaticMarkup(cloneElement(main, undefined, children));
-  return { metadata, props: props!, main: parse(html).querySelector("main")! };
+  const html = renderToStaticMarkup(<HesaplaLayout>{cloneElement(main, undefined, children)}</HesaplaLayout>);
+  return { metadata, props: props!, content: parse(`<body>${html}`).body };
+}
+
+/** Blood gövdesinin, app/layout.tsx'in çizdikleri (site JSON-LD'si, üst ve alt alan) dışında kalanı. */
+function bloodContent(doc: Document): Element {
+  const body = doc.body.cloneNode(true) as Element;
+  body.removeAttribute("class"); // scripts/blood-shell.test.ts denetler
+  for (const part of ["script", "header", "footer"]) body.querySelector(`:scope > ${part}`)!.remove();
+  return body;
 }
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -202,9 +213,9 @@ async function same(path: string) {
   );
 
   page.script.remove();
-  const main = page.doc.querySelector("main")!.cloneNode(true) as Element;
-  main.querySelector("[data-island]")!.replaceChildren();
-  expect(lines(main)).toEqual(lines(next.main));
+  const content = bloodContent(page.doc);
+  content.querySelector("[data-island]")!.replaceChildren();
+  expect(lines(content)).toEqual(lines(next.content));
   return { ...page, next };
 }
 
@@ -212,6 +223,13 @@ const slugOf = async (name: string) => (await import("@/lib/slug")).slugify(name
 const BMW = "/hesapla/2020/bmw/520i-a";
 const query = (...records: string[]) => `?${new URLSearchParams(records.map((record) => ["t", record]))}`;
 const eleven = Array.from({ length: 11 }, (_, i) => `2024-${String((i % 12) + 1).padStart(2, "0")}-15:${1000 + i}`);
+
+it("Next'e Blood'un yazmadığı bir viewport verilmez", () => {
+  for (const segment of [rootLayout, hesaplaLayout, leafPage]) {
+    expect(Object.keys(segment)).not.toContain("viewport");
+    expect(Object.keys(segment)).not.toContain("generateViewport");
+  }
+});
 
 describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
   it.each([

@@ -1,6 +1,6 @@
 // @vitest-environment node
-// app/layout.tsx'in gövdesini (site JSON-LD'si, üst ve alt alan) Blood testine çevirir: React
-// tarafı değişirse bu test, Blood geride kalırsa `blood test` kırılır. Yenilemek için:
+// app/layout.tsx'in `<html>` etiketini ve gövdesini (site JSON-LD'si, üst ve alt alan) Blood testine
+// çevirir: React tarafı değişirse bu test, Blood geride kalırsa `blood test` kırılır. Yenilemek için:
 // npx vitest run scripts/blood-shell.test.ts -u
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -21,14 +21,20 @@ it("Blood iskelet örneği app/layout.tsx ile günceldir", async () => {
   vi.stubEnv("NEXT_PUBLIC_GA_ID", "");
   const { default: RootLayout } = await import("@/app/layout");
   const page = renderToStaticMarkup(createElement(RootLayout, null, createElement("main")));
-  const [open, close] = page.slice(page.indexOf("<body")).split("<main></main>");
+  const [, html, head, body] = /^(<html[^>]*>)<head>([^]*?)<\/head>(<body[^]*)$/.exec(page)!;
+  // metadata'yı leaf.parity.test.tsx karşılaştırır; layout'a elle konan bir başlık öğesini Blood yazmaz.
+  expect(head, "app/layout.tsx'ten gelen <head> öğesi blood/shell.blood'da yok").toBe("");
+  const [open, close] = body.split("<main></main>");
 
   const src = `// scripts/blood-shell.test.ts üretir; elle düzenleme.
 
 test "React ile eşit: sayfa iskeleti" {
     let out = std.bytes.Bytes.new()
     shell.open(mut out, shell.Head { title: "", description: "", path: "/", og_image: "" }, wire.Assets { css: [], js: [], ga_id: "" })
-    assert out.to_str()?.ends_with(${concat(open)})
+    let page = out.to_str()?
+    // Blood sayfası yazı tipini CSS'ten alır; next/font sınıfı yoktur.
+    assert page.starts_with(${str(`<!DOCTYPE html>${html.replace('class="font ', 'class="')}<head>`)})
+    assert page.ends_with(${concat(open)})
 
     out.clear()
     shell.close(mut out)

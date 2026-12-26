@@ -3,7 +3,10 @@
 test "React ile eşit: sayfa iskeleti" {
     let out = std.bytes.Bytes.new()
     shell.open(mut out, shell.Head { title: "", description: "", path: "/", og_image: "" }, wire.Assets { css: [], js: [], ga_id: "" })
-    assert out.to_str()?.ends_with(std.text.join([
+    let page = out.to_str()?
+    // Blood sayfası yazı tipini CSS'ten alır; next/font sınıfı yoktur.
+    assert page.starts_with("<!DOCTYPE html><html lang=\"tr\" class=\"h-full antialiased\"><head>")
+    assert page.ends_with(std.text.join([
         "<body class=\"min-h-full flex flex-col\">",
         "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://tramerli.com/#website\",\"url\":\"https://tramerli.com\",\"name\":\"Tramerli\",\"inLanguage\":\"tr-TR\",\"description\":\"Aracınızı seçin, tramer kaydınızı girin; resmî TSB kasko değerinden tramer düşülmüş güncel piyasa değerini ücretsiz öğrenin. Arabam kaç para eder, saniyeler içinde.\"},{\"@type\":\"Organization\",\"@id\":\"https://tramerli.com/#organization\",\"name\":\"Tramerli\",\"url\":\"https://tramerli.com\"}]}</script>",
         "<header class=\"bg-primary text-primary-foreground\">",
