@@ -7,19 +7,10 @@ import { calculate, calculateSeries, type DatedTramer, type MonthPriceInput } fr
 import { formatCurrency, formatMonthYear, formatPercent, formatPriceValidity, isPriceStale } from "@/lib/format";
 import { clampTramersToVehicleYear, isValidISODate, parseTramerParams, serializeTramerParams } from "@/lib/share";
 import { slugify, slugMaps } from "@/lib/slug";
+import { str } from "./blood-literal";
 
 type Tramer = { date: string; amount: number };
 type Item = { code: number; name: string };
-
-/** Blood metin sabiti. Görünmeyen, birleşen ve ASCII'ye benzeyen karakterler \u{…} olarak yazılır. */
-function str(s: string): string {
-  const escaped = s.replace(/[\\"$\p{C}\p{M}\u212A]|[^\P{Z} ]/gu, (c) => {
-    if (c === "$") return "$$";
-    if (c === "\\" || c === '"') return `\\${c}`;
-    return `\\u{${c.codePointAt(0)!.toString(16)}}`;
-  });
-  return `"${escaped}"`;
-}
 
 function int(n: number): string {
   if (!Number.isSafeInteger(n)) throw new Error(`i64 olarak yazılamaz: ${n}`);

@@ -1,0 +1,68 @@
+namespace shell
+
+priv fn opened(head: Head, ga_id: str) -> str fails { std.Malformed } {
+    let out = std.bytes.Bytes.new()
+    open(mut out, head, wire.Assets { css: ["/a.css", "/b.css?x&y"], js: ["/a.js", "/b.js?x&y"], ga_id: ga_id.clone() })
+    out.to_str()?
+}
+
+priv fn sample() -> Head {
+    Head { title: "Başlık", description: "Açıklama", path: "/hesapla/2020/x/y", og_image: "https://tramerli.com/api/og?year=2020&brand=x" }
+}
+
+test "belge başı: meta'lar, CSS, ikonlar, betikler, gövde" {
+    let page = opened(sample(), "")?
+    let expected: Vec<str> = [
+        "<!DOCTYPE html><html lang=\"tr\" class=\"h-full antialiased\"><head><meta charset=\"utf-8\">",
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+        "<title>Başlık</title>",
+        "<meta name=\"description\" content=\"Açıklama\">",
+        "<link rel=\"canonical\" href=\"https://tramerli.com/hesapla/2020/x/y\">",
+        "<meta property=\"og:title\" content=\"Başlık\">",
+        "<meta property=\"og:description\" content=\"Açıklama\">",
+        "<meta property=\"og:url\" content=\"https://tramerli.com/hesapla/2020/x/y\">",
+        "<meta property=\"og:site_name\" content=\"Tramerli\">",
+        "<meta property=\"og:locale\" content=\"tr_TR\">",
+        "<meta property=\"og:image\" content=\"https://tramerli.com/api/og?year=2020&amp;brand=x\">",
+        "<meta property=\"og:image:width\" content=\"1200\">",
+        "<meta property=\"og:image:height\" content=\"630\">",
+        "<meta property=\"og:type\" content=\"website\">",
+        "<meta name=\"twitter:card\" content=\"summary_large_image\">",
+        "<meta name=\"twitter:title\" content=\"Başlık\">",
+        "<meta name=\"twitter:description\" content=\"Açıklama\">",
+        "<meta name=\"twitter:image\" content=\"https://tramerli.com/api/og?year=2020&amp;brand=x\">",
+        "<link rel=\"stylesheet\" href=\"/a.css\"><link rel=\"stylesheet\" href=\"/b.css?x&amp;y\">",
+        "<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\" type=\"image/x-icon\">",
+        "<link rel=\"icon\" href=\"/icon.svg\" sizes=\"any\" type=\"image/svg+xml\">",
+        "<link rel=\"apple-touch-icon\" href=\"/apple-icon.png\" sizes=\"180x180\" type=\"image/png\">",
+        "<script type=\"module\" src=\"/a.js\"></script><script type=\"module\" src=\"/b.js?x&amp;y\"></script>",
+        "</head><body class=\"min-h-full flex flex-col\">",
+    ]
+    assert page.starts_with(std.text.join(expected, ""))
+}
+
+test "başlıktaki her alan kaçırılır" {
+    let hostile = "\"><script>'&"
+    let head = Head { title: hostile.clone(), description: hostile.clone(), path: hostile.clone(), og_image: hostile.clone() }
+    let page = opened(head, "")?
+    assert !page.contains(hostile)
+    // title, og:title, twitter:title; description, og, twitter; canonical, og:url; og:image, twitter:image
+    assert page.split("&quot;&gt;&lt;script&gt;&#39;&amp;").len() == 11
+}
+
+test "ga_id boşken ya da geçersizken GA betiği yok" {
+    for ga_id in ["", "G-1'", "G-1</script>", "G 1", "G-1&x=1", "ğ"] {
+        let page = opened(sample(), ga_id)?
+        assert !page.contains("googletagmanager")
+        assert !page.contains("gtag")
+    }
+}
+
+test "ga_id doluyken GA betiği var" {
+    let page = opened(sample(), "G-PGDDJX7YH5")?
+    assert page.contains("window['dataLayer'] = window['dataLayer'] || [];")
+    assert page.contains("function gtag(){window['dataLayer'].push(arguments);}")
+    assert page.contains("gtag('js', new Date());")
+    assert page.contains("gtag('config', 'G-PGDDJX7YH5');")
+    assert page.contains("<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-PGDDJX7YH5\"></script>")
+}

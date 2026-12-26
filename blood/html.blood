@@ -1,0 +1,53 @@
+namespace html
+
+// HTML çıktısı doğrudan tampona yazılır. Değişken her değer `text`, `attr` ya da `json`'dan geçer.
+
+/// Etiketler arasındaki metin.
+pub fn text(mut out: std.bytes.Bytes, s: str) {
+    let copied: u64 = 0
+    for i in 0..s.len() {
+        match s.byte(i) {
+            '&' => replace(mut out, s, mut copied, i, 1, "&amp;")
+            '<' => replace(mut out, s, mut copied, i, 1, "&lt;")
+            '>' => replace(mut out, s, mut copied, i, 1, "&gt;")
+            '"' => replace(mut out, s, mut copied, i, 1, "&quot;")
+            '\'' => replace(mut out, s, mut copied, i, 1, "&#39;")
+            _ => {}
+        }
+    }
+    out.push_str_range(s, copied, s.len() - copied)
+}
+
+/// Tırnak içindeki attribute değeri.
+pub fn attr(mut out: std.bytes.Bytes, s: str) {
+    text(mut out, s)
+}
+
+/// Kaçış uygulamaz. Kural: `s` yalnızca kaynak koddaki bir metin sabiti olabilir; değişken,
+/// birleştirilmiş ya da dışarıdan gelen metin verilmez.
+pub fn raw(mut out: std.bytes.Bytes, s: str) {
+    out.push_str(s)
+}
+
+/// `<script>` içine gömülen geçerli JSON. `<`, U+2028 ve U+2029 JSON'da yalnızca metin
+/// değerlerinde geçebilir; `\u` kaçışları değeri değiştirmez.
+pub fn json(mut out: std.bytes.Bytes, json: str) {
+    let copied: u64 = 0
+    for i in 0..json.len() {
+        match json.byte(i) {
+            '<' => replace(mut out, json, mut copied, i, 1, "\\u003c")
+            // UTF-8'de U+2028 = E2 80 A8, U+2029 = E2 80 A9. E2 her zaman üç baytlık bir dizi başlatır.
+            0xE2 if json.byte(i + 1) == 0x80 && json.byte(i + 2) == 0xA8 => replace(mut out, json, mut copied, i, 3, "\\u2028")
+            0xE2 if json.byte(i + 1) == 0x80 && json.byte(i + 2) == 0xA9 => replace(mut out, json, mut copied, i, 3, "\\u2029")
+            _ => {}
+        }
+    }
+    out.push_str_range(json, copied, json.len() - copied)
+}
+
+/// `at`'e kadar kopyalanmamış parçayı, ardından `at`'teki `len` baytın yerine `with`'i yazar.
+priv fn replace(mut out: std.bytes.Bytes, s: str, mut copied: u64, at: u64, len: u64, with: str) {
+    out.push_str_range(s, copied, at - copied)
+    out.push_str(with)
+    copied = at + len
+}

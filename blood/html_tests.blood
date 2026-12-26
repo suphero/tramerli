@@ -1,0 +1,44 @@
+namespace html
+
+test "metin ve attribute beş özel karakteri kaçırır" {
+    let out = std.bytes.Bytes.new()
+    text(mut out, "<b>&\"'")
+    assert out.to_str()? == "&lt;b&gt;&amp;&quot;&#39;"
+
+    out.clear()
+    attr(mut out, "x\" onload='a&b' <")
+    assert out.to_str()? == "x&quot; onload=&#39;a&amp;b&#39; &lt;"
+}
+
+test "kaçış gerektirmeyen parçalar olduğu gibi kopyalanır" {
+    let out = std.bytes.Bytes.new()
+    text(mut out, "")
+    text(mut out, "ŞAHİN ₺1.000 – 😀")
+    text(mut out, "&ş&&ğ")
+    assert out.to_str()? == "ŞAHİN ₺1.000 – 😀&amp;ş&amp;&amp;ğ"
+}
+
+test "sabit işaretleme kaçırılmaz" {
+    let out = std.bytes.Bytes.new()
+    raw(mut out, "<b class=\"x\">&amp;</b>")
+    assert out.to_str()? == "<b class=\"x\">&amp;</b>"
+}
+
+test "gömülü JSON script etiketini kapatamaz" {
+    let out = std.bytes.Bytes.new()
+    json(mut out, "{\"a\":\"</script><!--\"}")
+    assert out.to_str()? == "{\"a\":\"\\u003c/script>\\u003c!--\"}"
+}
+
+test "gömülü JSON'da satır ayırıcılar kaçırılır, benzer baytlar kalır" {
+    let out = std.bytes.Bytes.new()
+    json(mut out, "[\"\u{2028}a\u{2029}\",\"\u{2027}–â\"]")
+    assert out.to_str()? == "[\"\\u2028a\\u2029\",\"\u{2027}–â\"]"
+}
+
+test "gömülü JSON aynı değere çözülür" {
+    let source = "[\"</script> & \u{2028}\u{2029} \\\\ \\\" ş\"]"
+    let out = std.bytes.Bytes.new()
+    json(mut out, source)
+    assert std.json.decode<Vec<str>>(out.to_str()?)? == std.json.decode<Vec<str>>(source)?
+}

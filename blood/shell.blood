@@ -1,0 +1,132 @@
+namespace shell
+
+// app/layout.tsx karşılığı: belge başı, üst ve alt alan. Gövdenin React çıktısıyla eşitliğini
+// shell_golden_tests.blood denetler.
+
+const SITE_URL: str = "https://tramerli.com"
+
+pub struct Head {
+    pub title: str
+    pub description: str
+    /// `/` ile başlayan site yolu; canonical ve `og:url` bundan üretilir.
+    pub path: str
+    /// Tam URL.
+    pub og_image: str
+}
+
+/// Belgeyi açar ve üst alanın sonuna kadar yazar; ardından sayfanın `<main>`'i gelir.
+pub fn open(mut out: std.bytes.Bytes, head: Head, assets: wire.Assets) {
+    html.raw(mut out, r#"<!DOCTYPE html><html lang="tr" class="h-full antialiased"><head><meta charset="utf-8">"#)
+    html.raw(mut out, r#"<meta name="viewport" content="width=device-width, initial-scale=1"><title>"#)
+    html.text(mut out, head.title)
+    html.raw(mut out, r#"</title><meta name="description" content=""#)
+    html.attr(mut out, head.description)
+    html.raw(mut out, r#""><link rel="canonical" href=""#)
+    page_url(mut out, head)
+    html.raw(mut out, r#""><meta property="og:title" content=""#)
+    html.attr(mut out, head.title)
+    html.raw(mut out, r#""><meta property="og:description" content=""#)
+    html.attr(mut out, head.description)
+    html.raw(mut out, r#""><meta property="og:url" content=""#)
+    page_url(mut out, head)
+    html.raw(mut out, r#""><meta property="og:site_name" content="Tramerli"><meta property="og:locale" content="tr_TR">"#)
+    html.raw(mut out, r#"<meta property="og:image" content=""#)
+    html.attr(mut out, head.og_image)
+    html.raw(mut out, r#""><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">"#)
+    html.raw(mut out, r#"<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">"#)
+    html.raw(mut out, r#"<meta name="twitter:title" content=""#)
+    html.attr(mut out, head.title)
+    html.raw(mut out, r#""><meta name="twitter:description" content=""#)
+    html.attr(mut out, head.description)
+    html.raw(mut out, r#""><meta name="twitter:image" content=""#)
+    html.attr(mut out, head.og_image)
+    html.raw(mut out, r#"">"#)
+    for href in assets.css {
+        html.raw(mut out, r#"<link rel="stylesheet" href=""#)
+        html.attr(mut out, href)
+        html.raw(mut out, r#"">"#)
+    }
+    html.raw(mut out, r#"<link rel="icon" href="/favicon.ico" sizes="48x48" type="image/x-icon">"#)
+    html.raw(mut out, r#"<link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml">"#)
+    html.raw(mut out, r#"<link rel="apple-touch-icon" href="/apple-icon.png" sizes="180x180" type="image/png">"#)
+    for src in assets.js {
+        html.raw(mut out, r#"<script type="module" src=""#)
+        html.attr(mut out, src)
+        html.raw(mut out, r#""></script>"#)
+    }
+    analytics(mut out, assets.ga_id)
+    html.raw(mut out, r#"</head><body class="min-h-full flex flex-col">"#)
+    site_json_ld(mut out)
+    header(mut out)
+}
+
+/// Alt alanı yazar ve belgeyi kapatır.
+pub fn close(mut out: std.bytes.Bytes) {
+    footer(mut out)
+    html.raw(mut out, "</body></html>")
+}
+
+priv fn page_url(mut out: std.bytes.Bytes, head: Head) {
+    html.attr(mut out, SITE_URL)
+    html.attr(mut out, head.path)
+}
+
+/// @next/third-parties GoogleAnalytics'in betikleri. Kimlik betiğin içine de yazıldığından
+/// beklenen biçimde değilse yok sayılır.
+priv fn analytics(mut out: std.bytes.Bytes, ga_id: str) {
+    if !is_ga_id(ga_id) { return }
+    html.raw(mut out, "<script>window['dataLayer'] = window['dataLayer'] || [];")
+    html.raw(mut out, "function gtag(){window['dataLayer'].push(arguments);}")
+    html.raw(mut out, "gtag('js', new Date());gtag('config', '")
+    html.text(mut out, ga_id)
+    html.raw(mut out, r#"');</script><script async src="https://www.googletagmanager.com/gtag/js?id="#)
+    html.attr(mut out, ga_id)
+    html.raw(mut out, r#""></script>"#)
+}
+
+priv fn is_ga_id(s: str) -> bool {
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if !std.text.is_ascii_alnum(c) && c != '-' { return false }
+    }
+    !s.is_empty()
+}
+
+priv fn site_json_ld(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<script type="application/ld+json">{"@context":"https://schema.org","@graph":["#)
+    html.raw(mut out, r#"{"@type":"WebSite","@id":"https://tramerli.com/#website","url":"https://tramerli.com","name":"Tramerli","inLanguage":"tr-TR","#)
+    html.raw(mut out, r#""description":"Aracınızı seçin, tramer kaydınızı girin; resmî TSB kasko değerinden tramer düşülmüş güncel piyasa değerini ücretsiz öğrenin. Arabam kaç para eder, saniyeler içinde."},"#)
+    html.raw(mut out, r#"{"@type":"Organization","@id":"https://tramerli.com/#organization","name":"Tramerli","url":"https://tramerli.com"}]}</script>"#)
+}
+
+priv fn header(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<header class="bg-primary text-primary-foreground">"#)
+    html.raw(mut out, r#"<div class="mx-auto max-w-6xl px-4 sm:px-6">"#)
+    html.raw(mut out, r#"<div class="flex items-center justify-between py-3.5">"#)
+    html.raw(mut out, r#"<a aria-label="Tramerli" class="flex items-center gap-2.5 text-xl font-bold tracking-tight transition-opacity hover:opacity-90" href="/">"#)
+    html.raw(mut out, r#"<svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true" class="shrink-0">"#)
+    html.raw(mut out, r##"<rect width="32" height="32" rx="7" fill="#fff"></rect>"##)
+    html.raw(mut out, r##"<path fill="#102A47" d="M3 19.2 Q3 16.6 5.6 16.4 L8.2 16.4 L10.6 12.6 Q11.1 11.8 12.1 11.8 L17.6 11.8 Q18.7 11.8 19.4 12.7 L21.6 16.4 L24.4 16.7 Q26 17 26 18.8 L26 20.2 Q26 21.1 25.1 21.1 L3.9 21.1 Q3 21.1 3 20.2 Z"></path>"##)
+    html.raw(mut out, r##"<path fill="#fff" d="M11.7 13.2 L10.1 16 L14 16 L14 13.2 Z"></path>"##)
+    html.raw(mut out, r##"<path fill="#fff" d="M15.3 13.2 L15.3 16 L19.4 16 L18 13.2 Z"></path>"##)
+    html.raw(mut out, r##"<circle cx="9.2" cy="21.1" r="2.9" fill="#102A47"></circle>"##)
+    html.raw(mut out, r##"<circle cx="19.6" cy="21.1" r="2.9" fill="#102A47"></circle>"##)
+    html.raw(mut out, r##"<circle cx="9.2" cy="21.1" r="1.25" fill="#fff"></circle>"##)
+    html.raw(mut out, r##"<circle cx="19.6" cy="21.1" r="1.25" fill="#fff"></circle>"##)
+    html.raw(mut out, r##"<polygon points="23,5.6 23.92,9.66 26.14,8.46 25.34,10.85 29.24,11.1 25.66,12.67 27,14.51 24.74,14.27 25.26,18.4 23,14.9 21.37,16.67 21.26,14.27 17.57,15.33 20.34,12.67 17.93,11.31 20.66,10.85 19.18,7.65 22.08,9.66" fill="#C2912F"></polygon></svg>"##)
+    html.raw(mut out, r#"<span>Tramer<span class="text-gold">li</span></span></a>"#)
+    html.raw(mut out, r#"<nav class="flex items-center gap-3 sm:gap-4">"#)
+    html.raw(mut out, r#"<a class="hidden text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground sm:inline" href="/bul">Piyasa</a><span aria-hidden="true" class="hidden h-4 w-px bg-primary-foreground/25 sm:inline-block"></span>"#)
+    html.raw(mut out, r#"<a class="hidden text-sm font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground sm:inline" href="/rehber">Rehber</a>"#)
+    html.raw(mut out, r#"<a class="rounded-lg bg-gold px-4 py-2 text-sm font-semibold whitespace-nowrap text-gold-foreground transition-colors hover:bg-gold-deep hover:text-white sm:ml-1" href="/hesapla">Ücretsiz Hesapla</a></nav></div>"#)
+    html.raw(mut out, r#"<nav class="flex items-center gap-4 border-t border-primary-foreground/15 py-2.5 text-sm sm:hidden">"#)
+    html.raw(mut out, r#"<a class="font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground" href="/bul">Piyasa</a><span aria-hidden="true" class="h-3.5 w-px bg-primary-foreground/25"></span>"#)
+    html.raw(mut out, r#"<a class="font-medium text-primary-foreground/80 transition-colors hover:text-primary-foreground" href="/rehber">Rehber</a></nav></div></header>"#)
+}
+
+priv fn footer(mut out: std.bytes.Bytes) {
+    html.raw(mut out, r#"<footer class="mt-auto bg-navy-2 text-navy-foreground">"#)
+    html.raw(mut out, r#"<div class="mx-auto max-w-6xl px-4 py-7 sm:px-6">"#)
+    html.raw(mut out, r#"<div class="flex items-center justify-between text-xs"><span>© 2026 Tramerli</span><span>tramerli.com</span></div>"#)
+    html.raw(mut out, r#"<p class="mt-4 max-w-3xl text-[11.5px] leading-relaxed text-navy-muted-foreground">Tramerli ücretsiz bir araç değerleme aracıdır; kişisel veri toplamaz. Değerler Türkiye Sigorta Birliği (TSB) aylık kasko değer listesine dayalı referans değerlerdir; aracın durumu, kilometresi ve pazarlığa göre değişebilir. Reel değer ve piyasa istatistiklerinde TÜİK verileri kullanılır. Hukuki değer kaybı tazminatı için eksper tespiti gereklidir.</p></div></footer>"#)
+}
