@@ -177,6 +177,22 @@ describe.skipIf(skipRealWasm)("marka sayfası Next ile eşit", () => {
     it("onluk olmayan sayı yazımlarını Next'e bırakır", async () => {
       for (const value of ["0x2", "0B10", "0o2"]) expect(await runBlood(`${BMW}?sayfa=${value}`), value).toBeNull();
     });
+
+    it("JS'in kırptığı ama ASCII olmayan boşlukları Next'e bırakır", async () => {
+      for (const space of ["\u00a0", "\ufeff", "\u2003", "\u2028", "\u3000", "\u0085", "\u200b"]) {
+        for (const value of [`${space}2`, `2${space}`, `2${space}3`]) {
+          expect(await runBlood(`${BMW}?sayfa=${encodeURIComponent(value)}`), JSON.stringify(value)).toBeNull();
+        }
+      }
+    });
+
+    it("ASCII denetim karakterlerini Next'e bırakır", async () => {
+      // JS'in ve Blood'ın kırptığı karakterler aynı değil.
+      for (const code of [...Array(32).keys(), 127]) {
+        const value = `${String.fromCharCode(code)}2`;
+        expect(await runBlood(`${BMW}?sayfa=${encodeURIComponent(value)}`), JSON.stringify(value)).toBeNull();
+      }
+    });
   });
 
   it("Türkçe harfli adlar", async () => {

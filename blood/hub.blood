@@ -122,9 +122,12 @@ priv fn priced_models(data: query.BrandPage) -> Vec<Model> fails { std.json.Bad 
 }
 
 /// İlk `sayfa` değerini JS `Number` gibi okur; 1'den büyük bir tam sayı değilse 1. JS'in `0x2` gibi
-/// onluk olmayan yazımlarında `None`.
+/// onluk olmayan yazımlarında ve değerde yazdırılabilir ASCII dışında bir bayt varsa `None`: JS başka boşlukları da kırpar.
 priv fn page_number(input: wire.Input) -> Option<u64> {
     let .Some(pair) = input.query.find({ pair => pair.0 == "sayfa" }) else { return .Some(1) }
+    for i in 0..pair.1.len() {
+        if pair.1.byte(i) < ' ' || pair.1.byte(i) > '~' { return .None }
+    }
     let text = pair.1.trim_view()
     if text.len() > 1 && text.byte(0) == '0' {
         match text.byte(1) {
