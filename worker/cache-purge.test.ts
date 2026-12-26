@@ -52,6 +52,27 @@ describe("purgeReasons", () => {
     },
   );
 
+  // İçe aktarma 4 Ocak 05:24:49'da; 3 gün 7 Ocak 05:24:49'da dolar.
+  it.each([
+    ["2027-01-04T06:00:00Z", ["import"]], // pencerenin içinde ikinci bir neden yazılmaz
+    ["2027-01-04T09:00:00Z", []],
+    ["2027-01-05T05:00:00Z", []],
+    ["2027-01-05T06:00:00Z", ["import_retry"]],
+    ["2027-01-05T07:00:00Z", []],
+    ["2027-01-06T06:00:00Z", ["import_retry"]],
+    ["2027-01-07T06:00:00Z", []],
+  ])("içe aktarmadan sonraki 3 gün 06:00 UTC'de yine temizlenir: %s -> %j", (now, expected) => {
+    const state = { importedAt: "2027-01-04 05:24:49", pricePeriod: 202701, fxPeriod: 202701 };
+    expect(purgeReasons(at(now), state)).toEqual(expected);
+  });
+
+  it.each([
+    ["2027-01-04 06:00:01", "2027-01-07T06:00:00Z", ["import_retry"]],
+    ["2027-01-04 06:00:00", "2027-01-07T06:00:00Z", []],
+  ])("3 günün sınırı: %s, %s -> %j", (importedAt, now, expected) => {
+    expect(purgeReasons(at(now), { importedAt, pricePeriod: 202701, fxPeriod: 202701 })).toEqual(expected);
+  });
+
   it.each([
     ["2026-12-02T05:59:59Z", []],
     ["2026-12-02T06:00:00Z", ["fx_month_closed"]],
@@ -171,11 +192,14 @@ describe("purgeWhenDue", () => {
     expect(logged).not.toHaveBeenCalled();
   });
 
-  it("ctx.cache yoksa sessizce geçmez", async () => {
+  it.each([
+    ["temizleme gerekirken", now],
+    ["temizleme gerekmezken de", at("2026-12-26T12:00:00Z")],
+  ])("ctx.cache yoksa çalışma başarısız olur: %s", async (_ad, time) => {
     const failed = error();
-    await expect(purgeWhenDue(now, testDb(imported), undefined)).rejects.toThrow("ctx.cache");
+    await expect(purgeWhenDue(time, testDb(imported), undefined)).rejects.toThrow("ctx.cache");
 
-    expect(failed).toHaveBeenCalledWith("cache_purge_failed", "import", expect.stringContaining("ctx.cache"));
+    expect(failed).toHaveBeenCalledExactlyOnceWith("cache_purge_failed", "ctx.cache yok");
   });
 
   it("D1 okunamazsa günlüğe yazar, temizlemez ve fırlatır", async () => {
@@ -270,6 +294,33 @@ describe("yarım içe aktarma sırasında saklanan sayfa", () => {
     edge.set(PAGE, "yarım kopya"); // temizlemeden önce başlayıp sonra biten istek
     await cron("2026-12-05T07:00:00Z");
 
+    expect(await visit()).toBe("110+220 araç:110");
+  });
+
+  it("kur fiyatlardan bir gün sonra gelirse kursuz kopya 06:00'da silinir", async () => {
+    const rate = "SELECT usd FROM fx_index WHERE period = 202701";
+    const page = async () => {
+      if (!edge.has(PAGE)) edge.set(PAGE, `kur:${(await db.prepare(rate).first<{ usd: number }>())?.usd}`);
+      return edge.get(PAGE);
+    };
+    db._sqlite.exec(`INSERT INTO source_files (year, month, revision, file_name, row_count, imported_at)
+                     VALUES (2027, 1, 1, 'x', 2, '2027-01-04 05:24:49');`);
+    await cron("2027-01-05T05:00:00Z"); // kur geride: her saat temizlenir
+    expect(await page()).toBe("kur:undefined");
+
+    db._sqlite.exec("INSERT INTO fx_index VALUES (202701, 44);"); // 05:26
+    expect(await page()).toBe("kur:undefined");
+    await cron("2027-01-05T06:00:00Z");
+    expect(await page()).toBe("kur:44");
+  });
+
+  it("içe aktarmadan sonraki üç çalışma da kaçarsa ertesi gün 06:00 temizler", async () => {
+    expect(await visit()).toBe("100+200 araç:100");
+    db._sqlite.exec(insertPrice(202612, 1, 110) + insertPrice(202612, 2, 220) + insertFile(12, "2026-12-05 05:24:49"));
+
+    await cron("2026-12-05T09:00:00Z"); // 06:00, 07:00 ve 08:00 çalışmadı
+    expect(await visit()).toBe("100+200 araç:100");
+    await cron("2026-12-06T06:00:00Z");
     expect(await visit()).toBe("110+220 araç:110");
   });
 });

@@ -105,10 +105,12 @@ Two cache layers sit around that, so a new month appears **within about an hour 
 - **Blood pages live 30 days only because `worker/cache-purge.ts` empties the page cache.** It runs hourly
   (`triggers.crons`), keeps no state, and purges for 3 hours after: a new `source_files.imported_at`, the 2nd
   at 06:00 UTC (last month's exchange rate is final), the 11th at 00:00 UTC (`isPriceStale` badge) and New Year
-  in Istanbul (`currentYear`); also every hour while `fx_index` is behind the newest price month. If a Blood
-  page starts to read another table or to depend on the date in another way, add the event there first.
+  in Istanbul (`currentYear`); also every hour while `fx_index` is behind the newest price month, and at
+  06:00 UTC for 3 days after an import. If a Blood page starts to read another table or to depend on the date in
+  another way, add the event there first.
 - Between those moments the newest dollar point on a cached Blood page may lag the daily average slightly;
-  this is accepted.
+  this is accepted. So is this: a rate that arrives more than 3 days after the prices shows up at the next purge
+  (2nd, 11th or import).
 - Changes made in D1 by hand are not noticed. To empty the page cache by hand, deploy again
   (README.md, "Caching"); a purge from the Cloudflare dashboard or API does not reach Workers Cache.
 - If the query cache holds wrong values, bump `KEY_VERSION` in `lib/cache.ts`; a deploy does not clear it.
