@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { TramerRows } from "@/components/TramerRows";
+import { TramerRows, tramersAsRows } from "@/components/TramerRows";
 import { ValuationCard } from "@/components/ValuationCard";
 import { ChartSwitcher } from "@/components/ChartSwitcher";
 import { ShareActions } from "@/components/ShareActions";
@@ -20,12 +20,11 @@ import { serializeTramerParams } from "@/lib/share";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import Link from "next/link";
 
 type BrandProp = { code: number; name: string; slug: string };
 type ModelProp = { code: number; name: string; slug: string };
 
-interface VehicleCalculatorProps {
+export interface VehicleCalculatorProps {
   year: number;
   brand: BrandProp;
   model: ModelProp;
@@ -33,10 +32,12 @@ interface VehicleCalculatorProps {
   initialTramers?: Tramer[];
   yearPrices?: YearPrice[];
   fxByPeriod?: Record<string, number>;
+  /** Sunucunun `initialTramers` ile hesapladığı sonuç; verilirse açılışta istek atılmaz. */
+  initialResult?: CalcResult;
 }
 
-export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices, fxByPeriod }: VehicleCalculatorProps) {
-  const [tramers, setTramers] = useState<Tramer[]>(initialTramers ?? []);
+export function VehicleCalculator({ year, brand, model, priceHistory, initialTramers, yearPrices, fxByPeriod, initialResult }: VehicleCalculatorProps) {
+  const [tramers, setTramers] = useState<Tramer[]>(() => tramersAsRows(initialTramers, year));
   const [history, setHistory] = useState<MonthPrice[]>(priceHistory ?? []);
   const [fx, setFx] = useState<Record<string, number>>(fxByPeriod ?? {});
 
@@ -90,6 +91,10 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
     year,
     tramers,
     onResult,
+    // Satırlara birebir taşınamayan kayıtlarda (ör. ayın 15'i) sunucunun sonucu
+    // başka bir girdiye aittir; o zaman yeniden hesaplanır.
+    initialResult:
+      serializeTramerParams(tramers) === serializeTramerParams(initialTramers ?? []) ? initialResult : null,
   });
 
   return (
@@ -114,7 +119,8 @@ export function VehicleCalculator({ year, brand, model, priceHistory, initialTra
                   brandName={brand.name} modelName={model.name} tramers={tramers}
                 />
                 <Button asChild variant="outline" size="sm">
-                  <Link href="/hesapla">değiştir</Link>
+                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Next dışında, ada olarak da çalışır */}
+                  <a href="/hesapla">değiştir</a>
                 </Button>
               </div>
             </div>

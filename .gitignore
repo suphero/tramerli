@@ -26,6 +26,9 @@ node_modules
 /blood/.blood/
 /blood/dist/
 
+# ada derlemesinin dosya listesi (scripts/write-assets.mjs)
+/worker/generated/
+
 # d1 one-time seed output (generated, not committed)
 /d1/seed/
 

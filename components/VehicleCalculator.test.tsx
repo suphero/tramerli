@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/api", async (orig) => {
   const actual = await orig<typeof import("@/lib/api")>();
@@ -14,7 +14,7 @@ vi.mock("@/lib/api", async (orig) => {
 });
 
 import { VehicleCalculator } from "./VehicleCalculator";
-import { calculate } from "@/lib/api";
+import { calculate, type CalcResult } from "@/lib/api";
 
 it("auto-calculates for the fixed car using its codes on mount", async () => {
   render(<VehicleCalculator year={2020} brand={{ code: 3, name: "BMW", slug: "bmw" }} model={{ code: 520, name: "520I", slug: "520i" }} />);
@@ -88,4 +88,50 @@ it("initialTramers seed the tramer rows and the share URL", async () => {
   expect(window.location.search).toContain("t=2024-01-01%3A50000");
   // Mount'ta debounce'lu auto-calc'in async setState'ini act içinde settle et.
   await waitFor(() => expect(calculate).toHaveBeenCalled());
+});
+
+describe("initialResult", () => {
+  const initialResult: CalcResult = {
+    current_price: 900000, total_ratio: 0.1, current_tramer: 90000, value_with_tramer: 810000,
+    price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: null,
+  };
+  const pastDebounce = () => act(() => new Promise<void>((r) => setTimeout(r, 450)));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-TEST");
+    window.dataLayer = [];
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete window.dataLayer;
+  });
+
+  it("fiyatı ilk çizimde gösterir, istek atmaz; 'hesapla' olayı bir kez gider", async () => {
+    render(<VehicleCalculator year={2020} brand={brand} model={model} priceHistory={history} fxByPeriod={{ "202401": 30 }}
+      initialTramers={[{ date: "2024-01-01", amount: 50000 }]} initialResult={initialResult} />);
+    expect(screen.getByText("₺810.000")).toBeInTheDocument();
+    await pastDebounce();
+    expect(calculate).not.toHaveBeenCalled();
+    expect(window.dataLayer).toHaveLength(1);
+  });
+
+  it("tramersiz açılışta istek de olay da yok", async () => {
+    render(<VehicleCalculator year={2020} brand={brand} model={model} priceHistory={history} fxByPeriod={{ "202401": 30 }}
+      initialResult={initialResult} />);
+    await pastDebounce();
+    expect(calculate).not.toHaveBeenCalled();
+    expect(window.dataLayer).toHaveLength(0);
+  });
+
+  // Satırlar yalnızca ay/yıl tutar: ayın 15'i 1'ine düşer ve sonuç artık başka bir girdiye aittir.
+  it("satırlara birebir taşınamayan kayıtta initialResult yerine yeniden hesaplar, tek olay gider", async () => {
+    render(<VehicleCalculator year={2020} brand={brand} model={model} priceHistory={history} fxByPeriod={{ "202401": 30 }}
+      initialTramers={[{ date: "2024-01-15", amount: 50000 }]} initialResult={initialResult} />);
+    await pastDebounce();
+    expect(calculate).toHaveBeenCalledTimes(1);
+    expect(calculate).toHaveBeenCalledWith(
+      expect.objectContaining({ tramers: [{ date: "2024-01-01", amount: 50000 }] }));
+    expect(window.dataLayer).toHaveLength(1);
+  });
 });

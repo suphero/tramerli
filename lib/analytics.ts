@@ -1,5 +1,20 @@
-import { sendGAEvent } from "@next/third-parties/google";
 import type { CalcRequest, CalcResult } from "@/lib/api";
+
+declare global {
+  interface Window {
+    dataLayer?: object[];
+  }
+}
+
+// @next/third-parties'teki sendGAEvent yalnızca Next'in GoogleAnalytics bileşeni
+// yüklüyken çalışır; bu, Blood sayfalarındaki adalarda da çalışır. gtag dizi değil
+// `arguments` nesnesi bekler. dataLayer yoksa GA yüklenmemiştir: olay, Next'teki
+// gibi düşer.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function sendGAEvent(..._args: [command: "event", name: string, params: object]): void {
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer?.push(arguments);
+}
 
 // Okunabilir etiketler (kodların yanına GA raporlarında ad da görünsün diye).
 // Opsiyonel — çağıran tarafta yoksa GA event'inden tamamen düşerler.
@@ -9,9 +24,8 @@ export type CalcLabels = { brand?: string | null; model?: string | null };
 // da (serbest /hesapla sayfası ve SSG araç sayfaları) başarılı bir sonuçtan
 // sonra çağrılır — böylece sadece tamamlanan değerlemeleri sayarız.
 //
-// NEXT_PUBLIC_GA_ID tanımlı değilse (dev/preview) sessizce no-op olur; GA henüz
-// init olmadığı için sendGAEvent yalnızca konsola uyarı basar, onu da bu guard
-// ile susturuyoruz.
+// NEXT_PUBLIC_GA_ID tanımlı değilse (dev/preview) sessizce no-op olur. Değer build
+// sırasında gömülür: Next kendisi, ada derlemesi vite.islands.config.ts ile.
 export function trackCalculate(
   req: CalcRequest,
   result: CalcResult,

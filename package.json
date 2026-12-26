@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run build:blood && next build && opennextjs-cloudflare build --skipNextBuild",
+    "build": "npm run build:blood && next build && opennextjs-cloudflare build --skipNextBuild && npm run build:islands",
     "build:next": "next build",
+    "build:islands": "vite build -c vite.islands.config.ts && node scripts/write-assets.mjs",
     "prebuild:blood": "npm run require:blood",
     "build:blood": "cd blood && mkdir -p dist && rm -f dist/tramerli.wasm && blood build handle --target wasm32-unknown-unknown --emit cdylib -o dist/tramerli.wasm",
     "require:blood": "command -v blood >/dev/null || { echo 'blood bulunamadı. Blood 0.0.23 kurulu ve PATH içinde olmalı: https://github.com/anomalyco/blood/releases/tag/v0.0.23' >&2; exit 1; }",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260701.1",
+    "@fontsource/ibm-plex-sans": "6.0.0",
     "@opennextjs/cloudflare": "^1.20.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
@@ -54,6 +56,7 @@
     "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "vite": "8.1.0",
     "vitest": "^4.1.9",
     "wrangler": "^4.105.0"
   }

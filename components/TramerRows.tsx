@@ -51,6 +51,12 @@ function rowsFromTramers(initial: Tramer[] | undefined): Row[] {
   }));
 }
 
+/** Satırların bu kayıtlar için bildireceği liste: gün ayın 1'ine düşer, tutarı 0 olan
+ *  ve araçtan eski kayıtlar elenir. */
+export function tramersAsRows(tramers: Tramer[] | undefined, vehicleYear: number): Tramer[] {
+  return toTramers(rowsFromTramers(tramers), vehicleYear);
+}
+
 export function TramerRows({
   vehicleYear,
   onChange,

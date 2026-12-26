@@ -1,0 +1,79 @@
+import { screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VehicleCalculatorProps } from "@/components/VehicleCalculator";
+import { mountIslands } from "./main";
+
+const props: VehicleCalculatorProps = {
+  year: 2020,
+  brand: { code: 3, name: "BMW", slug: "bmw" },
+  model: { code: 520, name: "520I", slug: "520i" },
+  priceHistory: [
+    { period: "2026-05-01", price: 880000, valid_from: "2026-05-01", valid_to: "2026-06-01" },
+    { period: "2026-06-01", price: 900000, valid_from: "2026-06-01", valid_to: "2026-07-01" },
+  ],
+  fxByPeriod: { "202606": 40 },
+  initialResult: {
+    current_price: 900000, total_ratio: 0, current_tramer: 0, value_with_tramer: 900000,
+    price_valid_from: "2026-06-01", price_valid_to: "2026-07-01", warnings: [],
+  },
+};
+
+const FALLBACK = "<p>yedek içerik</p>";
+let errorLog: ReturnType<typeof vi.spyOn>;
+
+function page(json: string | null) {
+  document.body.innerHTML =
+    `<main><div data-island="vehicle-calculator" class="space-y-5">${FALLBACK}</div>` +
+    (json === null ? "" : `<script type="application/json" data-island-props>${json}</script>`) +
+    "</main>";
+}
+const pastDebounce = () => new Promise<void>((r) => setTimeout(r, 450));
+const island = () => document.querySelector("[data-island]")!;
+
+beforeEach(() => {
+  // act() içinde React onUncaughtError'ı çağırmaz; ada burada tarayıcıdaki gibi çizilir.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+  errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn());
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+describe("mountIslands", () => {
+  it("ada, gömülü JSON'la bağlanır ve fiyatı gösterir", async () => {
+    page(JSON.stringify(props));
+    mountIslands();
+    expect(await screen.findByText("₺900.000")).toBeInTheDocument();
+    expect(screen.queryByText("yedek içerik")).toBeNull();
+    expect(island()).toHaveClass("space-y-5");
+    await pastDebounce();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["bozuk JSON'da", "{bozuk"],
+    ["prop betiği yoksa", null],
+    ["zorunlu prop eksikse", JSON.stringify({ ...props, model: undefined })],
+    ["JSON nesne değilse", "null"],
+    ["çizim hatasında", JSON.stringify({ ...props, initialResult: { current_price: 1, warnings: 5 } })],
+  ])("%s yedek HTML yerinde kalır ve tek hata yazılır", async (_, json) => {
+    page(json);
+    mountIslands();
+    await waitFor(() => expect(errorLog).toHaveBeenCalledTimes(1));
+    expect(island().innerHTML).toBe(FALLBACK);
+  });
+
+  it("bir adanın hatası diğerini engellemez", async () => {
+    page("{bozuk");
+    const broken = document.body.innerHTML;
+    page(JSON.stringify(props));
+    document.body.insertAdjacentHTML("afterbegin", broken);
+    mountIslands();
+    expect(await screen.findByText("₺900.000")).toBeInTheDocument();
+    expect(errorLog).toHaveBeenCalledTimes(1);
+  });
+});
