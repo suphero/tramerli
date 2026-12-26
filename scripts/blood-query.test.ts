@@ -42,8 +42,11 @@ function toBlood({ sql, params }: Statement): Statement {
   };
 }
 
-/** Satırları tek bir JSON metni yapan alt sorgu. */
-const list = (columns: string, sql: string) => `(SELECT json_group_array(json_array(${columns})) FROM (${sql}))`;
+/** `SELECT sütunlar FROM … ORDER BY sıra`nın satırlarını aynı sırayla tek bir JSON metni yapan alt sorgu. */
+function list(sql: string) {
+  const [, columns, from, order] = sql.match(/^SELECT (.+?) FROM (.+) ORDER BY (.+)$/)!;
+  return `(SELECT json_group_array(json_array(${columns}) ORDER BY ${order}) FROM ${from})`;
+}
 
 function replaced(text: string, from: string, to: string) {
   if (text.split(from).length !== 2) throw new Error(`db.ts değişmiş, "${from}" bir kez geçmiyor: ${text}`);
@@ -62,7 +65,7 @@ const history = ({ sql, params }: Statement) => ({
 const ofVehicle = (sql: string) =>
   sql.replace("brand_code = ?", "brand_code = v.brand").replace("model_code = ?", "model_code = v.model").replace("year = ?", "year = v.year");
 
-const oneList = (columns: string, { sql, params }: Statement) => ({ sql: `SELECT ${list(columns, sql)} AS list`, params });
+const oneList = ({ sql, params }: Statement) => ({ sql: `SELECT ${list(sql)} AS list`, params });
 
 type Row = Record<string, Value>;
 const names = ({ code, name }: Row) => [code, name];
@@ -80,19 +83,19 @@ type Query = {
 
 /** Anahtar, Blood'daki çağrıdır. */
 const queries: Record<string, Query> = {
-  "brands(2020)": { from: [(d) => db.listBrands(d, 2020)], build: (brands) => oneList("code, name", brands), columns: [names] },
-  "models(2020, .Code(3))": { from: [(d) => db.listModels(d, 2020, 3)], build: (models) => oneList("code, name", models), columns: [names] },
+  "brands(2020)": { from: [(d) => db.listBrands(d, 2020)], build: (brands) => oneList(brands), columns: [names] },
+  "models(2020, .Code(3))": { from: [(d) => db.listModels(d, 2020, 3)], build: (models) => oneList(models), columns: [names] },
   "price_history(3, 520, 2020)": {
     from: [(d) => db.priceHistory(d, 3, 520, 2020)],
-    build: (prices) => oneList("price, valid_from, valid_to, period", history(prices)),
+    build: (prices) => oneList(history(prices)),
     columns: [month],
   },
   "vehicle(2020, .Code(3), .Code(520))": {
     from: [(d) => db.priceHistory(d, 3, 520, 2020), (d) => db.modelPricesByYear(d, 3, 520)],
     build: (prices, years) => ({
       sql: "WITH q AS (SELECT ? AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, ? AS model FROM q) SELECT brand, model, "
-        + `${list("price, valid_from, valid_to, period", ofVehicle(history(prices).sql))} AS history, `
-        + `${list("year, price", ofVehicle(years.sql))} AS years FROM v`,
+        + `${list(ofVehicle(history(prices).sql))} AS history, `
+        + `${list(ofVehicle(years.sql))} AS years FROM v`,
       params: [3, 2020, 520],
     }),
     columns: [month, yearPrice],
@@ -100,8 +103,10 @@ const queries: Record<string, Query> = {
 };
 
 const rowsOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: Statement) => d1._sqlite.prepare(sql).all(...params) as Row[];
+/** Tabloların nasıl okunduğu; sıralama adımlarının adı toplu işlevde başkadır. */
 const planOf = (d1: ReturnType<typeof makeCatalogD1>, { sql, params }: Statement) =>
-  (d1._sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params) as { detail: string }[]).map((row) => row.detail);
+  (d1._sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params) as { detail: string }[])
+    .map((row) => row.detail).filter((detail) => /^(SCAN|SEARCH)/.test(detail));
 
 async function built(name: string, d1: ReturnType<typeof makeCatalogD1>) {
   const ts: Statement[] = [];

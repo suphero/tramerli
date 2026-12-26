@@ -4,7 +4,7 @@ namespace query
 // - Son dönem ayrı bir turda okunmaz, alt sorgudur.
 // - Liste tek satırda, JSON metni olarak gelir: D1'den bu yana her satır için ayrı nesne kurulmaz.
 // - Marka ve model kodu bilinmiyorsa sorgu onu adresteki slug'dan tahmin eder (`Key`).
-// Eşitliği query_golden_tests.blood ve worker/blood-queries.test.ts denetler.
+// Eşitliği query_golden_tests.blood ve worker/*.parity.test.ts(x), planları worker/blood-queries.test.ts denetler.
 
 /// Bir marka ya da model.
 pub enum Key {
@@ -66,7 +66,7 @@ const FOLDED_NAME: str = "replace(replace(replace(replace(replace(replace(replac
 /// `[code, name]` listesi.
 pub fn brands(year: i64) -> wire.Statement {
     wire.Statement {
-        sql: "SELECT ${list("code, name", "SELECT b.code, b.name FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = $LATEST_PERIOD AND ip.year = ? AND ip.brand_code = b.code) ORDER BY b.name")} AS list"
+        sql: "SELECT ${list("b.code, b.name", "b.name", "brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = $LATEST_PERIOD AND ip.year = ? AND ip.brand_code = b.code)")} AS list"
         params: [.Int(year)]
     }
 }
@@ -74,7 +74,7 @@ pub fn brands(year: i64) -> wire.Statement {
 /// `[code, name]` listesi.
 pub fn models(year: i64, brand: Key) -> wire.Statement {
     wire.Statement {
-        sql: "SELECT ${list("code, name", "SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ${brand_code(brand)} ORDER BY m.name")} AS list"
+        sql: "SELECT ${list("m.code, m.name", "m.name", "models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ${brand_code(brand)}")} AS list"
         params: [.Int(year), brand.param()]
     }
 }
@@ -86,7 +86,7 @@ pub fn vehicle(year: i64, brand: Key, model: Key) -> wire.Statement {
         .Slug(_) => "(SELECT code FROM models WHERE brand_code = brand AND $FOLDED_NAME = ? AND EXISTS (SELECT 1 FROM model_years my WHERE my.year = q.year AND my.brand_code = models.brand_code AND my.model_code = models.code) ORDER BY code LIMIT 1)"
     }
     wire.Statement {
-        sql: "WITH q AS (SELECT ${brand_code(brand)} AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, $model_code AS model FROM q) SELECT brand, model, ${months("v.brand", "v.model", "v.year")} AS history, ${list("year, price", "SELECT year, price FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND period = $LATEST_PERIOD ORDER BY year ASC")} AS years FROM v"
+        sql: "WITH q AS (SELECT ${brand_code(brand)} AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, $model_code AS model FROM q) SELECT brand, model, ${months("v.brand", "v.model", "v.year")} AS history, ${list("year, price", "year ASC", "insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND period = $LATEST_PERIOD")} AS years FROM v"
         params: [brand.param(), .Int(year), model.param()]
     }
 }
@@ -94,20 +94,16 @@ pub fn vehicle(year: i64, brand: Key, model: Key) -> wire.Statement {
 /// Marka sayfasının marka listesi dışındaki bütün verisi; bir `BrandPage` satırı. Medyan için gereken iki
 /// fiyatı SQLite seçer: bütün model yıllarının fiyatları büyük markada on binlerce satırdır.
 pub fn brand_page(year: i64, brand: Key) -> wire.Statement {
-    // Aynı adlı modellerin sırası Next'tekiyle aynı kalsın diye index adıyla verilir.
-    let priced = "FROM models m JOIN insurance_prices ip INDEXED BY idx_ip_period_year_brand ON ip.brand_code = m.brand_code AND ip.model_code = m.code AND ip.year = q.year AND ip.period = $LATEST_PERIOD WHERE m.brand_code = q.brand"
-    let models = list("code, name, price", "SELECT m.code, m.name, ip.price $priced AND EXISTS (SELECT 1 FROM model_years my WHERE my.year = q.year AND my.brand_code = q.brand AND my.model_code = m.code) ORDER BY m.name")
-    let unpriced = list("code, name", "SELECT m.code, m.name FROM model_years my JOIN models m ON m.brand_code = my.brand_code AND m.code = my.model_code WHERE my.year = q.year AND my.brand_code = q.brand AND NOT EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.brand_code = q.brand AND ip.model_code = my.model_code AND ip.year = q.year AND ip.period = $LATEST_PERIOD)")
-    let valid_from = "(SELECT ip.valid_from $priced ORDER BY m.name LIMIT 1)"
-    // Bütün fiyatlar yıla ve fiyata göre tek dizidedir; `skip`, dizide önceki yılların fiyat sayısıdır.
-    // Fiyatları pencere işleviyle sıralamak iki kat satır okur. `json_group_array(… ORDER BY …)` daha kısa olurdu,
-    // ama SQLite 3.44 ister ve D1 sürümünü belgelemez.
-    let prices = "FROM insurance_prices INDEXED BY idx_ip_period_covering WHERE brand_code = q.brand AND period = $LATEST_PERIOD"
-    let years = "y AS MATERIALIZED (SELECT year, COUNT(*) AS total, SUM(COUNT(*)) OVER (ORDER BY year) - COUNT(*) AS skip $prices GROUP BY year)"
-    let sorted = "p AS MATERIALIZED (SELECT json_group_array(price) AS prices FROM (SELECT price $prices ORDER BY year, price))"
-    let middles = list("year, low, high", "WITH $years, $sorted SELECT year, json_extract(prices, '$$[' || (skip + (total - 1) / 2) || ']') AS low, json_extract(prices, '$$[' || (skip + total / 2) || ']') AS high FROM y, p ORDER BY year")
+    // Model listesinde olmayan (`listed` = 0) fiyatlı model sayfada görünmez, ama Next'te dönemi o da belirleyebilir.
+    // CROSS JOIN ve index adı okuma sırasını sabitler: aynı adlı modeller Next'teki sırada kalır, dönemin bütün
+    // fiyatları taranmaz.
+    let rows = "SELECT m.code, m.name, ip.price, ip.valid_from, EXISTS (SELECT 1 FROM model_years my WHERE my.year = q.year AND my.brand_code = q.brand AND my.model_code = m.code) AS listed FROM q CROSS JOIN insurance_prices ip INDEXED BY idx_ip_period_year_brand ON ip.period = $LATEST_PERIOD AND ip.year = q.year AND ip.brand_code = q.brand CROSS JOIN models m ON m.brand_code = ip.brand_code AND m.code = ip.model_code"
+    let priced = "SELECT json_group_array(json_array(code, name, price) ORDER BY name) FILTER (WHERE listed) AS models, json_extract(json_group_array(valid_from ORDER BY name), '$$[0]') AS valid_from FROM ($rows)"
+    let unpriced = "(SELECT json_group_array(json_array(m.code, m.name)) FROM model_years my JOIN models m ON m.brand_code = my.brand_code AND m.code = my.model_code WHERE my.year = q.year AND my.brand_code = q.brand AND NOT EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.brand_code = q.brand AND ip.model_code = my.model_code AND ip.year = q.year AND ip.period = $LATEST_PERIOD))"
+    let sorted = "SELECT year, COUNT(*) AS total, json_group_array(price ORDER BY price) AS prices FROM insurance_prices INDEXED BY idx_ip_period_covering WHERE brand_code = q.brand AND period = $LATEST_PERIOD GROUP BY year"
+    let middles = list("year, json_extract(prices, '$$[' || ((total - 1) / 2) || ']'), json_extract(prices, '$$[' || (total / 2) || ']')", "year", "($sorted)")
     wire.Statement {
-        sql: "WITH q AS MATERIALIZED (SELECT ${brand_code(brand)} AS brand, ? AS year) SELECT brand, $models AS models, $unpriced AS unpriced, $valid_from AS valid_from, $middles AS middles FROM q"
+        sql: "WITH q AS MATERIALIZED (SELECT ${brand_code(brand)} AS brand, ? AS year) SELECT brand, models, $unpriced AS unpriced, valid_from, $middles AS middles FROM q, ($priced)"
         params: [brand.param(), .Int(year)]
     }
 }
@@ -143,12 +139,12 @@ pub fn History.parse(list: str) -> History fails { std.json.Bad } {
 
 /// Sıra lib/db.ts#priceHistory'deki gibi: oradaki `ORDER BY period`, `valid_from`'a verilen addır.
 priv fn months(brand: str, model: str, year: str) -> str {
-    list("price, valid_from, valid_to, period", "SELECT price, valid_from, valid_to, period FROM insurance_prices WHERE brand_code = $brand AND model_code = $model AND year = $year ORDER BY valid_from ASC")
+    list("price, valid_from, valid_to, period", "valid_from ASC", "insurance_prices WHERE brand_code = $brand AND model_code = $model AND year = $year")
 }
 
-/// `sql`'in satırları, sırası korunarak, tek bir JSON metninde.
-priv fn list(columns: str, sql: str) -> str {
-    "(SELECT json_group_array(json_array($columns)) FROM ($sql))"
+/// `from`'un satırları, `order`'a göre, tek bir JSON metninde. Eşitlikte sıra, satırların okunma sırasıdır.
+priv fn list(columns: str, order: str, from: str) -> str {
+    "(SELECT json_group_array(json_array($columns) ORDER BY $order) FROM $from)"
 }
 
 /// Tek parametresi `Key.param`'dır.

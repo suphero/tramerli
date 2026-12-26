@@ -1,22 +1,22 @@
 // scripts/blood-query.test.ts üretir; elle düzenleme.
 
 test "TS ile eşit: query.brands" {
-    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(code, name)) FROM (SELECT b.code, b.name FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) AND ip.year = ? AND ip.brand_code = b.code) ORDER BY b.name)) AS list", params: [.Int(2020)] }
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(b.code, b.name) ORDER BY b.name) FROM brands b WHERE EXISTS (SELECT 1 FROM insurance_prices ip WHERE ip.period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) AND ip.year = ? AND ip.brand_code = b.code)) AS list", params: [.Int(2020)] }
     assert query.brands(2020) == expected
 }
 
 test "TS ile eşit: query.models" {
-    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(code, name)) FROM (SELECT m.code, m.name FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ? ORDER BY m.name)) AS list", params: [.Int(2020), .Int(3)] }
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(m.code, m.name) ORDER BY m.name) FROM models m JOIN model_years my ON my.brand_code = m.brand_code AND my.model_code = m.code WHERE my.year = ? AND m.brand_code = ?) AS list", params: [.Int(2020), .Int(3)] }
     assert query.models(2020, .Code(3)) == expected
 }
 
 test "TS ile eşit: query.price_history" {
-    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(price, valid_from, valid_to, period)) FROM (SELECT price, valid_from, valid_to, period FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ? ORDER BY valid_from ASC)) AS list", params: [.Int(3), .Int(520), .Int(2020)] }
+    let expected = wire.Statement { sql: "SELECT (SELECT json_group_array(json_array(price, valid_from, valid_to, period) ORDER BY valid_from ASC) FROM insurance_prices WHERE brand_code = ? AND model_code = ? AND year = ?) AS list", params: [.Int(3), .Int(520), .Int(2020)] }
     assert query.price_history(3, 520, 2020) == expected
 }
 
 test "TS ile eşit: query.vehicle" {
-    let expected = wire.Statement { sql: "WITH q AS (SELECT ? AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, ? AS model FROM q) SELECT brand, model, (SELECT json_group_array(json_array(price, valid_from, valid_to, period)) FROM (SELECT price, valid_from, valid_to, period FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND year = v.year ORDER BY valid_from ASC)) AS history, (SELECT json_group_array(json_array(year, price)) FROM (SELECT year, price FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices))) ORDER BY year ASC)) AS years FROM v", params: [.Int(3), .Int(2020), .Int(520)] }
+    let expected = wire.Statement { sql: "WITH q AS (SELECT ? AS brand, ? AS year), v AS MATERIALIZED (SELECT brand, year, ? AS model FROM q) SELECT brand, model, (SELECT json_group_array(json_array(price, valid_from, valid_to, period) ORDER BY valid_from ASC) FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND year = v.year) AS history, (SELECT json_group_array(json_array(year, price) ORDER BY year ASC) FROM insurance_prices WHERE brand_code = v.brand AND model_code = v.model AND period = (SELECT COALESCE((SELECT MAX(year * 100 + month) FROM source_files), (SELECT MAX(period) FROM insurance_prices)))) AS years FROM v", params: [.Int(3), .Int(2020), .Int(520)] }
     assert query.vehicle(2020, .Code(3), .Code(520)) == expected
 }
 
