@@ -221,6 +221,13 @@ describe.skipIf(skipRealWasm)("araç sayfası Next ile eşit", () => {
     expect((await run(staleFrom - 1)).textContent).not.toContain("GÜNCEL DEĞİL");
   });
 
+  it("yalnızca eski ya da yarım yazılmış ayda fiyatı olan model yılları seçenek değildir", async () => {
+    addPrice(d1, { brand: 3, model: 520, year: 2019 }, { period: 202605, from: "2026-05-01", to: "2026-06-01", price: 1 });
+    addPrice(d1, { brand: 3, model: 520, year: 2022 }, { period: 202607, from: "2026-07-01", to: "2026-08-01", price: 1 });
+    const { doc } = await same(BMW);
+    expect([...doc.querySelectorAll('nav[aria-label="Diğer yıllar"] > :not(:first-child)')].map((year) => year.textContent)).toEqual(["2021", "2020", "2003"]);
+  });
+
   it("adında </script>, & ve tırnak olan model sayfayı bozmaz", async () => {
     const plain = await bloodPage(BMW);
     const path = `/hesapla/2020/${slugify(HOSTILE_BRAND)}/${slugify(HOSTILE_MODEL)}`;

@@ -252,6 +252,18 @@ describe.skipIf(skipRealWasm)("marka sayfası Next ile eşit", () => {
       .toEqual(["ayni-3", "ayni", "ayni-4", "ayni-2", "baska"]);
   });
 
+  it("sayfanın fiyat dönemi, listede olmasa da ada göre ilk fiyatlı modelinkidir", async () => {
+    // Aynı adlılarda önce yazılan. Kod, fiyat ve tarih sıralarının hiçbiri doğru modeli vermez.
+    addNames(d1, 38, "DONEM", [[1, "B"], [2, "A"], [3, "A"], [4, "C"]]);
+    for (const [model, from, price] of [[1, "2026-01-01", 1], [3, "2026-03-01", 5], [2, "2026-02-01", 9], [4, "2026-04-01", 7]] as const) {
+      if (model !== 3) addModelYear(d1, 38, model, 2020);
+      addPrice(d1, { brand: 38, model, year: 2020 }, { ...june, from, price });
+    }
+    const { doc, html } = await same("/hesapla/2020/donem");
+    expect(rows(doc)).toEqual(["A₺9", "B₺1", "C₺7"]);
+    expect(html).toContain("Mart 2026");
+  });
+
   it("fiyatsız modelin slug'ı fiyatlı modelinkini değiştirir", async () => {
     addNames(d1, 37, "GIZLI", [[1, "ORTAK AD"], [2, "ORTAK-AD"]]);
     addModelYear(d1, 37, 1, 2020);

@@ -158,8 +158,9 @@ fail when one side is forgotten:
 | `/api/calculate` | `worker/calculate.parity.test.ts` |
 | Headers in `next.config.ts` (Blood: `Reply.page` in `wire.blood`; the 503: `worker/blood.ts`) | all parity tests, `worker/blood.test.ts` |
 | Formatting, slug, tramer or calculation rules in `lib/` | `scripts/blood-golden.test.ts`, then `blood test` |
-| SQL in `lib/db.ts` | `scripts/blood-query.test.ts`, then `blood test` |
-| SQL of the brand page in `blood/query.blood` | `worker/hub.parity.test.tsx`; query plans: `worker/blood-queries.test.ts` |
+| `lib/db.ts`: `listBrands`, `listModels`, `priceHistory`, `modelPricesByYear`, `fxAll` | `scripts/blood-query.test.ts`, then `blood test` |
+| `lib/db.ts`: other queries of these pages (`priceAt`, `earliestPrice`, `currentPrice`, `modelYears`, `brandModelsWithPrice`, `brandPricesByYear`) | the parity test of the page; Blood gets the same data with different SQL, so only the cases in those tests are compared |
+| SQL in `blood/query.blood` | the same tests; query plans: `worker/blood-queries.test.ts` |
 
 The `scripts/blood-*.test.ts` files generate `blood/*golden_tests.blood`: refresh with
 `npx vitest run <file> -u`, then fix the Blood code until `npm run check:blood` passes. The parity tests are

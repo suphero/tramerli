@@ -118,12 +118,26 @@ describe.skipIf(skipRealWasm)("/api/calculate TS ile eşit", () => {
     expect(body.warnings).toEqual(["a tramer had no valid insurance price at its date and was skipped"]);
   });
 
-  it.each(["2026-05-15", "2026-05-25", "2026-06-10", "2026-04-20"])("dönemleri çakışan fiyatlarda %s için aynı fiyatı seçer", async (date) => {
+  // 2026-06-01: iki dönemin bitişi, fiyatsız günlerin başı. 2026-07-01: son dönemin bitişi.
+  it.each(["2026-05-15", "2026-05-25", "2026-06-10", "2026-04-20", "2026-06-01", "2026-07-01"])("dönemleri çakışan fiyatlarda %s için aynı fiyatı seçer", async (date) => {
     const vehicle = { brand: 7, model: 8, year: 2020 };
     // Aynı gün başlayan iki dönem, iç içe geçen bir dönem ve arada fiyatsız günler.
     [["2026-05-10", "2026-05-20"], ["2026-05-01", "2026-06-01"], ["2026-05-10", "2026-06-01"], ["2026-06-05", "2026-07-01"]]
       .forEach(([from, to], i) => addPrice(d1, vehicle, { period: 202605 + i, from, to, price: 1000 * (i + 1) }));
     await same(request(JSON.stringify({ brand_code: 7, model_code: 8, year: 2020, tramers: [{ date, amount: 100 }] })));
+  });
+
+  it("başka model yıllarının fiyatlarını kullanmaz; güncel fiyat en yüksek değil en yeni olandır", async () => {
+    const months = [[202601, "2026-01-01", "2026-02-01"], [202605, "2026-05-01", "2026-06-01"], [202606, "2026-06-01", "2026-07-01"]] as const;
+    for (const year of [2019, 2020, 2021]) {
+      for (const [i, [period, from, to]] of months.entries()) {
+        if (year !== 2020 || i > 0) addPrice(d1, { brand: 7, model: 5, year }, { period, from, to, price: year * 100 - i * 1000 });
+      }
+    }
+    const { body } = await same(request(JSON.stringify({
+      brand_code: 7, model_code: 5, year: 2020, tramers: [{ date: "2026-01-15", amount: 100 }, { date: "2026-06-15", amount: 100 }],
+    })));
+    expect(body.current_price).toBe(200000);
   });
 
   it("çıktı ilk arabelleğe sığmayan uzun geçmişte de eşit", async () => {
