@@ -134,11 +134,24 @@ function watch(worker, seconds) {
   return new Promise((resolve, reject) => {
     let stopping = false;
     let timer;
+    // Süreç grubu kendiliğinden kapanmış olabilir (ESRCH, macOS'ta EPERM). Toplanan sayılar yine yazılmalı.
+    const kill = (signal) => {
+      try {
+        process.kill(-tail.pid, signal);
+      } catch (error) {
+        console.error(`Uyarı: wrangler tail'e ${signal} gönderilemedi (${error.code}); açık kalmadığını kontrol et.`);
+      }
+    };
     const stop = () => {
       stopping = true;
       clearTimeout(timer);
-      process.kill(-tail.pid, "SIGINT");
-      timer = setTimeout(() => process.kill(-tail.pid, "SIGKILL"), 5000);
+      kill("SIGINT");
+      timer = setTimeout(() => {
+        kill("SIGKILL");
+        // Çıktıyı başka bir süreç açık tutuyorsa "close" gelmez.
+        tail.stdout.destroy();
+        resolve({ samples, skipped });
+      }, 5000);
     };
     timer = setTimeout(stop, seconds * 1000);
     process.once("SIGINT", stop);
